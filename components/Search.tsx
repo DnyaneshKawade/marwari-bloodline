@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from './Icon'
+import { useT } from './Language'
 import { Portrait } from './Portrait'
 import { NO_FILTERS, filterUrl, type Filters } from '@/domain/search'
 import type { Hit } from '@/domain/types'
@@ -23,22 +24,22 @@ export const HitRow = ({ h }: { h: Hit }) => <><span className="thumb"><Portrait
 
 /** filters: the ones in use, which a new search keeps. */
 export function SearchBox({ start = '', auto, onGo, filters = NO_FILTERS }: { start?: string; auto?: boolean; onGo?: () => void; filters?: Filters }) {
-  const [q, setQ] = useState(start), [at, setAt] = useState(-1), [open, setOpen] = useState(!!auto), found = useFound(q), id = useId(), router = useRouter(), input = useRef<HTMLInputElement>(null)
-  const items = found ? [...found.r.horses.map(h => ({ key: 'h' + h.id, to: '/horse/' + h.id, body: <HitRow h={h} /> })), ...found.r.farms.map(f => ({ key: 'f' + f.id, to: '/farm/' + f.id, body: <><span className="thumb"><Icon name="farm" /></span><span><b>{f.name}</b><small>Stud farm, {f.place}</small></span></> }))] : []
+  const [q, setQ] = useState(start), [at, setAt] = useState(-1), [open, setOpen] = useState(!!auto), found = useFound(q), id = useId(), t = useT(), router = useRouter(), input = useRef<HTMLInputElement>(null)
+  const items = found ? [...found.r.horses.map(h => ({ key: 'h' + h.id, to: '/horse/' + h.id, body: <HitRow h={h} /> })), ...found.r.farms.map(f => ({ key: 'f' + f.id, to: '/farm/' + f.id, body: <><span className="thumb"><Icon name="farm" /></span><span><b>{f.name}</b><small>{t('Stud farm')}{f.place ? `, ${f.place}` : ''}</small></span></> }))] : []
   const all = filterUrl({ ...filters, q: q.trim() }), go = (to: string) => { setOpen(false); input.current?.blur(); onGo?.(); router.push(to) }
   const show = open && !!found && q.trim().length > 1
   return <form className="search" role="search" action="/" onSubmit={e => { e.preventDefault(); go(at >= 0 && items[at] ? items[at].to : all) }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
-    <div className="searchbar"><Icon name="search" /><input ref={input} name="q" type="search" autoComplete="off" autoFocus={auto} placeholder="Horse, owner or ID" aria-label="Search horses, owners and stud farms" role="combobox" aria-expanded={show} aria-controls={id} aria-activedescendant={at >= 0 ? id + at : undefined}
+    <div className="searchbar"><Icon name="search" /><input ref={input} name="q" type="search" autoComplete="off" autoFocus={auto} placeholder={t('Horse, owner or ID')} aria-label={t('Search horses, owners and stud farms')} role="combobox" aria-expanded={show} aria-controls={id} aria-activedescendant={at >= 0 ? id + at : undefined}
       value={q} onChange={e => { setQ(e.target.value); setAt(-1); setOpen(true) }} onFocus={() => setOpen(true)} onKeyDown={e => {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt(a => { const n = items.length; return n ? (a + (e.key === 'ArrowDown' ? 1 : a < 0 ? 0 : -1) + n) % n : -1 }) }
-        if (e.key === 'Escape' && show && !auto) { e.preventDefault(); setOpen(false) } }} /><button>Search</button></div>
-    {show ? <div className="hits" id={id} role="listbox" aria-label="Results">{items.map((x, i) => <Link key={x.key} id={id + i} role="option" aria-selected={i === at} href={x.to} prefetch={false} onClick={() => { setOpen(false); onGo?.() }}>{x.body}</Link>)}
-      {items.length ? null : <p>No horse or owner matches “{found!.q}”. Try a shorter name.</p>}</div> : null}
+        if (e.key === 'Escape' && show && !auto) { e.preventDefault(); setOpen(false) } }} /><button>{t('Search')}</button></div>
+    {show ? <div className="hits" id={id} role="listbox" aria-label={t('Results')}>{items.map((x, i) => <Link key={x.key} id={id + i} role="option" aria-selected={i === at} href={x.to} prefetch={false} onClick={() => { setOpen(false); onGo?.() }}>{x.body}</Link>)}
+      {items.length ? null : <p>{t('No horse or owner matches “{q}”. Try a shorter name.', { q: found!.q })}</p>}</div> : null}
   </form>
 }
 /** Search from any page: the search button, or the / key. */
 export function SearchDialog() {
-  const ref = useRef<HTMLDialogElement>(null), [on, setOn] = useState(false)
+  const ref = useRef<HTMLDialogElement>(null), [on, setOn] = useState(false), t = useT()
   useEffect(() => {
     const open = () => { setOn(true); ref.current?.showModal() }
     const key = (e: KeyboardEvent) => { if ((e.key === '/' && !(e.target as HTMLElement).closest('input,textarea,select')) || (e.key === 'k' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); open() } }
@@ -46,6 +47,6 @@ export function SearchDialog() {
     return () => { removeEventListener('open-search', open); removeEventListener('keydown', key) }
   }, [])
   const close = () => ref.current?.close()
-  return <dialog ref={ref} className="finder" aria-label="Search" onClose={() => setOn(false)} onClick={e => { if (e.target === ref.current) close() }}>{on ? <><SearchBox auto onGo={close} /><button className="quiet" type="button" onClick={close}>Close</button></> : null}</dialog>
+  return <dialog ref={ref} className="finder" aria-label={t('Search')} onClose={() => setOn(false)} onClick={e => { if (e.target === ref.current) close() }}>{on ? <><SearchBox auto onGo={close} /><button className="quiet" type="button" onClick={close}>{t('Close')}</button></> : null}</dialog>
 }
 export const SearchButton = ({ children, className }: { children: React.ReactNode; className?: string }) => <button type="button" className={className} onClick={() => dispatchEvent(new Event('open-search'))}>{children}</button>

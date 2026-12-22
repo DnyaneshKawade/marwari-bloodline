@@ -1,4 +1,5 @@
-import { COLOURS, colourName } from './colours.ts'
+import { COLOURS } from './colours.ts'
+import { colourIn, type T } from './language.ts'
 
 export const KINDS = { stallion: 'Stallions', mare: 'Mares', colt: 'Colts', filly: 'Fillies', gelding: 'Geldings' } as const
 export type Kind = keyof typeof KINDS
@@ -22,12 +23,12 @@ export function filterUrl(f: Filters, page = 1) {
   return p.size ? '/?' + p : '/'
 }
 /** The filters in use, each with the list that is left when it is taken away. The type has its own row of buttons. */
-export function inUse(f: Filters): { name: string; without: Filters }[] {
+export function inUse(f: Filters, t: T = s => s): { name: string; without: Filters }[] {
   const out: { name: string; without: Filters }[] = []
   if (f.state) out.push({ name: f.district ? `${f.district}, ${f.state}` : f.state, without: { ...f, state: f.district ? f.state : '', district: '' } })
-  if (f.colour) out.push({ name: colourName(f.colour, 'Other colour'), without: { ...f, colour: '' } })
-  if (f.age) out.push({ name: AGES[f.age][0], without: { ...f, age: '' } })
-  if (f.stud) out.push({ name: 'At stud', without: { ...f, stud: false } })
-  if (f.dna) out.push({ name: 'DNA verified', without: { ...f, dna: false } })
+  if (f.colour) out.push({ name: colourIn(t, f.colour, t('Other')), without: { ...f, colour: '' } })
+  if (f.age) out.push({ name: t(AGES[f.age][0]), without: { ...f, age: '' } })
+  if (f.stud) out.push({ name: t('At stud'), without: { ...f, stud: false } })
+  if (f.dna) out.push({ name: t('DNA verified'), without: { ...f, dna: false } })
   return out
 }
