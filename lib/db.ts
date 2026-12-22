@@ -7,7 +7,7 @@ function connect() {
   if (!url) throw new Error('DATABASE_URL is not set')
   return postgres(url, {
     ...pg(url),
-    max: 8, // Supabase allows 15, and two copies of the site run for a moment during an update
+    max: 5, idle_timeout: 20, // each copy of the site on Vercel has its own connections
     // Keep dates as 'YYYY-MM-DD' text, so no time zone can move them.
     types: { date: { to: 1082, from: [1082], serialize: (x: string) => x, parse: (x: string) => x } },
   })

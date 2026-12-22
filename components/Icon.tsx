@@ -8,4 +8,4 @@ export type IconName = keyof typeof P
 export const Icon = ({ name, size = 22 }: { name: IconName; size?: number }) => <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[name]} /></svg>
 /** The medallion, with the ear tips touching. */
 // eslint-disable-next-line @next/next/no-img-element
-export const Logo = ({ size = 44 }: { size?: number }) => <img src="/logo.svg?2" alt="" width={size} height={size} />
+export const Logo = ({ size = 44 }: { size?: number }) => <img src="/logo.svg?3" alt="" width={size} height={size} />

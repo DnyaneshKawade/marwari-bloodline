@@ -12,7 +12,7 @@ import { siteUrl } from '@/lib/site'
 import './globals.css'
 
 const latin = Anek_Latin({ subsets: ['latin'], axes: ['wdth'], variable: '--latin' })
-// The heading face covers Hindi too.
+// Only for the name of the site.
 const title = Rozha_One({ subsets: ['latin'], weight: '400', variable: '--title' })
 // Loaded by the browser only when a name is written in Hindi or Marathi.
 const hindi = Anek_Devanagari({ subsets: ['devanagari'], axes: ['wdth'], variable: '--hindi', preload: false })
@@ -21,9 +21,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: 'Marwari Bloodline', template: '%s · Marwari Bloodline' },
   description: 'Trace the bloodline, owners and foals of Marwari horses, and see what has been verified.',
-  appleWebApp: { capable: true, title: 'Bloodline', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'Bloodline', statusBarStyle: 'default' },
 }
-export const viewport: Viewport = { themeColor: '#5a0f1a', viewportFit: 'cover' }
+export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#ffffff' }, { media: '(prefers-color-scheme: dark)', color: '#161110' }], viewportFit: 'cover' }
 
 async function Badge({ me }: { me: Me }) { const n = await waitingCount(me); return n ? <span className="badge">{n > 99 ? '99+' : n}<span className="sr"> waiting</span></span> : null }
 

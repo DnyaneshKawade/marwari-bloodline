@@ -21,13 +21,15 @@ npm run dev                     # http://localhost:3000
 
 ## Put it online
 
-1. In Supabase, make a new project for this site alone, in Singapore. Use a database password of letters and numbers only.
-2. Press Connect and copy the **Session pooler** address (port 5432). Put the password in place of `[YOUR-PASSWORD]`.
-3. Open `https://render.com/deploy?repo=` followed by this repository's address. Paste the address as `DATABASE_URL`, and enter the first admin's name, mobile number and a password of 10 or more characters.
+The site runs on Vercel and its database on Supabase, both in Mumbai.
 
-The tables are made on the first start. Every push to `main` then updates the site.
+1. In Supabase, make a new project for this site alone, in Mumbai. Use a database password of letters and numbers only.
+2. Press Connect and copy the **Transaction pooler** address (port 6543). Put the password in place of `[YOUR-PASSWORD]`.
+3. In Vercel, import this repository. Before deploying, add `DATABASE_URL` (that address), `ADMIN_NAME`, `ADMIN_PHONE` (10 digits) and `ADMIN_PASSWORD` (10 or more characters), for Production only.
 
-The free plans are for trials: the site sleeps when unused, Supabase pauses a project after a week without use, and there are no backups. Move to paid plans before real records go in.
+The tables and the first admin are made during the build (`build:hosted`). Every push to `main` then updates the site.
+
+The free plans are for trials: Vercel's is for personal, non-commercial use only, Supabase pauses a project after a week without use, and there are no backups. Move to paid plans before launch.
 
 Supabase also offers the tables through its own web API. Row level security keeps that closed, so every new table needs `enable row level security` and every new view `security_invoker` (see `db/003_shows.sql`).
 
@@ -51,7 +53,7 @@ Supabase also offers the tables through its own web API. Row level security keep
 - Pages are built on the server and send little JavaScript. A page starts loading when a finger touches its card.
 - Search runs while typing and uses trigram indexes. The current owner is stored on each horse by a database trigger.
 - Each photo has a small copy for lists. Hidden photo details, such as location, are removed.
-- The model horse, the coats and the logo come from `art/painting.jpg`; `art/coats.py` paints a new coat. The arch, strip and lattice patterns are small drawings inside `app/globals.css`.
+- The model horse, the coats and the logo come from `art/painting.jpg`; `art/coats.py` paints a new coat.
 - Verified marks always use words and an icon as well as colour.
 - Dark mode, reduced motion, keyboard use and 360 px phones are supported. The site can be installed as an app.
 

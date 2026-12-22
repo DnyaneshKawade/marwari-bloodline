@@ -15,7 +15,7 @@
     "migrate": "node scripts/migrate.mjs",
     "make-admin": "node scripts/make-admin.mjs",
     "e2e": "node test/site.e2e.mjs",
-    "start:hosted": "node scripts/migrate.mjs && node scripts/first-admin.mjs && next start",
+    "build:hosted": "node scripts/migrate.mjs && node scripts/first-admin.mjs && next build",
     "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
