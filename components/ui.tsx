@@ -38,4 +38,8 @@ export async function Owner({ id, name, farm, member }: { id: number | null; nam
   if (!id) return <>{t('Not known')}</>
   return member ? <><Link href={`/farm/${id}`} prefetch={false}>{farm || name}</Link>{farm ? ` (${name})` : ''}</> : <><Link href={`/farm/${id}`} prefetch={false}>{name}</Link> ({t('not registered')})</>
 }
+/** The round picture of a member or farm. */
+export const Face = ({ p }: { p: { photo: string | null } }) => <span className="face">{p.photo ?
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src={`/file/${p.photo}?small`} alt="" decoding="async" /> : <Icon name="farm" size={28} />}</span>
 export { publicId }
