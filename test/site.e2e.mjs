@@ -137,6 +137,11 @@ check('photos show their number', (await guest.p.innerText('.nth')) === '1 / 2')
 await guest.p.locator('.jump a', { hasText: 'Results' }).click(); await guest.p.waitForFunction(() => document.querySelector('.jump [aria-current]')?.textContent === 'Results')
 check('the part links stay in view and the title is not covered', await guest.p.evaluate(() => { const bar = document.querySelector('.jump').getBoundingClientRect(), h = document.querySelector('#results h2').getBoundingClientRect(); return bar.top >= 0 && h.top >= bar.bottom - 1 && h.bottom < innerHeight }))
 check('call is within reach on a phone', await guest.p.evaluate(() => { const b = [...document.querySelectorAll('a[href^="tel:"]')].find(x => x.offsetParent).getBoundingClientRect(), tabs = document.querySelector('.tabs').getBoundingClientRect(); return b.top > innerHeight / 2 && b.bottom <= tabs.top }))
+// Five photos, also from a page that was opened before the fifth
+const late = await virat.c.newPage(); await late.goto(`${site}/horse/${raja}`)
+for (let n = 3; n <= 5; n++) { await virat.p.locator('#photos input[type=file]').setInputFiles(jpg); await virat.p.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await virat.p.locator('#photos figure').nth(n - 1).waitFor() }
+check('five photos fill the horse', await virat.p.locator('#photos input[type=file]').count() === 0 && (await virat.p.innerText('#photos h2')).includes('5 / 5'))
+await late.locator('#photos input[type=file]').setInputFiles(jpg); await late.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await late.locator('#photos .err').waitFor(); check('a sixth photo is refused', (await late.innerText('#photos')).includes('5 photos')); await late.close()
 await guest.go('/horse/' + raja); check('contact buttons show the chosen number only', (await guest.p.getByRole('link', { name: 'Call' }).getAttribute('href')) === 'tel:+919829012345' && !(await guest.p.content()).includes('90000000'))
 await virat.go(`/horse/${raja}/stud`); await virat.p.fill('[name=fee]', 'abc'); await virat.send('Save'); check('a wrong charge is refused', (await virat.main()).includes('in rupees'))
 await virat.p.fill('[name=fee]', '₹ 25,000'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.waitForURL('**/horse/' + raja)

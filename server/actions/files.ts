@@ -1,5 +1,6 @@
 'use server'
 import { canEdit } from '../../domain/access'
+import { MAX_PHOTOS } from '../../domain/photos'
 import { db } from '../db'
 import { Say, type State, member, num, run, text } from '../form'
 import { lockHorse, log } from '../records'
@@ -14,7 +15,7 @@ export async function addFile(_: State, f: FormData) {
       const h = await lockHorse(t, id)
       if (!canEdit(me, h)) throw new Say('Only the owner can do this.')
       const [n] = await t<{ n: number }[]>`select count(*)::int as n from files where horse_id = ${id} and kind = ${kind}`
-      if (kind === 'photo' && n.n >= 12) throw new Say('A horse can have 12 photos. Remove one first.')
+      if (kind === 'photo' && n.n >= MAX_PHOTOS) throw new Say('A horse can have 5 photos. Remove one first.')
       if (kind === 'dna' && n.n >= 5) throw new Say('A horse can have 5 DNA reports. Ask admin if you need to send more.')
       if (kind === 'dna' && h.dna === 'verified') throw new Say('The DNA of this horse is already verified.')
       await saveFile(t, me, { horse: id }, kind, u)
