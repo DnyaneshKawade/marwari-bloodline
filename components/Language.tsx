@@ -15,3 +15,8 @@ export function LanguagePicker({ now }: { now: Language }) {
   return <label className="language"><Icon name="language" size={20} /><span className="sr">{t('Language')}</span>
     <select value={now} disabled={busy} onChange={e => { const to = e.target.value; start(() => setLanguage(to)) }}>{Object.entries(LANGUAGES).map(([k, n]) => <option key={k} value={k} lang={k}>{n}</option>)}</select></label>
 }
+/** The same choice as large buttons, for Settings. */
+export function LanguageChoice({ now }: { now: Language }) {
+  const [busy, start] = useTransition(), t = useT()
+  return <fieldset className="seg langs" disabled={busy} aria-label={t('Language')}>{Object.entries(LANGUAGES).map(([k, n]) => <label key={k} lang={k}><input type="radio" name="language" value={k} checked={k === now} onChange={() => start(() => setLanguage(k))} />{n}</label>)}</fieldset>
+}

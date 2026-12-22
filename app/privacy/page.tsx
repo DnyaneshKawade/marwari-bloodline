@@ -10,5 +10,5 @@ export default function Privacy() {
     <h2>Location</h2><p>We never ask your phone for its location. The state, district, taluka and address that you write are public. The exact place of a farm is shown only if its owner adds a Google Maps link.</p>
     <h2>Photos</h2><p>We remove hidden details, such as where a photo was taken, when you upload it.</p>
     <h2>Cookies</h2><p>We use cookies only to keep you logged in, to complete a login, and to remember your language. There are no advertising cookies.</p>
-    <h2>Correct or remove your details</h2><p>Change your own details under My details. If a record about you or your horse is wrong, use &quot;Report a mistake&quot; on the horse&apos;s page and admin will check it.</p></div>
+    <h2>Correct or remove your details</h2><p>Change your own details in Settings. If a record about you or your horse is wrong, use &quot;Report a mistake&quot; on the horse&apos;s page and admin will check it.</p></div>
 }

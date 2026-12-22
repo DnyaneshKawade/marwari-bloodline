@@ -10,7 +10,7 @@ export async function GET(r: NextRequest) {
   jar.delete(ATTEMPT)
   let attempt: Attempt | null = null
   try { attempt = kept ? JSON.parse(kept) as Attempt : null } catch { /* a broken cookie is no cookie */ }
-  const back = attempt?.link ? '/profile' : '/login'
+  const back = attempt?.link ? '/settings' : '/login'
   if (p.get('error') === 'access_denied') redirect(back)
   // The state proves that this browser started this login.
   if (!googleReady || !code || !attempt?.state || p.get('state') !== attempt.state) redirect(back + '?google=failed')

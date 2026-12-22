@@ -18,12 +18,12 @@ export async function finishGoogle(who: GooglePerson, link: boolean): Promise<st
   if (link) {
     const me = await getMe()
     if (!me) return '/login?google=failed'
-    if (known && known.id !== me.id) return '/profile?google=taken'
+    if (known && known.id !== me.id) return '/settings?google=taken'
     await sql.begin(async t => {
       const free = await freeEmail(t, who.email, me.id)
       await t`update people set google_sub = ${who.sub}, email_verified = coalesce(lower(email), ${free}) is not distinct from ${who.email}, email = coalesce(email, ${free}) where id = ${me.id}`
     })
-    return '/profile?google=connected'
+    return '/settings?google=connected'
   }
   if (known?.status === 'blocked') return '/login?google=blocked'
   if (known) { await startSession(known.id); return '/' }

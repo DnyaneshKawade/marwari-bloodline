@@ -1,8 +1,9 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { endSession, ip, startSession, tooMany } from '../auth'
+import { endOtherSessions, endSession, ip, startSession, tooMany } from '../auth'
 import { readMapLink } from '../../domain/places'
+import { later } from '../../domain/language'
 import { db } from '../db'
 import { Say, type State, admin, lines, location, num, run, signedIn, text } from '../form'
 import { freeEmail, getSignup } from '../google-login'
@@ -18,7 +19,7 @@ async function join(f: FormData, by: NewMember) {
   if (await tooMany('reg:' + await ip(), 10)) throw new Say('Too many tries. Please wait 15 minutes.')
   const google = 'google_sub' in by
   // Thrown inside, so that a refused registration changes nobody else's email either.
-  const taken = google ? 'This mobile number already has an account. Log in with it and your password, then connect Google under My details.' : 'This mobile number or email already has an account. Log in instead.'
+  const taken = google ? later('This mobile number already has an account. Log in with it and your password, then connect Google in Settings.') : later('This mobile number or email already has an account. Log in instead.')
   const p = await db().begin(async t => {
     const email = google ? await freeEmail(t, by.email) : by.email
     const row = { name, farm, ...at, phone, contact: f.get('show') ? phone : null, ...by, email, email_verified: google && !!email }
@@ -87,6 +88,19 @@ export async function saveProfile(_: State, f: FormData) {
   })
 }
 
+/** A member who joined with Google has no password yet and sets the first one here. */
+export async function savePassword(_: State, f: FormData) {
+  return run(async () => {
+    const me = await signedIn(), pw = String(f.get('password') ?? '')
+    if (await tooMany('pw:' + me.id, 8)) throw new Say('Too many tries. Please wait 15 minutes.')
+    const [p] = await db()<{ password: string | null }[]>`select password from people where id = ${me.id}`
+    if (p.password && !(await checkPassword(String(f.get('old') ?? '').slice(0, 200), p.password))) throw new Say('Your present password is not right.')
+    if (pw.length < 8 || pw.length > 200) throw new Say('Use a password of at least 8 characters.')
+    await db()`update people set password = ${await hashPassword(pw)} where id = ${me.id}`
+    await endOtherSessions(me.id)
+    return { ok: 'Password saved. Other phones are logged out.' }
+  })
+}
 export async function logout() { await endSession(); revalidatePath('/', 'layout'); redirect('/') }
 
 export async function setMember(_: State, f: FormData) {
