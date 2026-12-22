@@ -12,7 +12,7 @@ const head = Baloo_2({ subsets: ['latin', 'devanagari'], weight: ['600', '700'],
 const body = Mukta({ subsets: ['latin', 'devanagari'], weight: ['400', '500', '700'], variable: '--body' })
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
+  metadataBase: new URL(process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000'),
   title: { default: 'Marwari Bloodline', template: '%s · Marwari Bloodline' },
   description: 'Bloodlines, owners and foals of Marwari horses.',
 }

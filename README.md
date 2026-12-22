@@ -17,6 +17,12 @@ npm run dev                     # http://localhost:3000
 
 `npm run build && npm start` runs the production version. It must be served over HTTPS, because the login cookie is secure-only.
 
+## Put it online
+
+`render.yaml` sets up the website and database on Render. Open `https://render.com/deploy?repo=` followed by this repository's address, and enter the first admin's name, mobile number and a password of 10 or more characters. Every push to `main` then updates the site.
+
+The free plan is for trials only: the site sleeps when unused, and the free database is deleted after 30 days (plus a 14-day grace period) and has no backups. Move both to paid plans before real records go in.
+
 ## Checks
 
 - `npm test`: bloodline rules, no database needed.

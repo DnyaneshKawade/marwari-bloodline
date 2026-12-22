@@ -14,7 +14,8 @@
     "test": "node --test 'test/*.test.ts'",
     "migrate": "node scripts/migrate.mjs",
     "make-admin": "node scripts/make-admin.mjs",
-    "e2e": "node test/site.e2e.mjs"
+    "e2e": "node test/site.e2e.mjs",
+    "start:hosted": "node scripts/migrate.mjs && node scripts/first-admin.mjs && next start"
   },
   "dependencies": {
     "next": "^16.5.3",
