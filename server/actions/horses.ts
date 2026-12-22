@@ -6,7 +6,7 @@ import type { Horse } from '../../domain/types'
 import { tooMany } from '../auth'
 import { db } from '../db'
 import { Say, type State, birth, chip, colour, date, height, member, lines, location, num, run, stud, text } from '../form'
-import { crowded, duplicateOf, insertHorse, link, lockHorse, log, outsider, owners, readParent, setStud } from '../records'
+import { breederOf, crowded, duplicateOf, insertHorse, link, lockHorse, log, outsider, owners, readParent, setStud } from '../records'
 import { forgetFiles, readFile, saveFile } from '../uploads'
 
 export async function addHorse(_: State, f: FormData) {
@@ -30,8 +30,9 @@ export async function addHorse(_: State, f: FormData) {
       if (bad) throw new Say(...bad)
       const [twin] = sire?.id && dam?.id && b.born && !b.born_year_only ? await t<{ id: number; name: string }[]>`select h.id, h.name from horses h join parentage s on s.foal_id = h.id and s.parent_id = ${sire.id} join parentage d on d.foal_id = h.id and d.parent_id = ${dam.id} where h.born = ${b.born}` : []
       const hold = twin ? `Possible duplicate of ${twin.name} (${publicId(twin.id)}).` : await duplicateOf(t, name, sex, b.born) ?? (dam && await crowded(t, dam, b))
+      const owner = other ? await outsider(t, ownerName, at) : me.id
       const id = await insertHorse(t, me, { ...b, name, sex, gelding, ...coat, markings: text(f, 'markings', 200), about: lines(f, 'about', 2000), ...tall, microchip, hold,
-        owner: other ? await outsider(t, ownerName, at) : me.id, from: other || b.born_year_only ? null : b.born })
+        owner, breeder: await breederOf(t, f, owner), from: other || b.born_year_only ? null : b.born })
       if (terms?.at_stud) await setStud(t, me, { id, name, sex, gelding, ...b }, terms)
       const foal = { id, ...b }
       const s = sire && await link(t, me, foal, 'sire', sire, covered), d = dam && await link(t, me, foal, 'dam', dam, null)
@@ -76,14 +77,16 @@ export async function editHorse(_: State, f: FormData) {
         const no = parentProblem(k, k.role === 'sire' ? { name, ...b } : null, k.role === 'dam' ? { name, ...b } : null, null)
         if (no) throw new Say('This birth date does not fit its foal {name}.', { name: k.name })
       }
+      const [bred] = await t<{ id: number; name: string }[]>`select p.id, p.name from horses x join people p on p.id = x.breeder_id where x.id = ${id}`
+      const breeder = await breederOf(t, f, h.owner_id, bred)
       const stands = h.at_stud && canStand({ sex, gelding, ...b })
-      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, about = ${lines(f, 'about', 2000)}, height = ${tall.height}, measured_on = ${tall.measured_on}, microchip = ${microchip}, sex = ${sex}, gelding = ${gelding}, at_stud = ${stands}, stud_fee = ${stands ? h.stud_fee : null}, stud_note = ${stands ? h.stud_note : ''} where id = ${id}`
+      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, about = ${lines(f, 'about', 2000)}, height = ${tall.height}, measured_on = ${tall.measured_on}, microchip = ${microchip}, breeder_id = ${breeder}, sex = ${sex}, gelding = ${gelding}, at_stud = ${stands}, stud_fee = ${stands ? h.stud_fee : null}, stud_note = ${stands ? h.stud_note : ''} where id = ${id}`
       // A new birth date can change who had to approve the parents.
       if (b.born !== h.born || b.born_year_only !== h.born_year_only) for (const p of parents) {
         const own = await owners(t, p.id), by = p.role === 'sire' ? sireApprover(own, b, p.covered_on) : damApprover(own, b)
         await t`update parentage set approver_id = ${by} where foal_id = ${id} and role = ${p.role} and status = 'pending'`
       }
-      await log(t, me, id, `Edited details${changed ? `: was ${h.name}, born ${h.born ?? 'not known'}` : ''}`)
+      await log(t, me, id, `Edited details${breeder === (bred?.id ?? null) ? '' : `, breeder was ${bred?.name ?? 'not known'}`}${changed ? `: was ${h.name}, born ${h.born ?? 'not known'}` : ''}`)
     })
     return { to: '/horse/' + id }
   })
