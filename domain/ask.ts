@@ -57,10 +57,13 @@ export function wordsOf(question: string, about = '') {
 }
 
 const LONGEST = 5
-/** Every run of words that could be a name: it starts and ends with a word that is not part of the question itself. */
+/** Words of the question that a name can end with, as in "Sewadiya Math Stallion" or "Sultan 2". */
+const LAST = set('stallion mare colt filly horse ghoda ghodi')
+const mayEnd = (w: string) => !known(w) || LAST.has(key(w)) || /^\d+$/.test(w)
+/** Every run of words that could be a name: it starts with a word that is not part of the question itself. */
 export function possibleNames(words: string[]) {
   const all = new Set<string>()
-  words.forEach((w, i) => { if (!known(w)) for (let n = 1; n <= LONGEST && i + n <= words.length; n++) if (!known(words[i + n - 1])) all.add(words.slice(i, i + n).join(' ')) })
+  words.forEach((w, i) => { if (!known(w)) for (let n = 1; n <= LONGEST && i + n <= words.length; n++) if (mayEnd(words[i + n - 1])) all.add(words.slice(i, i + n).join(' ')) })
   return [...all]
 }
 /** Finds the names, longest first. An unknown word right beside a name makes it unsure: "Sultan Khan" is not Sultan. */
@@ -68,7 +71,7 @@ export function partsOf(words: string[], isName: (s: string) => boolean): Part[]
   const at: (Part | null | undefined)[] = words.map(() => undefined)
   for (let n = Math.min(LONGEST, words.length); n; n--) for (let i = 0; i + n <= words.length; i++) {
     const run = words.slice(i, i + n), name = run.join(' ')
-    if (known(run[0]) || known(run[n - 1]) || at.slice(i, i + n).some(x => x !== undefined) || !isName(name)) continue
+    if (known(run[0]) || !mayEnd(run[n - 1]) || at.slice(i, i + n).some(x => x !== undefined) || !isName(name)) continue
     at[i] = { name, sure: true }; at.fill(null, i + 1, i + n)
   }
   const parts: Part[] = []
