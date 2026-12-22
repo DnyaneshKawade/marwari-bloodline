@@ -222,6 +222,16 @@ const elsewhere = await person(); await elsewhere.login('9000000012', 'password-
 await virat.p.fill('[name=old]', 'password-1'); await virat.p.fill('[name=password]', 'new-password-9'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main .ok', { hasText: 'Password saved' }).waitFor(); await elsewhere.go('/settings'); await virat.go('/settings'); check('a new password logs out other phones only', elsewhere.p.url().includes('/login') && virat.p.url().endsWith('/settings'))
 // Questions about a bloodline
 const askIt = async q => { await guest.p.fill('.ask [name=q]', q); await guest.p.locator('.ask form button').click(); await guest.p.waitForFunction(q => new URL(location.href).searchParams.get('q') === q && document.querySelector('.answer'), q); return guest.p.locator('.answer').innerText() }
+// Bloodline: fits a phone, and two fingers or the buttons change its size.
+await guest.go('/horse/' + prabhas); await guest.p.locator('.tree').waitFor()
+const tree = () => guest.p.evaluate(() => { const box = document.querySelector('.scroll'), marks = [...document.querySelectorAll('.node small')]; return { over: box.scrollWidth - box.clientWidth, width: document.querySelector('.tree').offsetWidth, mark: Math.max(...marks.map(m => m.offsetHeight)) } })
+const flat = await tree(); check('the bloodline fits the width of a phone', flat.over <= 0); check('its marks are plain text, not boxes', flat.mark < 60)
+await guest.p.getByRole('button', { name: 'Zoom in' }).click(); check('Zoom in makes it larger', (await tree()).width > flat.width * 1.2)
+await guest.p.getByRole('button', { name: 'Fit to screen' }).click(); check('and it fits again', (await tree()).width === flat.width)
+const touch = await guest.c.newCDPSession(guest.p), fingers = d => [{ x: 195 - d, y: 400, id: 0 }, { x: 195 + d, y: 400, id: 1 }]
+await guest.p.locator('.tree').evaluate(e => scrollBy({ top: e.getBoundingClientRect().top - 380, behavior: 'instant' }))
+await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(40) }); for (const d of [50, 60, 70, 80]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(d) })
+await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await guest.p.waitForFunction(w => document.querySelector('.tree').offsetWidth > w * 1.5, flat.width, { timeout: 5000 }); check('two fingers make it larger', true)
 await guest.go('/'); await guest.p.getByRole('link', { name: 'Ask about a bloodline' }).click(); await guest.p.waitForURL('**/ask')
 t = await askIt('Prabhas ka baap kaun hai?'); check('the assistant names the sire in Hinglish, with its mark', t.includes('Prabhas ka baap Raja hai.') && /[Vv]erified/.test(t))
 check('and in English', (await askIt('Who is the dam of Prabhas?')).includes("Prabhas's dam is Rani."))
