@@ -9,7 +9,7 @@ import { readFile, saveFile } from '../uploads'
 
 export async function addHorse(_: State, f: FormData) {
   return run(async () => {
-    const me = await member(), name = text(f, 'name', 40), sex = f.get('sex') === 'female' ? 'female' : 'male', other = f.get('whose') === 'other'
+    const me = await member(), name = text(f, 'name', 40), type = f.get('sex'), sex = type === 'female' ? 'female' : 'male', gelding = type === 'gelding', other = f.get('whose') === 'other'
     if (!nameKey(name)) throw new Say('Enter the name of the horse.')
     const coat = colour(f), b = birth(f), covered = date(f, 'covered'), microchip = chip(f), ownerName = text(f, 'owner'), at = location(f)
     if (other && !ownerName) throw new Say("Enter the owner's name.")
@@ -23,7 +23,7 @@ export async function addHorse(_: State, f: FormData) {
       if (bad) throw new Say(bad)
       const [twin] = sire?.id && dam?.id && b.born && !b.born_year_only ? await t<{ id: number; name: string }[]>`select h.id, h.name from horses h join parentage s on s.foal_id = h.id and s.parent_id = ${sire.id} join parentage d on d.foal_id = h.id and d.parent_id = ${dam.id} where h.born = ${b.born}` : []
       const hold = twin ? `Possible duplicate of ${twin.name} (${publicId(twin.id)}).` : await duplicateOf(t, name, sex, b.born) ?? (dam && await crowded(t, dam, b))
-      const id = await insertHorse(t, me, { ...b, name, sex, ...coat, markings: text(f, 'markings', 200), microchip, hold,
+      const id = await insertHorse(t, me, { ...b, name, sex, gelding, ...coat, markings: text(f, 'markings', 200), microchip, hold,
         owner: other ? await outsider(t, ownerName, at) : me.id, from: other || b.born_year_only ? null : b.born })
       const foal = { id, ...b }
       const s = sire && await link(t, me, foal, 'sire', sire, covered), d = dam && await link(t, me, foal, 'dam', dam, null)
@@ -64,7 +64,8 @@ export async function editHorse(_: State, f: FormData) {
         const no = parentProblem(k, k.role === 'sire' ? { name, ...b } : null, k.role === 'dam' ? { name, ...b } : null, null)
         if (no) throw new Say(`This birth date does not fit its foal ${k.name}. ${no}`)
       }
-      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, microchip = ${microchip} where id = ${id}`
+      const gelding = h.sex === 'male' && !!f.get('gelding')
+      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, microchip = ${microchip}, gelding = ${gelding}, at_stud = at_stud and not ${gelding}::boolean where id = ${id}`
       // A new birth date can change who had to approve the parents.
       if (b.born !== h.born || b.born_year_only !== h.born_year_only) for (const p of parents) {
         const own = await owners(t, p.id), by = p.role === 'sire' ? sireApprover(own, b, p.covered_on) : damApprover(own, b)

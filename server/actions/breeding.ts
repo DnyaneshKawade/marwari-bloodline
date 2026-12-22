@@ -19,6 +19,7 @@ export async function setInFoal(_: State, f: FormData) {
       if (age !== null && age < MIN_MARE_DAYS) throw new Say(`${h.name} was under 30 months old on that date.`)
       const s = await readParent(t, me, f, 'stallion', 'male')
       if (!s) throw new Say('Choose the stallion.')
+      if (s.id && (await t`select 1 from horses where id = ${s.id} and gelding`).length) throw new Say(`${s.name} is a gelding.`)
       const sAge = ageOn(s, covered)
       if (sAge !== null && sAge < MIN_STALLION_DAYS) throw new Say(`${s.name} was too young on that date.`)
       const stallion = s.add ? await s.add() : s.id, by = ownerOn(await owners(t, stallion), covered), status = by === me.id ? 'verified' : 'pending'

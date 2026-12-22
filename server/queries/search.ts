@@ -1,6 +1,7 @@
 import 'server-only'
 import { publicId } from '../../domain/access'
 import { nameKey } from '../../domain/breeding'
+import { AGES, type Filters, type Kind } from '../../domain/search'
 import type { Hit, Horse } from '../../domain/types'
 import { db } from '../db'
 
@@ -18,16 +19,24 @@ function matches(q: string) {
 
 export const PAGE = 24
 
-export const TYPES = ['stallion', 'mare', 'colt', 'filly'] as const
-
-export async function searchHorses(q: string, type: string, page = 1, only: { dna?: boolean; stud?: boolean } = {}) {
-  const sql = db(), young = sql`born > current_date - 1461`
-  const ids = (await sql<{ id: number }[]>`select id from horses h where hold is null ${q.trim() ? sql`and id in ${matches(q)}` : sql``}
-    ${type === 'stallion' ? sql`and sex = 'male' and (${young}) is not true` : type === 'mare' ? sql`and sex = 'female' and (${young}) is not true` : type === 'colt' ? sql`and sex = 'male' and ${young}` : type === 'filly' ? sql`and sex = 'female' and ${young}` : sql``}
-    ${only.dna ? sql`and dna = 'verified'` : sql``} ${only.stud ? sql`and at_stud` : sql``} order by born desc nulls last, id desc limit ${PAGE + 1} offset ${(page - 1) * PAGE}`).map(r => r.id)
-  const rows = ids.length ? await sql<Horse[]>`select * from horse_now where id in ${sql(ids.slice(0, PAGE))} order by born desc nulls last, id desc` : []
-  return { rows, more: ids.length > PAGE }
+/** One page of horses, and how many there are in all. */
+export async function searchHorses(f: Filters, page = 1) {
+  const sql = db(), young = sql`born > current_date - 1461`, all = sql``
+  const types: Record<Kind, ReturnType<typeof sql>> = { stallion: sql`and sex = 'male' and not gelding and (${young}) is not true`, mare: sql`and sex = 'female' and (${young}) is not true`, colt: sql`and sex = 'male' and not gelding and ${young}`, filly: sql`and sex = 'female' and ${young}`, gelding: sql`and gelding` }
+  const [, from, to] = f.age ? AGES[f.age] : ['', 0, 0]
+  const where = sql`hold is null ${f.q ? sql`and id in ${matches(f.q)}` : all} ${f.type ? types[f.type] : all}
+    ${f.state ? sql`and owner_id in (select id from people where state = ${f.state} ${f.district ? sql`and district = ${f.district}` : all})` : all}
+    ${f.colour ? sql`and colour = ${f.colour}` : all} ${f.age ? sql`and born <= current_date - make_interval(years => ${from}) and born > current_date - make_interval(years => ${to})` : all}
+    ${f.dna ? sql`and dna = 'verified'` : all} ${f.stud ? sql`and at_stud` : all}`
+  const [picked, [{ n }]] = await Promise.all([
+    sql<{ id: number }[]>`select id from horses where ${where} order by born desc nulls last, id desc limit ${PAGE} offset ${(page - 1) * PAGE}`,
+    sql<{ n: number }[]>`select count(*)::int as n from horses where ${where}`,
+  ])
+  const rows = picked.length ? await sql<Horse[]>`select * from horse_now where id in ${sql(picked.map(r => r.id))} order by born desc nulls last, id desc` : []
+  return { rows, count: n, more: n > page * PAGE }
 }
+/** Districts where a listed horse is, so that no choice leads to an empty list. */
+export const horseAreas = () => db()<{ state: string; district: string }[]>`select state, district from people p where state <> '' and exists (select 1 from horses where owner_id = p.id and hold is null) group by 1, 2 order by 1, 2`
 
 /** Suggestions while typing. Best name matches first. Only what is public anyway. */
 export async function suggest(q: string, sex?: 'male' | 'female') {

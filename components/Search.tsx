@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from './Icon'
 import { Portrait } from './Portrait'
+import { NO_FILTERS, filterUrl, type Filters } from '@/domain/search'
 import type { Hit } from '@/domain/types'
 
 export type Found = { horses: Hit[]; farms: { id: number; name: string; place: string }[] }
@@ -20,12 +21,13 @@ export function useFound(q: string, sex?: string) {
 }
 export const HitRow = ({ h }: { h: Hit }) => <><span className="thumb"><Portrait h={h} thumb /></span><span><b>{h.name}</b><small>{[h.code, h.year, h.owner].join(', ')}</small>{h.parents ? <small className="by">{h.parents}</small> : null}</span></>
 
-export function SearchBox({ start = '', auto, onGo }: { start?: string; auto?: boolean; onGo?: () => void }) {
+/** filters: the ones in use, which a new search keeps. */
+export function SearchBox({ start = '', auto, onGo, filters = NO_FILTERS }: { start?: string; auto?: boolean; onGo?: () => void; filters?: Filters }) {
   const [q, setQ] = useState(start), [at, setAt] = useState(-1), [open, setOpen] = useState(!!auto), found = useFound(q), id = useId(), router = useRouter(), input = useRef<HTMLInputElement>(null)
   const items = found ? [...found.r.horses.map(h => ({ key: 'h' + h.id, to: '/horse/' + h.id, body: <HitRow h={h} /> })), ...found.r.farms.map(f => ({ key: 'f' + f.id, to: '/farm/' + f.id, body: <><span className="thumb"><Icon name="farm" /></span><span><b>{f.name}</b><small>Stud farm, {f.place}</small></span></> }))] : []
-  const all = '/?q=' + encodeURIComponent(q.trim()), go = (to: string) => { setOpen(false); input.current?.blur(); onGo?.(); router.push(to) }
+  const all = filterUrl({ ...filters, q: q.trim() }), go = (to: string) => { setOpen(false); input.current?.blur(); onGo?.(); router.push(to) }
   const show = open && !!found && q.trim().length > 1
-  return <form className="search" role="search" action="/" onSubmit={e => { e.preventDefault(); go(at >= 0 && items[at] ? items[at].to : q.trim() ? all : '/') }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
+  return <form className="search" role="search" action="/" onSubmit={e => { e.preventDefault(); go(at >= 0 && items[at] ? items[at].to : all) }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
     <div className="searchbar"><Icon name="search" /><input ref={input} name="q" type="search" autoComplete="off" autoFocus={auto} placeholder="Horse, owner or ID" aria-label="Search horses, owners and stud farms" role="combobox" aria-expanded={show} aria-controls={id} aria-activedescendant={at >= 0 ? id + at : undefined}
       value={q} onChange={e => { setQ(e.target.value); setAt(-1); setOpen(true) }} onFocus={() => setOpen(true)} onKeyDown={e => {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt(a => { const n = items.length; return n ? (a + (e.key === 'ArrowDown' ? 1 : a < 0 ? 0 : -1) + n) % n : -1 }) }

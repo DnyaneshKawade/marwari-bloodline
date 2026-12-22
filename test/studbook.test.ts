@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { inbreeding, kinshipOf, percent, type Family } from '../domain/inbreeding.ts'
+import { kind } from '../domain/breeding.ts'
 import { areas, pointOf } from '../server/areas.ts'
 import { areaName, boxAround, readMapLink, readPoint } from '../domain/places.ts'
 import { canStand, readFee, rupees } from '../domain/stud.ts'
@@ -41,7 +42,8 @@ test('covering charge as people type it', () => {
   assert.equal(rupees(125000), '₹1,25,000')
 })
 test('only grown males stand at stud', () => {
-  const h = (sex: string, born: string | null) => ({ sex, born, born_year_only: false })
+  const h = (sex: string, born: string | null, gelding = false) => ({ sex, born, born_year_only: false, gelding })
+  assert.equal(canStand(h('male', '2015-01-01', true)), false); assert.equal(kind(h('male', '2015-01-01', true)), 'Gelding'); assert.equal(kind(h('male', '2015-01-01')), 'Stallion'); assert.equal(kind(h('female', new Date(Date.now() - 200 * 864e5).toISOString().slice(0, 10))), 'Filly')
   assert.equal(canStand(h('male', '2015-01-01')), true); assert.equal(canStand(h('male', null)), true)
   assert.equal(canStand(h('female', '2015-01-01')), false)
   assert.equal(canStand(h('male', new Date(Date.now() - 200 * 864e5).toISOString().slice(0, 10))), false)

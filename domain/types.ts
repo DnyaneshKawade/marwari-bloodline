@@ -1,7 +1,7 @@
 /** Shapes that the pages, the rules and the database code share. */
 
 export type Horse = {
-  id: number; name: string; name_key: string; sex: 'male' | 'female'; born: string | null; born_year_only: boolean
+  id: number; name: string; name_key: string; sex: 'male' | 'female'; gelding: boolean; born: string | null; born_year_only: boolean
   colour: string; colour_name: string; markings: string; microchip: string | null; dna: 'none' | 'sent' | 'verified' | 'mismatch'
   listed_by: number; hold: string | null; photo: string | null
   owner_id: number | null; owner_name: string | null; owner_farm: string | null; owner_place: string | null; owner_member: boolean | null
