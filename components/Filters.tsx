@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation'
 import { useRef, useState, type ReactNode } from 'react'
 import { COLOURS, coatUrl } from '@/domain/colours'
-import { AGES, KINDS, NO_FILTERS, districtKey, filterUrl, readFilters, toggle, type Filters as F } from '@/domain/search'
+import { AGES, HEIGHTS, KINDS, NO_FILTERS, districtKey, filterUrl, readFilters, toggle, type Filters as F } from '@/domain/search'
 import { Icon } from './Icon'
 import { useT } from './Language'
 
@@ -23,6 +23,7 @@ export function Filters({ now, count, areas }: { now: F; count: number; areas: {
       <Choices name="type" legend={t('Type')} options={Object.entries(KINDS).map(([k, n]) => [k, t(n)])} chosen={now.type} />
       <Tick name="stud" on={now.stud}>{t('Available for stud service')}</Tick>
       <Choices name="age" legend={t('Age')} options={Object.entries(AGES).map(([k, a]) => [k, t(a[0])])} chosen={now.age} />
+      <Choices name="height" legend={t('Height')} options={Object.entries(HEIGHTS).map(([k, a]) => [k, t(a[0])])} chosen={now.height} />
       {all.length ? <Choices name="state" legend={t('State')} options={all.map(s => [s, s])} chosen={states} onPick={s => setStates(x => toggle(x, s))} /> : null}
       {all.filter(s => states.includes(s)).map(s => <Choices key={s} name="district" legend={t('Districts in {state}', { state: s })} options={areas.filter(a => a.state === s).map(a => [districtKey(a), a.district])} chosen={now.district} />)}
       <fieldset className="coats"><legend>{t('Colour')}</legend>{COLOURS.map(c =>

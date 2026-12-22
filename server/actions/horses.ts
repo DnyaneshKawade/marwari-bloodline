@@ -5,7 +5,7 @@ import { canStand } from '../../domain/stud'
 import type { Horse } from '../../domain/types'
 import { tooMany } from '../auth'
 import { db } from '../db'
-import { Say, type State, birth, chip, colour, date, member, lines, location, num, run, stud, text } from '../form'
+import { Say, type State, birth, chip, colour, date, height, member, lines, location, num, run, stud, text } from '../form'
 import { crowded, duplicateOf, insertHorse, link, lockHorse, log, outsider, owners, readParent, setStud } from '../records'
 import { forgetFiles, readFile, saveFile } from '../uploads'
 
@@ -14,7 +14,7 @@ export async function addHorse(_: State, f: FormData) {
     const me = await member(), name = text(f, 'name', 40), type = text(f, 'type') as HorseType, sex = sexOf(type), gelding = type === 'gelding', other = f.get('whose') === 'other'
     if (!nameKey(name)) throw new Say('Enter the name of the horse.')
     if (!Object.hasOwn(TYPES, type)) throw new Say('Choose which it is: stallion, colt, mare, filly or gelding.')
-    const coat = colour(f), b = birth(f), covered = date(f, 'covered'), microchip = chip(f), ownerName = text(f, 'owner'), at = location(f)
+    const coat = colour(f), b = birth(f), tall = height(f, b.born_year_only ? null : b.born), covered = date(f, 'covered'), microchip = chip(f), ownerName = text(f, 'owner'), at = location(f)
     if (other && !ownerName) throw new Say("Enter the owner's name.")
     if (!other && !b.born) throw new Say('Enter the date of birth or the birth year.')
     const unfit = typeProblem(type, b)
@@ -30,7 +30,7 @@ export async function addHorse(_: State, f: FormData) {
       if (bad) throw new Say(...bad)
       const [twin] = sire?.id && dam?.id && b.born && !b.born_year_only ? await t<{ id: number; name: string }[]>`select h.id, h.name from horses h join parentage s on s.foal_id = h.id and s.parent_id = ${sire.id} join parentage d on d.foal_id = h.id and d.parent_id = ${dam.id} where h.born = ${b.born}` : []
       const hold = twin ? `Possible duplicate of ${twin.name} (${publicId(twin.id)}).` : await duplicateOf(t, name, sex, b.born) ?? (dam && await crowded(t, dam, b))
-      const id = await insertHorse(t, me, { ...b, name, sex, gelding, ...coat, markings: text(f, 'markings', 200), about: lines(f, 'about', 2000), microchip, hold,
+      const id = await insertHorse(t, me, { ...b, name, sex, gelding, ...coat, markings: text(f, 'markings', 200), about: lines(f, 'about', 2000), ...tall, microchip, hold,
         owner: other ? await outsider(t, ownerName, at) : me.id, from: other || b.born_year_only ? null : b.born })
       if (terms?.at_stud) await setStud(t, me, { id, name, sex, gelding, ...b }, terms)
       const foal = { id, ...b }
@@ -57,7 +57,7 @@ export async function editHorse(_: State, f: FormData) {
     const me = await member(), id = num(f, 'horse'), name = text(f, 'name', 40), type = text(f, 'type') as HorseType
     if (!nameKey(name)) throw new Say('Enter the name of the horse.')
     if (!Object.hasOwn(TYPES, type)) throw new Say('Choose which it is: stallion, colt, mare, filly or gelding.')
-    const coat = colour(f), b = birth(f), microchip = chip(f), unfit = typeProblem(type, b), sex = sexOf(type), gelding = type === 'gelding'
+    const coat = colour(f), b = birth(f), tall = height(f, b.born_year_only ? null : b.born), microchip = chip(f), unfit = typeProblem(type, b), sex = sexOf(type), gelding = type === 'gelding'
     if (unfit) throw new Say(unfit)
     await db().begin(async t => {
       const h = await lockHorse(t, id)
@@ -77,7 +77,7 @@ export async function editHorse(_: State, f: FormData) {
         if (no) throw new Say('This birth date does not fit its foal {name}.', { name: k.name })
       }
       const stands = h.at_stud && canStand({ sex, gelding, ...b })
-      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, about = ${lines(f, 'about', 2000)}, microchip = ${microchip}, sex = ${sex}, gelding = ${gelding}, at_stud = ${stands}, stud_fee = ${stands ? h.stud_fee : null}, stud_note = ${stands ? h.stud_note : ''} where id = ${id}`
+      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, about = ${lines(f, 'about', 2000)}, height = ${tall.height}, measured_on = ${tall.measured_on}, microchip = ${microchip}, sex = ${sex}, gelding = ${gelding}, at_stud = ${stands}, stud_fee = ${stands ? h.stud_fee : null}, stud_note = ${stands ? h.stud_note : ''} where id = ${id}`
       // A new birth date can change who had to approve the parents.
       if (b.born !== h.born || b.born_year_only !== h.born_year_only) for (const p of parents) {
         const own = await owners(t, p.id), by = p.role === 'sire' ? sireApprover(own, b, p.covered_on) : damApprover(own, b)

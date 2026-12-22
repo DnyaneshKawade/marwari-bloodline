@@ -2,7 +2,7 @@
 
 export type Horse = {
   id: number; name: string; name_key: string; sex: 'male' | 'female'; gelding: boolean; born: string | null; born_year_only: boolean
-  colour: string; colour_name: string; markings: string; about: string; microchip: string | null; dna: 'none' | 'sent' | 'verified' | 'mismatch'
+  colour: string; colour_name: string; markings: string; about: string; height: number | null; measured_on: string | null; microchip: string | null; dna: 'none' | 'sent' | 'verified' | 'mismatch'
   listed_by: number; hold: string | null; photo: string | null
   owner_id: number | null; owner_name: string | null; owner_farm: string | null; owner_place: string | null; owner_member: boolean | null
   owner_contact: string | null; at_stud: boolean; stud_fee: number | null; stud_note: string

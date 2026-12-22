@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { type Birth, today } from '../domain/breeding'
 import { COLOURS, UNKNOWN } from '../domain/colours'
+import { HEIGHT, readHeight } from '../domain/height'
 import { MAX_FEE, readFee, rupees } from '../domain/stud'
 import type { Me } from '../domain/types'
 import { areaName, type Whereabouts } from '../domain/places'
@@ -63,6 +64,14 @@ export function stud(f: FormData) {
   const fee = readFee(text(f, 'fee', 20))
   if (Number.isNaN(fee)) throw new Say('Enter the charge in rupees, such as 25,000. The most is {most}.', { most: rupees(MAX_FEE) })
   return { at_stud: true, stud_fee: fee, stud_note: text(f, 'note', 160) }
+}
+
+/** Height with the day it was measured. A day without a height says nothing, so it is left out. */
+export function height(f: FormData, born: string | null) {
+  const h = readHeight(text(f, 'height', 12)), on = date(f, 'measured')
+  if (Number.isNaN(h)) throw new Say('Enter the height in inches, from {least} to {most}, such as 62.5.', HEIGHT)
+  if (h && on && born && on < born) throw new Say('The height cannot be measured before the horse was born.')
+  return { height: h, measured_on: h ? on : null }
 }
 
 export const num = (f: FormData, k: string) => { const n = Number(f.get(k)); return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : 0 }

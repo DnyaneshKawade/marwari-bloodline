@@ -2,6 +2,7 @@ import { getT } from '@/server/language'
 import type { Metadata } from 'next'
 import { Colours } from '@/components/Colours'
 import { Form } from '@/components/Form'
+import { HeightFields } from '@/components/HeightFields'
 import { LocationField } from '@/components/LocationField'
 import { PhotoField } from '@/components/PhotoField'
 import { LongText } from '@/components/LongText'
@@ -26,7 +27,7 @@ export default async function Add() {
       <Pick ask name="type" legend={t('Which is it?')} options={Object.entries(TYPES).map(([k, n]) => [k, t(n)])} /><p className="hint">{t('Colt and filly are under four years old. At four they are shown as stallion and mare.')}</p><Colours />
       <label>{t('Date of birth')}<input name="born" type="date" max={today()} /></label><label>{t('Or only the birth year')}<input name="year" inputMode="numeric" maxLength={4} placeholder="2015" /></label></div>
     <div className="step"><p className="hint">{t('You can skip this and add the parents later.')}</p><Picker name="sire" label={t('Sire (father)')} sex="male" /><label>{t('Covering date, if known')}<input name="covered" type="date" max={today()} /></label><Picker name="dam" label={t('Dam (mother)')} sex="female" /></div>
-    <div className="step"><PhotoField name="photo" label={t('Add a photo of the horse')} /><LongText name="about" label={t('Description, if you like')} max={2000} placeholder={t('Nature, height, training, achievements, anything a buyer or breeder would ask')} /><div className="forstud"><StudFields on={false} /></div><label>{t('Markings, such as a blaze or white socks')}<input name="markings" maxLength={200} /></label><label>{t('Microchip, if any')}<input name="chip" maxLength={30} inputMode="numeric" /></label>
+    <div className="step"><PhotoField name="photo" label={t('Add a photo of the horse')} /><LongText name="about" label={t('Description, if you like')} max={2000} placeholder={t('Nature, height, training, achievements, anything a buyer or breeder would ask')} /><HeightFields /><div className="forstud"><StudFields on={false} /></div><label>{t('Markings, such as a blaze or white socks')}<input name="markings" maxLength={200} /></label><label>{t('Microchip, if any')}<input name="chip" maxLength={30} inputMode="numeric" /></label>
       <Pick name="dna" legend={t('DNA verified?')} options={[['', t('No')], ['yes', t('Yes, I have the report')]]} /><div className="panel fields more"><label>{t('DNA report, photo or PDF')}<input name="report" type="file" accept="image/*,application/pdf" /></label><p className="hint">{t('It shows as DNA verified after admin checks the report.')}</p></div></div>
   </Steps></Form></div>
 }

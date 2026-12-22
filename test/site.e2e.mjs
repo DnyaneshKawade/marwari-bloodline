@@ -33,7 +33,7 @@ async function person() {
       if (f.sire) await u.pick('Sire (father)', f.sire)
       if (f.dam) await u.pick('Dam (mother)', f.dam)
       await p.getByRole('button', { name: 'Next: photo' }).click(); if (f.chip) await p.fill('[name=chip]', f.chip)
-      if (f.about) await p.fill('[name=about]', f.about); if (f.stud) await p.locator('label', { has: p.locator('[name=at_stud][value=yes]') }).click()
+      if (f.height) { await p.fill('[name=height]', f.height); await p.fill('[name=measured]', f.measured) }; if (f.about) await p.fill('[name=about]', f.about); if (f.stud) await p.locator('label', { has: p.locator('[name=at_stud][value=yes]') }).click()
       if (f.photo) await p.setInputFiles('[name=photo]', f.photo)
       if (f.dna) { await p.locator('label', { has: p.locator('[name=dna][value=yes]') }).click(); if (f.dna !== true) await p.setInputFiles('[name=report]', f.dna) }
       await u.send('Add horse')
@@ -137,8 +137,13 @@ check('photos show their number', (await guest.p.innerText('.nth')) === '1 / 2')
 await guest.p.locator('.jump a', { hasText: 'Results' }).click(); await guest.p.waitForFunction(() => document.querySelector('.jump [aria-current]')?.textContent === 'Results')
 check('the part links stay in view and the title is not covered', await guest.p.evaluate(() => { const bar = document.querySelector('.jump').getBoundingClientRect(), h = document.querySelector('#results h2').getBoundingClientRect(); return bar.top >= 0 && h.top >= bar.bottom - 1 && h.bottom < innerHeight }))
 check('call is within reach on a phone', await guest.p.evaluate(() => { const b = [...document.querySelectorAll('a[href^="tel:"]')].find(x => x.offsetParent).getBoundingClientRect(), tabs = document.querySelector('.tabs').getBoundingClientRect(); return b.top > innerHeight / 2 && b.bottom <= tabs.top }))
+// Height
+const tall = await virat.add({ name: 'Uncha', born: '2018-02-02', height: '68.5"', measured: '2024-11-20' }); await guest.go('/horse/' + tall); t = await guest.main()
+check('height in inches and centimetres, with its date', t.includes('68.5 inches (174 cm)') && t.includes('Measured on 20 Nov 2024'))
+await guest.go('/?height=66-&height=58-60'); check('filter by several heights', await guest.p.locator('.card').count() === 1 && (await guest.main()).includes('Uncha')); await guest.go('/?height=58-60'); check('other heights are left out', await guest.p.locator('.card').count() === 0)
+await virat.go(`/horse/${tall}/edit`); await virat.p.fill('[name=height]', '168'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main .err').waitFor(); check('an impossible height is refused', (await virat.main()).includes('from 20 to 80'))
 // Five photos, also from a page that was opened before the fifth
-const late = await virat.c.newPage(); await late.goto(`${site}/horse/${raja}`)
+await virat.go(`/horse/${raja}`); const late = await virat.c.newPage(); await late.goto(`${site}/horse/${raja}`)
 for (let n = 3; n <= 5; n++) { await virat.p.locator('#photos input[type=file]').setInputFiles(jpg); await virat.p.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await virat.p.locator('#photos figure').nth(n - 1).waitFor() }
 check('five photos fill the horse', await virat.p.locator('#photos input[type=file]').count() === 0 && (await virat.p.innerText('#photos h2')).includes('5 / 5'))
 await late.locator('#photos input[type=file]').setInputFiles(jpg); await late.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await late.locator('#photos .err').waitFor(); check('a sixth photo is refused', (await late.innerText('#photos')).includes('5 photos')); await late.close()

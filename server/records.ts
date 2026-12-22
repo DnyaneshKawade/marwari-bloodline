@@ -18,11 +18,11 @@ export async function lockHorse(t: Tx, id: number) {
 
 export const owners = (t: Tx, id: number) => t<Owned[]>`select person_id, from_date from ownerships where horse_id = ${id} order by seq`
 
-export type NewHorse = Birth & { name: string; sex: 'male' | 'female'; gelding?: boolean; colour: string; colour_name?: string; markings?: string; about?: string; microchip?: string | null; owner: number | null; from: string | null; hold: string | null }
+export type NewHorse = Birth & { name: string; sex: 'male' | 'female'; gelding?: boolean; colour: string; colour_name?: string; markings?: string; about?: string; height?: number | null; measured_on?: string | null; microchip?: string | null; owner: number | null; from: string | null; hold: string | null }
 
 export async function insertHorse(t: Tx, me: Me, h: NewHorse) {
-  const [r] = await t<{ id: number }[]>`insert into horses (name, name_key, sex, gelding, born, born_year_only, colour, colour_name, markings, about, microchip, listed_by, hold)
-    values (${h.name}, ${nameKey(h.name)}, ${h.sex}, ${!!h.gelding}, ${h.born}, ${h.born_year_only}, ${h.colour}, ${h.colour_name ?? ''}, ${h.markings ?? ''}, ${h.about ?? ''}, ${h.microchip || null}, ${me.id}, ${h.hold}) returning id`
+  const [r] = await t<{ id: number }[]>`insert into horses (name, name_key, sex, gelding, born, born_year_only, colour, colour_name, markings, about, height, measured_on, microchip, listed_by, hold)
+    values (${h.name}, ${nameKey(h.name)}, ${h.sex}, ${!!h.gelding}, ${h.born}, ${h.born_year_only}, ${h.colour}, ${h.colour_name ?? ''}, ${h.markings ?? ''}, ${h.about ?? ''}, ${h.height ?? null}, ${h.measured_on ?? null}, ${h.microchip || null}, ${me.id}, ${h.hold}) returning id`
   await t`insert into ownerships (horse_id, person_id, from_date) values (${r.id}, ${h.owner}, ${h.from})`
   await log(t, me, r.id, 'Added ' + h.name)
   return r.id
