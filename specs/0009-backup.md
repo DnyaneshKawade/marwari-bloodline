@@ -17,7 +17,7 @@ The free database has no backup. A studbook that loses its records loses its tru
 ## Done when
 
 - [x] Saving, restoring and comparing works (`check.yml` does it on every change).
-- [ ] The first copy of the live database is made, after DK has added the two secrets.
+- [x] The first copy of the live database is made, after DK has added the two secrets.
 
 ## Left out
 

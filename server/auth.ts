@@ -34,11 +34,11 @@ export async function endSession() {
 export async function endOtherSessions(id: number) {
   await db()`delete from sessions where person_id = ${id} and token_hash <> ${hashToken((await cookies()).get(COOKIE)?.value ?? '')}`
 }
-/** Records one try and says whether this key has had too many in 15 minutes. */
-export async function tooMany(key: string, max: number) {
+/** Records one try and says whether this key has had too many in this time, a day at most. */
+export async function tooMany(key: string, max: number, minutes = 15) {
   await db()`delete from login_attempts where at < now() - interval '1 day'`
   await db()`insert into login_attempts (key) values (${key})`
-  const [r] = await db()<{ n: number }[]>`select count(*)::int as n from login_attempts where key = ${key} and at > now() - interval '15 minutes'`
+  const [r] = await db()<{ n: number }[]>`select count(*)::int as n from login_attempts where key = ${key} and at > now() - make_interval(mins => ${minutes})`
   return r.n > max
 }
 export const ip = async () => (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'local'

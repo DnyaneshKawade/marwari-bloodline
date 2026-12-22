@@ -18,8 +18,8 @@ export const ancestorsOf = (id: number) => db()<Node[]>`with recursive up as (
   select up.path, h.id, h.name, extract(year from h.born)::text as year, up.status, h.hold is not null as held, h.colour, case when h.hold is null then (select id from files where horse_id = h.id and kind = 'photo' order by created_at desc limit 1) end as photo from up join horses h on h.id = up.parent_id order by length(up.path), up.path desc`
 
 /** Foals, verified ones first. A popular stallion has hundreds, so only `most` are read; `of` and `sure` count them all. */
-export const foalsOf = (id: number, most: number) => db()<(Horse & { link: Status; of: number; sure: number })[]>`select h.*, g.status as link, (count(*) over ())::int as of, (count(*) filter (where g.status = 'verified') over ())::int as sure from parentage g join horse_now h on h.id = g.foal_id
-  where g.parent_id = ${id} and g.status <> 'rejected' and h.hold is null order by (g.status = 'verified') desc, h.born desc nulls last, h.id desc limit ${most}`
+export const foalsOf = (id: number, most: number, sex?: 'male' | 'female') => db()<(Horse & { link: Status; of: number; sure: number })[]>`select h.*, g.status as link, (count(*) over ())::int as of, (count(*) filter (where g.status = 'verified') over ())::int as sure from parentage g join horse_now h on h.id = g.foal_id
+  where g.parent_id = ${id} and g.status <> 'rejected' and h.hold is null ${sex ? db()`and h.sex = ${sex}` : db()``} order by (g.status = 'verified') desc, h.born desc nulls last, h.id desc limit ${most}`
 
 export const ownersOf = (id: number) => db()<{ person_id: number | null; from_date: string | null; name: string | null; farm: string | null; member: boolean | null }[]>`
   select o.person_id, o.from_date, p.name, p.farm, p.phone is not null as member from ownerships o left join people p on p.id = o.person_id where horse_id = ${id} order by seq`
