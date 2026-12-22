@@ -28,10 +28,10 @@ One Next.js application and one PostgreSQL database. A small team can run it, an
 ## Privacy
 
 - The login number is never public. A member can choose to show a contact number.
-- The map knows villages, not farms. The phone's location is rounded to about 1 km and is not saved.
+- The map knows villages, not farms. A farm's exact place is public only when its owner pastes a Google Maps link. The phone's location is rounded to about 1 km and is not saved.
 - Photos are saved again on upload, which removes the hidden location inside them.
 - New tables need `enable row level security` and new views `security_invoker`, or Supabase would offer them through its own web API.
 
 ## Places
 
-`db/places.tsv.gz` lists about 165,000 villages, towns and post offices of India, made from India Post's PIN code directory and GeoNames (CC BY 4.0). Points far from the rest of their district were replaced by the middle of their PIN code. The line number is the id, so add new places only at the end.
+`db/places.tsv.gz` lists about 165,000 villages, towns and post offices of India, made from India Post's PIN code directory and GeoNames (CC BY 4.0). Points far from the rest of their district were replaced by the middle of their PIN code. The talukas come from an older India Post list (npm `india-pincode-lookup`, MIT). For Rajasthan, today's 41 districts and their tehsils are used, and a village goes to the tehsil India Post names or else to the nearest headquarters, so a village near a border can be in the wrong tehsil. The line number is the id, so add new places only at the end.

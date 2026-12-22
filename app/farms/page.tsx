@@ -1,11 +1,18 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { AreaFilter } from '@/components/AreaFilter'
 import { Icon } from '@/components/Icon'
-import { db } from '@/server/db'
+import { farmAreas, farms } from '@/server/queries/people'
 
 export const metadata: Metadata = { title: 'Stud farms' }
-export default async function Farms() {
-  const rows = await db()<{ id: number; name: string; farm: string; place: string; n: number }[]>`select p.id, p.name, p.farm, p.place, count(h.id)::int as n from people p left join horse_now h on h.owner_id = p.id and h.hold is null
-    where p.phone is not null and p.status = 'active' and p.role = 'member' group by p.id order by n desc, p.id limit 500`
-  return <div className="w page"><h1>Stud farms</h1><p><Link className="btn quiet" href="/near?show=farms"><Icon name="pin" />Find farms near me</Link></p>{rows.length ? <ol className="people">{rows.map(p => <li key={p.id}><b><Link href={`/farm/${p.id}`} prefetch={false}>{p.farm || p.name}</Link></b><small>{p.farm ? p.name + ', ' : ''}{p.place} · {p.n} {p.n === 1 ? 'horse' : 'horses'}</small></li>)}</ol> : <p>No stud farms have joined yet.</p>}</div>
+type Q = { searchParams: Promise<Record<string, string | string[] | undefined>> }
+export default async function Farms({ searchParams }: Q) {
+  const q = await searchParams, known = await farmAreas(), one = (k: string) => typeof q[k] === 'string' ? q[k] : ''
+  const state = known.some(a => a.state === one('state')) ? one('state') : '', inState = known.filter(a => a.state === state), district = inState.some(a => a.district === one('district')) ? one('district') : ''
+  const rows = await farms(state, district)
+  return <div className="w page"><h1>Stud farms</h1><p><Link className="btn quiet" href="/near?show=farms"><Icon name="pin" />Find farms near me</Link></p>
+    {known.length ? <AreaFilter state={state} district={district} states={[...new Set(known.map(a => a.state))]} districts={inState.map(a => a.district)} /> : null}
+    {rows.length ? <ul className="farmlist">{rows.map(p => <li key={p.id}><Link href={`/farm/${p.id}`} prefetch={false}><span className="shot">{p.photo ?
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={`/file/${p.photo}?small`} alt="" loading="lazy" decoding="async" /> : <Icon name="home" size={32} />}</span><span><b>{p.farm || p.name}</b><small>{p.farm ? p.name + ', ' : ''}{p.place}</small><small>{p.n} {p.n === 1 ? 'horse' : 'horses'}{p.stallions ? `, ${p.stallions} at stud` : ''}</small></span></Link></li>)}</ul> : <p>No stud farms have joined yet.</p>}</div>
 }

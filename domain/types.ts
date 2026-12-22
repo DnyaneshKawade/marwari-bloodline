@@ -9,7 +9,7 @@ export type Horse = {
   sire_name: string | null; sire_status: Status | null; dam_name: string | null; dam_status: Status | null
 }
 
-export type Person = { id: number; name: string; farm: string; place: string; member: boolean; contact: string | null; place_id: number | null }
+export type Person = { id: number; name: string; farm: string; place: string; member: boolean; contact: string | null; place_id: number | null; about: string; founded: number | null; map_url: string; photo: string | null; joined: string }
 
 export type Status = 'pending' | 'verified' | 'rejected'
 
