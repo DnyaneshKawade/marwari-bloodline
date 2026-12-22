@@ -15,7 +15,7 @@ export const parentsOf = (ids: number[]) => ids.length ? db()<Link[]>`select g.*
 export const ancestorsOf = (id: number) => db()<Node[]>`with recursive up as (
     select parent_id, status, left(role, 1) as path from parentage where foal_id = ${id}
     union all select g.parent_id, g.status, up.path || left(g.role, 1) from up join parentage g on g.foal_id = up.parent_id where length(up.path) < 4 and up.status <> 'rejected')
-  select up.path, h.id, h.name, extract(year from h.born)::text as year, up.status, h.hold is not null as held, h.colour, case when h.hold is null then (select id from files where horse_id = h.id and kind = 'photo' order by created_at desc limit 1) end as photo from up join horses h on h.id = up.parent_id order by length(up.path), up.path desc`
+  select up.path, h.id, h.name, extract(year from h.born)::text as year, up.status, h.hold is not null as held, h.colour, case when h.hold is null then (select id from files where horse_id = h.id and kind = 'photo' order by cover desc, created_at desc limit 1) end as photo from up join horses h on h.id = up.parent_id order by length(up.path), up.path desc`
 
 /** Foals, verified ones first. A popular stallion has hundreds, so only `most` are read; `of` and `sure` count them all. */
 export const foalsOf = (id: number, most: number, sex?: 'male' | 'female') => db()<(Horse & { link: Status; of: number; sure: number })[]>`select h.*, g.status as link, (count(*) over ())::int as of, (count(*) filter (where g.status = 'verified') over ())::int as sure from parentage g join horse_now h on h.id = g.foal_id
@@ -32,4 +32,4 @@ export const pregnancyOf = async (id: number) => (await db()<{ stallion_id: numb
 
 export const showsOf = (id: number) => db()<Show[]>`select id, show, place, year, class, result, status from shows where horse_id = ${id} order by year desc, id desc`
 
-export const filesOf = (id: number, kind: string) => db()<{ id: string; mime: string }[]>`select id, mime from files where horse_id = ${id} and kind = ${kind} order by created_at desc`
+export const filesOf = (id: number, kind: string) => db()<{ id: string; mime: string; cover: boolean }[]>`select id, mime, cover from files where horse_id = ${id} and kind = ${kind} order by cover desc, created_at desc`

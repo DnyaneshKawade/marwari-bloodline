@@ -33,10 +33,26 @@ export async function removePhoto(_: State, f: FormData) {
     const gone = await db().begin(async t => {
       if (!canEdit(me, await lockHorse(t, id))) throw new Say('Only the owner can do this.')
       const files = await t<{ id: string; stored: boolean }[]>`delete from files where id = ${file} and horse_id = ${id} and kind = 'photo' returning id, stored`
+      // The newest of the others takes the place of a removed cover.
+      await t`update files set cover = true where id = (select id from files where horse_id = ${id} and kind = 'photo' order by created_at desc limit 1) and not exists (select 1 from files where horse_id = ${id} and cover)`
       await log(t, me, id, 'Removed a photo')
       return files
     })
     await forgetFiles(gone)
     return { ok: 'Photo removed.' }
+  })
+}
+
+export async function makeCover(_: State, f: FormData) {
+  return run(async () => {
+    const me = await member(), id = num(f, 'horse'), file = text(f, 'file')
+    if (!/^[0-9a-f-]{36}$/.test(file)) throw new Say('This photo was not found.')
+    await db().begin(async t => {
+      if (!canEdit(me, await lockHorse(t, id))) throw new Say('Only the owner can do this.')
+      await t`update files set cover = false where horse_id = ${id} and cover`
+      if (!(await t`update files set cover = true where id = ${file} and horse_id = ${id} and kind = 'photo' returning 1`).length) throw new Say('This photo was not found.')
+      await log(t, me, id, 'Changed the cover photo')
+    })
+    return {}
   })
 }

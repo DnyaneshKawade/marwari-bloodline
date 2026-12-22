@@ -2,13 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ViewTransition, type ReactNode } from 'react'
+import { Confirm } from '@/components/Confirm'
 import { Contact } from '@/components/Contact'
 import { Form } from '@/components/Form'
-import { Gallery } from '@/components/Gallery'
 import { Icon } from '@/components/Icon'
 import { Jump } from '@/components/Jump'
 import { Pedigree } from '@/components/Pedigree'
-import { PhotoField } from '@/components/PhotoField'
+import { Photos } from '@/components/Photos'
 import { Portrait } from '@/components/Portrait'
 import { Share } from '@/components/Share'
 import { Story } from '@/components/Story'
@@ -18,13 +18,12 @@ import { MIN_MARE_DAYS, ageOn, dueDate, kind, today } from '@/domain/breeding'
 import { colourIn, later } from '@/domain/language'
 import { cm } from '@/domain/height'
 import { inbreeding, inbreedingLevel, percent } from '@/domain/inbreeding'
-import { MAX_PHOTOS } from '@/domain/photos'
 import { REPORT_REASONS } from '@/domain/reports'
 import { SHOW_CLASSES, SHOW_RESULTS } from '@/domain/shows'
 import { canStand, rupees } from '@/domain/stud'
 import { decide } from '@/server/actions/approvals'
 import { clearInFoal } from '@/server/actions/breeding'
-import { addFile, removePhoto } from '@/server/actions/files'
+import { addFile } from '@/server/actions/files'
 import { cancelTransfer, claimHorse } from '@/server/actions/ownership'
 import { reportHorse } from '@/server/actions/reports'
 import { removeParent } from '@/server/actions/parentage'
@@ -62,20 +61,19 @@ export default async function HorsePage({ params, searchParams }: P) {
       <span>{t(role === 'sire' ? 'Sire' : 'Dam')}: {n.held && !admin ? n.name : <Link href={`/horse/${n.id}`} prefetch={false}>{n.name}</Link>}{l.status === 'verified' ? '. ' + t('Confirmed by {name}', { name: l.approver_name ?? 'admin' }) : ''}</span>
       {l.status === 'pending' && edit ? <a className="wa" href={'https://wa.me/?text=' + encodeURIComponent(ask)} target="_blank" rel="noopener noreferrer"><Icon name="share" size={18} />{t('Ask the owner on WhatsApp')}</a> : null}
       {l.status === 'pending' && admin && !l.approver_member ? <Form action={decide}><input type="hidden" name="what" value={role} /><input type="hidden" name="id" value={h.id} /><input type="hidden" name="parent" value={n.id} /><div className="row"><button name="answer" value="yes">Verify</button><button className="quiet" name="answer" value="no">Reject</button></div></Form> : null}
-      {edit && (l.status === 'pending' || admin || l.approver_id === me.id) && l.status !== 'rejected' ? <Form action={removeParent}>{id}<input type="hidden" name="role" value={role} /><button className="link" aria-label={t('Remove {name}', { name: n.name })}>{t('Remove')}</button></Form> : null}
+      {edit && (l.status === 'pending' || admin || l.approver_id === me.id) && l.status !== 'rejected' ? <Confirm action={removeParent} className="link" label={t('Remove {name}', { name: n.name })} ask={t('Remove {name}?', { name: n.name })}>{id}<input type="hidden" name="role" value={role} /></Confirm> : null}
       {l.status === 'rejected' && edit ? <Link href={`/horse/${h.id}/parent/${role}`}>{t(role === 'sire' ? 'Choose another sire' : 'Choose another dam')}</Link> : null}</div></li>
   }
   const has = (r: string) => parents.find(p => p.role === r && p.status !== 'rejected')
-  const todo: [boolean, string, string][] = [[true, later('Name and colour'), ''], [!!h.born, later('Birth date'), `/horse/${h.id}/edit`], [!!photos.length, later('Photo'), '#photos'], [!!has('sire'), later('Sire'), `/horse/${h.id}/parent/sire`], [!!has('dam'), later('Dam'), `/horse/${h.id}/parent/dam`], [h.dna !== 'none', later('DNA report'), '#dna']]
+  const todo: [boolean, string, string][] = [[true, later('Name and colour'), ''], [!!h.born, later('Birth date'), `/horse/${h.id}/edit`], [!!photos.length, later('Photo'), `/horse/${h.id}/edit#photos`], [!!has('sire'), later('Sire'), `/horse/${h.id}/parent/sire`], [!!has('dam'), later('Dam'), `/horse/${h.id}/parent/dam`], [h.dna !== 'none', later('DNA report'), '#dna']]
   const done = todo.filter(x => x[0]).length
   const sire = has('sire')?.parent_id, dam = has('dam')?.parent_id
-  const gallery = [h.photo, ...photos.map(p => p.id).filter(p => p !== h.photo)].filter(p => p !== null)
   const contact = h.owner_contact && !owner ? <Contact phone={h.owner_contact} text={`${t(h.at_stud ? 'Hello, I would like to ask about a covering by {name}:' : 'Hello, I am asking about {name}:', { name: h.name })} ${url}`} /> : null
-  const parts = ([[h.about, 'about', t('About')], [true, 'bloodline', t('Bloodline')], [foals.length, 'results', t('Results')], [shows.length || edit, 'shows', t('Show records')], [edit, 'photos', t('Photos')], [edit, 'dna', t('DNA report')], [true, 'details', t('Details')]] as const).filter(p => p[0]).map(p => [p[1], p[2]] as [string, string])
+  const parts = ([[h.about, 'about', t('About')], [true, 'bloodline', t('Bloodline')], [foals.length, 'results', t('Results')], [shows.length || edit, 'shows', t('Show records')], [edit, 'dna', t('DNA report')], [true, 'details', t('Details')]] as const).filter(p => p[0]).map(p => [p[1], p[2]] as [string, string])
   return <article className="horse">
     {asked.added !== undefined && edit ? <div className="w"><p className="ok added" role="status"><Icon name="check" />{t('{name} has been added.', { name: h.name })}</p></div> : null}
     {h.hold ? <div className="w"><p className="note"><b>{t('Not public yet.')}</b> {h.hold} {t('Admin will check it')}</p></div> : null}
-    <section className="lead"><ViewTransition name={`horse-${h.id}`} share="morph" default="none"><div className="pic">{gallery.length > 1 ? <Gallery>{gallery.map((id, i) => <a key={id} href={`/file/${id}`}><Portrait h={{ ...h, photo: id }} big eager={!i} /></a>)}</Gallery> : <Portrait h={h} big eager />}{h.photo ? null : <span className="nophoto">{t('Painting. No photo yet')}</span>}</div></ViewTransition>
+    <section className="lead"><ViewTransition name={`horse-${h.id}`} share="morph" default="none"><div className={photos.length ? 'pic photos' : 'pic'}>{photos.length ? <Photos photos={photos.map(p => p.id)} name={h.name} colour={h.colour} /> : <><Portrait h={h} big eager /><span className="nophoto">{t('Painting. No photo yet')}</span></>}</div></ViewTransition>
       <div className="leadtext"><p className="code">{publicId(h.id)}</p><h1>{h.name}</h1><p className="what">{t(kind(h))}, {colourIn(t, h.colour, h.colour_name)}, {h.born ? t('born {date}', { date: showBorn(h, t) }) : t('birth date not known')}{h.height ? `, ${t('{n} inches', { n: h.height })}` : ''}</p>
         {keeper ? <Link className="keeper" href={`/farm/${keeper.id}`}><Face p={keeper} /><span><small>{t('Owner')}</small><b>{keeper.farm || keeper.name}</b><small>{[keeper.farm && keeper.name, keeper.member ? keeper.district || keeper.place : t('not registered')].filter(Boolean).join(', ')}</small></span><Icon name="next" size={18} /></Link> : <p className="own">{t('Owner')}: {t('Not known')}</p>}
         {lister ? <p className="own">{t('Listed by')}: <Owner {...lister} /></p> : null}
@@ -83,7 +81,7 @@ export default async function HorsePage({ params, searchParams }: P) {
         {contact ? <div className="row wideonly">{contact}</div> : null}
         {!h.hold ? <div className="row"><Share title={h.name} text={`${h.name}, ${publicId(h.id)}`} url={url} /></div> : null}</div></section>
     {edit ? <section className="w"><div className="panel manage"><h2>{t('Manage this horse')}</h2>
-      <div className="row"><Link className="ghost" href={`/horse/${h.id}/edit`}><Icon name="edit" />{t('Edit')}</Link>{(owner || admin) && canStand(h) ? <Link className="ghost" href={`/horse/${h.id}/stud`}><Icon name="rupee" />{t(h.at_stud ? 'Change stud service' : 'Offer stud service')}</Link> : null}
+      <div className="row"><Link className="ghost" href={`/horse/${h.id}/edit`}><Icon name="edit" />{t('Edit')}</Link><Link className="ghost" href={`/horse/${h.id}/edit#photos`}><Icon name="camera" />{t('Photos')}</Link>{(owner || admin) && canStand(h) ? <Link className="ghost" href={`/horse/${h.id}/stud`}><Icon name="rupee" />{t(h.at_stud ? 'Change stud service' : 'Offer stud service')}</Link> : null}
         {owner && !move ? <Link className="ghost" href={`/horse/${h.id}/transfer`}><Icon name="move" />{t('Transfer')}</Link> : null}{!foal && h.sex === 'female' && (age === null || age >= MIN_MARE_DAYS) ? <Link className="ghost" href={`/horse/${h.id}/foal`}><Icon name="plus" />{t('Add in foal')}</Link> : null}</div>
       {done < todo.length ? <div className="strength"><div><h3>{t('{n} of {all} details added', { n: done, all: todo.length })}</h3><p>{t('A complete record is easier to trust.')}</p></div><div className="meter" aria-hidden="true">{todo.map(x => <i key={x[1]} className={x[0] ? 'on' : ''} />)}</div><div className="row">{todo.filter(x => !x[0]).map(x => x[2][0] === '#' ? <a key={x[1]} className="chip" href={x[2]}><Icon name="plus" size={16} />{t(x[1])}</a> : <Link key={x[1]} className="chip" href={x[2]}><Icon name="plus" size={16} />{t(x[1])}</Link>)}</div></div> : null}</div></section> : null}
     <section className="proofs" aria-label={t('What is verified')}><ul className="w">{proof('sire')}{proof('dam')}<li className={DNA[h.dna][0] === 'wait' ? 'none' : DNA[h.dna][0]}><Icon name={h.dna === 'verified' ? 'check' : h.dna === 'mismatch' ? 'x' : 'dash'} /><div><b>{t(DNA[h.dna][1])}</b><span>{t(h.dna === 'verified' ? 'Admin has checked the report' : h.dna === 'sent' ? 'Admin will check it' : h.dna === 'mismatch' ? 'The report does not fit these parents' : 'No report has been checked')}</span>{edit && h.dna === 'none' ? <a href="#dna">{t('Attach the report')}</a> : null}</div></li></ul></section>
@@ -97,13 +95,9 @@ export default async function HorsePage({ params, searchParams }: P) {
       <section id="bloodline"><h2>{t('Bloodline')}</h2>{sire && dam ? <p>{t('Inbreeding')} <b>{percent(inbreeding(family, sire, dam))}</b> <span className="hint">{t('Worked out from the recorded parents.')} {t(inbreedingLevel(inbreeding(family, sire, dam)))}</span></p> : null}<Pedigree id={h.id} name={h.name} nodes={[...nodes]} edit={edit} seeHeld={admin} />{h.hold ? null : <p><Link className="ghost" href={`/ask?h=${h.id}`} prefetch={false}><Icon name="ask" />{t('Ask about a bloodline')}</Link></p>}</section>
       {foals.length ? <section id="results"><h2>{t(allFoals === 1 ? 'Results: {n} foal' : 'Results: {n} foals', { n: allFoals })}</h2><p className="hint">{t(h.sex === 'male' ? '{n} verified by the stallion owner' : '{n} verified by the mare owner', { n: verified })}</p><Cards rows={foals} mark={k => <OwnerMark role={h.sex === 'male' ? 'sire' : 'dam'} status={(k as (typeof foals)[number]).link} />} />{allFoals > foals.length ? <p><Link className="btn quiet" href={`/horse/${h.id}?foals=all#results`} scroll={false}>{t('See all {n}', { n: allFoals })}</Link></p> : null}</section> : null}
       {shows.length || edit ? <section id="shows"><h2>{t('Show records')}</h2>{shows.length ? <ul className="wins">{shows.map(s => <li key={s.id}><Icon name="award" size={30} /><div><b>{t(s.result)}</b><span>{t(s.class)}</span><span>{[s.show, s.place, s.year].filter(Boolean).join(', ')}</span>
-        <Mark look={s.status === 'verified' ? 'yes' : 'wait'}>{t(s.status === 'verified' ? 'Verified' : 'Not verified')}</Mark></div>{edit ? <Form action={removeShow}>{id}<input type="hidden" name="show" value={s.id} /><button className="quiet" aria-label={t('Remove {name}', { name: `${s.show} ${s.year}` })}>{t('Remove')}</button></Form> : null}</li>)}</ul> : null}
+        <Mark look={s.status === 'verified' ? 'yes' : 'wait'}>{t(s.status === 'verified' ? 'Verified' : 'Not verified')}</Mark></div>{edit ? <Confirm action={removeShow} label={t('Remove {name}', { name: `${s.show} ${s.year}` })} ask={t('Remove {name}?', { name: `${s.show} ${s.year}` })}>{id}<input type="hidden" name="show" value={s.id} /></Confirm> : null}</li>)}</ul> : null}
         {edit ? <details><summary className="btn quiet"><Icon name="plus" />{t('Add a show record')}</summary><Form action={addShow} className="fields panel">{id}<label>{t('Name of the show')}<input name="show" required maxLength={80} placeholder="Marwari Horse Show" /></label><label>{t('City')}<input name="place" maxLength={60} /></label><label>{t('Year')}<input name="year" required inputMode="numeric" maxLength={4} /></label>
           <label>{t('Class')}<select name="class" required defaultValue=""><option value="" disabled>{t('Choose')}</option>{SHOW_CLASSES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label><label>{t('Result')}<select name="result" required defaultValue=""><option value="" disabled>{t('Choose')}</option>{SHOW_RESULTS.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label><button>{t('Add show record')}</button></Form></details> : null}</section> : null}
-      {edit ? <section id="photos"><h2>{t('Photos')} <small className="hint">{photos.length} / {MAX_PHOTOS}</small></h2><div className="shots">{photos.map((p, i) => <figure key={p.id}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <a href={`/file/${p.id}`}><img src={`/file/${p.id}?small`} alt={`${h.name}, ${i + 1}`} loading="lazy" decoding="async" /></a><Form action={removePhoto}>{id}<input type="hidden" name="file" value={p.id} /><button className="quiet">{t('Remove')}</button></Form></figure>)}
-        {photos.length < MAX_PHOTOS ? <Form action={addFile} className="fields">{id}<input type="hidden" name="kind" value="photo" /><PhotoField name="file" label={t('Add a photo')} required /><button>{t('Add photo')}</button></Form> : null}</div></section> : null}
       {edit ? <section id="dna"><h2>{t('DNA report')}</h2><p className="hint">{t('Only you and admin can open this file.')}</p>{reports.map((r, i) => <p key={r.id}><a href={`/file/${r.id}`}>{t('Open report')}{reports.length > 1 ? ' ' + (reports.length - i) : ''}</a></p>)}
         {h.dna !== 'verified' ? <Form action={addFile} className="fields">{id}<input type="hidden" name="kind" value="dna" /><label>{t('Attach a photo or PDF')}<input name="file" type="file" accept="image/*,application/pdf" required /></label><div><button className="quiet">{t('Send report')}</button></div></Form> : null}</section> : null}
       <section className="two" id="details"><div><h2>{t('Ownership history')}</h2><ol className="line">{history.map((o, i) => <li key={i}><b><Owner id={o.person_id} name={o.name} farm={o.farm} member={o.member} /></b><span>{t('{from} to {to}', { from: showDate(o.from_date, t), to: history[i + 1] ? showDate(history[i + 1].from_date, t) : t('now') })}</span></li>).reverse()}</ol></div>
