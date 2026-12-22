@@ -18,11 +18,11 @@ export async function lockHorse(t: Tx, id: number) {
 
 export const owners = (t: Tx, id: number) => t<Owned[]>`select person_id, from_date from ownerships where horse_id = ${id} order by seq`
 
-export type NewHorse = Birth & { name: string; sex: 'male' | 'female'; gelding?: boolean; colour: string; colour_name?: string; markings?: string; about?: string; height?: number | null; measured_on?: string | null; microchip?: string | null; owner: number | null; from: string | null; hold: string | null }
+export type NewHorse = Birth & { name: string; sex: 'male' | 'female'; gelding?: boolean; colour: string; colour_name?: string; markings?: string; about?: string; height?: number | null; measured_on?: string | null; microchip?: string | null; owner: number | null; from: string | null; hold: string | null; breeder?: number | null }
 
 export async function insertHorse(t: Tx, me: Me, h: NewHorse) {
-  const [r] = await t<{ id: number }[]>`insert into horses (name, name_key, sex, gelding, born, born_year_only, colour, colour_name, markings, about, height, measured_on, microchip, listed_by, hold)
-    values (${h.name}, ${nameKey(h.name)}, ${h.sex}, ${!!h.gelding}, ${h.born}, ${h.born_year_only}, ${h.colour}, ${h.colour_name ?? ''}, ${h.markings ?? ''}, ${h.about ?? ''}, ${h.height ?? null}, ${h.measured_on ?? null}, ${h.microchip || null}, ${me.id}, ${h.hold}) returning id`
+  const [r] = await t<{ id: number }[]>`insert into horses (name, name_key, sex, gelding, born, born_year_only, colour, colour_name, markings, about, height, measured_on, microchip, listed_by, hold, breeder_id)
+    values (${h.name}, ${nameKey(h.name)}, ${h.sex}, ${!!h.gelding}, ${h.born}, ${h.born_year_only}, ${h.colour}, ${h.colour_name ?? ''}, ${h.markings ?? ''}, ${h.about ?? ''}, ${h.height ?? null}, ${h.measured_on ?? null}, ${h.microchip || null}, ${me.id}, ${h.hold}, ${h.breeder ?? null}) returning id`
   await t`insert into ownerships (horse_id, person_id, from_date) values (${r.id}, ${h.owner}, ${h.from})`
   await log(t, me, r.id, 'Added ' + h.name)
   return r.id
@@ -41,6 +41,16 @@ export async function outsider(t: Tx, name: string, at: { place: string } & Part
   const all = await t<{ id: number; name: string; place: string }[]>`select id, name, place from people where phone is null and lower(left(name, 1)) = lower(left(${name}, 1))`
   const found = all.find(p => nameKey(p.name) === nameKey(name) && nameKey(p.place) === nameKey(at.place))
   return found?.id ?? (await t<{ id: number }[]>`insert into people ${t({ ...at, name, status: 'active' })} returning id`)[0].id
+}
+
+/** The breeder chosen in a horse form. "now" is the one on record, kept when its name is sent back unchanged. */
+export async function breederOf(t: Tx, f: FormData, owner: number | null, now?: { id: number; name: string } | null) {
+  const choice = text(f, 'breeder')
+  if (choice === 'same') return owner
+  if (choice !== 'other') return null
+  const name = text(f, 'breeder_name', 60), place = text(f, 'breeder_place', 80)
+  if (!name) throw new Say("Enter the breeder's name.")
+  return now && !place && name === now.name ? now.id : outsider(t, name, { place })
 }
 
 export async function duplicateOf(t: Tx, name: string, sex: string, born: string | null) {

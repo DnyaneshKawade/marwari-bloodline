@@ -27,6 +27,7 @@ async function person() {
     async add(f) {
       await u.go('/add')
       await p.locator('label', { has: p.locator(`[name=whose][value=${f.owner ? 'other' : 'mine'}]`) }).click(); if (f.owner) await p.fill('[name=owner]', f.owner)
+      await p.locator('label', { has: p.locator(`[name=breeder][value=${f.breeder ? 'other' : f.bred ?? 'unknown'}]`) }).click(); if (f.breeder) await p.fill('[name=breeder_name]', f.breeder)
       await p.fill('[name=name]', f.name); await p.locator('label', { has: p.locator(`[name=type][value=${typeOf(f)}]`) }).click(); await p.locator('label', { has: p.locator(`[name=colour][value=${f.colour ?? 'bay'}]`) }).click(); if (f.typed) await p.fill('[name=colour_name]', f.typed)
       for (const k of ['born', 'year']) if (f[k]) await p.fill(`[name=${k}]`, f[k])
       await p.getByRole('button', { name: 'Next: parents' }).click(); if (f.covered) await p.fill('[name=covered]', f.covered)
@@ -109,9 +110,11 @@ await rohit.go(`/horse/${raja}/edit`)
 check('old owner cannot edit', (await rohit.main()).includes('Not found'))
 
 await virat.p.goto(`${site}/horse/${prabhas}`); const rani = await virat.p.getByRole('link', { name: 'Rani', exact: true }).first().getAttribute('href')
+await admin.go(`${rani}/edit`); await admin.p.locator('label', { has: admin.p.locator('[name=breeder][value=same]') }).click(); await admin.p.locator('label', { has: admin.p.locator('[name=colour][value=bay]') }).click(); await admin.send('Save')
 await rohit.go(rani); await rohit.p.getByRole('button', { name: 'This is my horse' }).click(); await rohit.p.getByText('claim is with admin').waitFor()
 await admin.answer('Rani', 'Approve'); await rohit.go('/approvals')
 check('claimed horse brings its approvals', (await rohit.main()).includes('Is Rani the dam of Prabhas'))
+await guest.go(rani); check('the breeder joins together with the owner', /Breeder\s+[^(]*\(?(Rahul|Rohit)[^\n]*/.test(await guest.p.locator('.facts').innerText()) && !(await guest.p.locator('.facts').innerText()).includes('not registered'))
 await guest.go('/members'); check('members page is closed to guests', (await guest.main()).includes('Not found') && !(await guest.p.content()).includes('9000000011'))
 await guest.go('/horse/' + raja); await guest.go('/'); await guest.p.locator('.search input').first().fill('raaj'); await guest.p.locator('.hits a').first().waitFor(); await guest.p.keyboard.press('ArrowDown'); await guest.p.keyboard.press('Enter'); await guest.p.waitForURL('**/horse/' + raja)
 check('instant search opens the horse', (await guest.p.innerText('h1')) === 'Raja')
@@ -222,6 +225,11 @@ const elsewhere = await person(); await elsewhere.login('9000000012', 'password-
 await virat.p.fill('[name=old]', 'password-1'); await virat.p.fill('[name=password]', 'new-password-9'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main .ok', { hasText: 'Password saved' }).waitFor(); await elsewhere.go('/settings'); await virat.go('/settings'); check('a new password logs out other phones only', elsewhere.p.url().includes('/login') && virat.p.url().endsWith('/settings'))
 // Questions about a bloodline
 const askIt = async q => { await guest.p.fill('.ask [name=q]', q); await guest.p.locator('.ask form button').click(); await guest.p.waitForFunction(q => new URL(location.href).searchParams.get('q') === q && document.querySelector('.answer'), q); return guest.p.locator('.answer').innerText() }
+// Owner and breeder are separate.
+const homebred = await virat.add({ name: 'Homebred Heer', sex: 'female', born: '2016-04-02', bred: 'same' }); const facts = async id => { await guest.go('/horse/' + id); return (await guest.p.locator('.facts').innerText()).replace(/\s+/g, ' ') }
+check('the owner can be the breeder', /Breeder Virat|Breeder .*\(Virat/.test(await facts(homebred))); const bought = await virat.add({ name: 'Kharida Kesar', sex: 'female', born: '2017-04-02', breeder: 'Thakur Moolsingh' }); check('or someone else, by name', (await facts(bought)).includes('Breeder Thakur Moolsingh (not registered)'))
+await virat.go(`/horse/${bought}/edit`); check('the edit form remembers the breeder', await virat.p.inputValue('[name=breeder_name]') === 'Thakur Moolsingh'); await virat.send('Save'); check('and saving keeps it', (await facts(bought)).includes('Breeder Thakur Moolsingh'))
+await virat.go(`/horse/${bought}/edit`); await virat.p.locator('label', { has: virat.p.locator('[name=breeder][value=unknown]') }).click(); await virat.send('Save'); check('and it can be cleared', (await facts(bought)).includes('Breeder Not known'))
 // Bloodline: fits a phone, and two fingers or the buttons change its size.
 await guest.go('/horse/' + prabhas); await guest.p.locator('.tree').waitFor()
 const tree = () => guest.p.evaluate(() => { const box = document.querySelector('.scroll'), marks = [...document.querySelectorAll('.node small')]; return { over: box.scrollWidth - box.clientWidth, width: document.querySelector('.tree').offsetWidth, mark: Math.max(...marks.map(m => m.offsetHeight)) } })

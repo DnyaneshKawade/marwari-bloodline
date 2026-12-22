@@ -78,6 +78,7 @@ export const DECISIONS: Record<string, Decision> = {
       const [c] = await t<{ person_id: number }[]>`delete from claims where horse_id = ${id} returning person_id`
       if (!c || h.owner_member) throw gone()
       if (yes) {
+        await t`update horses set breeder_id = ${c.person_id} where id = ${id} and breeder_id = ${h.owner_id}` // the same person, now a member
         await t`update ownerships set person_id = ${c.person_id} where seq = (select max(seq) from ownerships where horse_id = ${id})`
         await t`update parentage set approver_id = ${c.person_id} where parent_id = ${id} and status = 'pending' and approver_id is not distinct from ${h.owner_id}`
         await t`update pregnancies set approver_id = ${c.person_id} where stallion_id = ${id} and status = 'pending' and approver_id is not distinct from ${h.owner_id}`

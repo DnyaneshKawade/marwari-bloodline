@@ -2,6 +2,7 @@ import { getT } from '@/server/language'
 import { Confirm } from '@/components/Confirm'
 import { Form } from '@/components/Form'
 import { PhotoField } from '@/components/PhotoField'
+import { BreederFields } from '@/components/BreederFields'
 import { Colours } from '@/components/Colours'
 import { HeightFields } from '@/components/HeightFields'
 import { Icon } from '@/components/Icon'
@@ -9,12 +10,12 @@ import { LongText } from '@/components/LongText'
 import { TYPES, kind, today } from '@/domain/breeding'
 import { MAX_PHOTOS } from '@/domain/photos'
 import { addFile, makeCover, removePhoto } from '@/server/actions/files'
-import { filesOf } from '@/server/queries/horses'
+import { breederOfHorse, filesOf } from '@/server/queries/horses'
 import { editHorse, removeHorse } from '@/server/actions/horses'
 import { needHorse } from '@/server/page'
 
 export default async function Edit({ params }: { params: Promise<{ id: string }> }) {
-  const { h } = await needHorse((await params).id), [t, photos] = await Promise.all([getT(), filesOf(h.id, 'photo')]), id = <input type="hidden" name="horse" value={h.id} />
+  const { h } = await needHorse((await params).id), [t, photos, bred] = await Promise.all([getT(), filesOf(h.id, 'photo'), breederOfHorse(h.id)]), id = <input type="hidden" name="horse" value={h.id} />
   return <div className="w page"><h1>{t('Edit {name}', { name: h.name })}</h1>
     <section id="photos"><h2>{t('Photos')} <small className="hint">{photos.length} / {MAX_PHOTOS}</small></h2><div className="shots">{photos.map((p, i) => <figure key={p.id}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -25,6 +26,7 @@ export default async function Edit({ params }: { params: Promise<{ id: string }>
     <label>{t('Name')}<input name="name" required maxLength={40} defaultValue={h.name} /></label>
     <fieldset className="seg"><legend>{t('Which is it?')}</legend>{Object.entries(TYPES).map(([k, n]) => <label key={k}><input type="radio" name="type" value={k} defaultChecked={n === kind(h)} />{t(n)}</label>)}</fieldset>{h.at_stud ? <p className="hint">{t('A gelding is no longer offered for stud service.')}</p> : null}<Colours value={h.colour} typed={h.colour_name} />
     <div className="two"><label>{t('Date of birth')}<input name="born" type="date" max={today()} defaultValue={h.born_year_only ? '' : h.born ?? ''} /></label><label>{t('Or only the birth year')}<input name="year" inputMode="numeric" maxLength={4} defaultValue={h.born_year_only ? h.born?.slice(0, 4) : ''} /></label></div>
+    <BreederFields start={!bred ? 'unknown' : bred.id === h.owner_id ? 'same' : 'other'} name={bred && bred.id !== h.owner_id ? bred.name : ''} />
     <LongText name="about" label={t('Description, if you like')} max={2000} start={h.about} placeholder={t('Nature, height, training, achievements, anything a buyer or breeder would ask')} />
     <HeightFields height={h.height} on={h.measured_on} />
     <label>{t('Markings')}<input name="markings" maxLength={200} defaultValue={h.markings} /></label>

@@ -1,5 +1,6 @@
 import { getT } from '@/server/language'
 import type { Metadata } from 'next'
+import { BreederFields } from '@/components/BreederFields'
 import { Colours } from '@/components/Colours'
 import { Form } from '@/components/Form'
 import { HeightFields } from '@/components/HeightFields'
@@ -21,8 +22,9 @@ export default async function Add() {
   if (me.status !== 'active') return <div className="w page"><h1>{t('Add a horse')}</h1></div>
   const whose: [string, string][] = [['mine', t('My own')], ['other', t('Someone else\'s')]]
   return <div className="w page"><h1>{t('Add a horse')}</h1><Form action={addHorse} className="fields"><Steps names={[t('Horse'), t('Parents'), t('Photo and proof')]} done={t('Add horse')}>
-    <div className="step"><Pick name="whose" legend={t('Whose horse is it?')} options={admin ? [whose[1], whose[0]] : whose} />
-      <div className="panel fields more"><label>{t('Owner\'s name')}<input name="owner" maxLength={60} /></label><LocationField optional legend={t('Where the owner is, if you know')} /><p className="hint">{t('The profile will show this owner, and “Listed by {name}”.', { name: me.farm || me.name })}</p></div>
+    <div className="step"><section className="party"><h2>{t('Owner')}</h2><Pick name="whose" legend={t('Whose horse is it?')} options={admin ? [whose[1], whose[0]] : whose} />
+      <div className="panel fields more"><label>{t('Owner\'s name')}<input name="owner" maxLength={60} /></label><LocationField optional legend={t('Where the owner is, if you know')} /><p className="hint">{t('The profile will show this owner, and “Listed by {name}”.', { name: me.farm || me.name })}</p></div></section>
+      <BreederFields />
       <label>{t('Name')}<input name="name" required maxLength={40} autoComplete="off" /></label>
       <Pick ask name="type" legend={t('Which is it?')} options={Object.entries(TYPES).map(([k, n]) => [k, t(n)])} /><p className="hint">{t('Colt and filly are under four years old. At four they are shown as stallion and mare.')}</p><Colours />
       <label>{t('Date of birth')}<input name="born" type="date" max={today()} /></label><label>{t('Or only the birth year')}<input name="year" inputMode="numeric" maxLength={4} placeholder="2015" /></label></div>
