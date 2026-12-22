@@ -30,6 +30,7 @@ import { addShow, removeShow } from '@/server/actions/shows'
 import { getMe } from '@/server/auth'
 import { getT } from '@/server/language'
 import { db } from '@/server/db'
+import { GENERATIONS } from '@/domain/relation'
 import { breederOfHorse, ancestorsOf, filesOf, foalsOf, getHorse, ownersOf, parentsOf, pregnancyOf, showsOf } from '@/server/queries/horses'
 import { getPerson } from '@/server/queries/people'
 import { siteUrl } from '@/server/site'
@@ -47,7 +48,7 @@ export default async function HorsePage({ params, searchParams }: P) {
   const [h, me] = await Promise.all([getHorse(+(await params).id), getMe()])
   if (!h || !canSee(me, h)) notFound()
   const t = await getT(), active = me?.status === 'active', edit = active && canEdit(me, h), owner = active && isOwner(me, h), sql = db(), admin = active && me.role === 'admin'
-  const [parents, nodes, foals, history, foal, photos, reports, lister, [move], [claim], shows, keeper, breeder] = await Promise.all([parentsOf([h.id]), ancestorsOf(h.id), foalsOf(h.id, foalsShown), ownersOf(h.id), h.sex === 'female' ? pregnancyOf(h.id) : null, filesOf(h.id, 'photo'), edit ? filesOf(h.id, 'dna') : [],
+  const [parents, nodes, foals, history, foal, photos, reports, lister, [move], [claim], shows, keeper, breeder] = await Promise.all([parentsOf([h.id]), ancestorsOf(h.id, GENERATIONS), foalsOf(h.id, foalsShown), ownersOf(h.id), h.sex === 'female' ? pregnancyOf(h.id) : null, filesOf(h.id, 'photo'), edit ? filesOf(h.id, 'dna') : [],
     h.listed_by !== h.owner_id ? getPerson(h.listed_by) : null, owner ? sql<{ name: string }[]>`select p.name from transfers t join people p on p.id = t.to_id where horse_id = ${h.id}` : [], sql`select 1 from claims where horse_id = ${h.id}`, showsOf(h.id), h.owner_id ? getPerson(h.owner_id) : null, breederOfHorse(h.id)])
   const id = <input type="hidden" name="horse" value={h.id} />, url = `${siteUrl}/horse/${h.id}`, age = ageOn(h, today()), verified = foals[0]?.sure ?? 0, allFoals = foals[0]?.of ?? 0
 

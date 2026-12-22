@@ -11,14 +11,14 @@ type Spot = { x: number; y: number }
  */
 export function usePinchZoom(least: number) {
   const box = useRef<HTMLDivElement>(null), [zoom, setZoom] = useState(1)
-  const now = useRef(1), spot = useRef<Spot & { left: number; top: number } | null>(null)
+  const now = useRef(1), spot = useRef<Spot & { left: number; top: number; page: boolean } | null>(null)
 
   const zoomTo = useCallback((to: number, min = least, at?: Spot) => {
     const el = box.current, next = Math.min(MOST, Math.max(min, to))
     if (!el || next === now.current) return
     const inside = el.firstElementChild!.getBoundingClientRect(), outer = el.getBoundingClientRect()
-    const left = at?.x ?? outer.left + outer.width / 2, top = at?.y ?? inside.top
-    spot.current = { x: (left - inside.left) / inside.width, y: (top - inside.top) / inside.height, left, top }
+    const left = at?.x ?? outer.left + outer.width / 2, top = at?.y ?? Math.max(inside.top, outer.top + outer.height / 2)
+    spot.current = { x: (left - inside.left) / inside.width, y: (top - inside.top) / inside.height, left, top, page: !!at }
     now.current = next
     setZoom(next)
   }, [least])
@@ -30,7 +30,10 @@ export function usePinchZoom(least: number) {
     spot.current = null
     const inside = el.firstElementChild!.getBoundingClientRect()
     el.scrollLeft += inside.left + s.x * inside.width - s.left
-    window.scrollBy({ top: inside.top + s.y * inside.height - s.top, behavior: 'instant' })
+    const down = inside.top + s.y * inside.height - s.top, before = el.scrollTop
+    el.scrollTop += down
+    // What the box cannot scroll, the page does, but only under fingers: a button must not move the page.
+    if (s.page) window.scrollBy({ top: down - (el.scrollTop - before), behavior: 'instant' })
   }, [zoom])
 
   useEffect(() => {
