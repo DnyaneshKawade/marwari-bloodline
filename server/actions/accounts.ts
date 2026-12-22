@@ -4,31 +4,67 @@ import { redirect } from 'next/navigation'
 import { endSession, ip, startSession, tooMany } from '../auth'
 import { db } from '../db'
 import { Say, type State, admin, num, place, run, signedIn, text } from '../form'
-import { checkPassword, cleanPhone, hashPassword } from '../password'
+import { freeEmail, getSignup } from '../google-login'
+import { checkPassword, cleanEmail, cleanPhone, hashPassword } from '../password'
 import { log } from '../records'
+
+type NewMember = { password: string; email: string | null } | { google_sub: string; email: string }
+/** One way in for every new member. They wait for admin, however they log in. */
+async function join(f: FormData, by: NewMember) {
+  const name = text(f, 'name'), farm = text(f, 'farm'), at = await place(f), phone = cleanPhone(text(f, 'phone'))
+  if (!name || !at.name) throw new Say('Enter your name and your village or city.')
+  if (!phone) throw new Say('Enter a 10-digit Indian mobile number.')
+  if (await tooMany('reg:' + await ip(), 10)) throw new Say('Too many tries. Please wait 15 minutes.')
+  const google = 'google_sub' in by
+  // Thrown inside, so that a refused registration changes nobody else's email either.
+  const taken = google ? 'This mobile number already has an account. Log in with it and your password, then connect Google under My details.' : 'This mobile number or email already has an account. Log in instead.'
+  const p = await db().begin(async t => {
+    const email = google ? await freeEmail(t, by.email) : by.email
+    const row = { name, farm, place: at.name, place_id: at.id, phone, contact: f.get('show') ? phone : null, ...by, email, email_verified: google && !!email }
+    const [made] = await t<{ id: number }[]>`insert into people ${t(row)} on conflict do nothing returning id`
+    if (!made) throw new Say(taken)
+    return made
+  })
+  await startSession(p.id)
+}
+
+/** null when left empty. */
+function typedEmail(f: FormData) {
+  const s = text(f, 'email', 200), e = cleanEmail(s)
+  if (s && !e) throw new Say('Enter a full email address, such as name@gmail.com, or leave it empty.')
+  return e || null
+}
 
 export async function register(_: State, f: FormData) {
   return run(async () => {
-    const name = text(f, 'name'), farm = text(f, 'farm'), at = await place(f), phone = cleanPhone(text(f, 'phone')), pw = String(f.get('password') ?? '')
-    if (!name || !at.name) throw new Say('Enter your name and your village or city.')
-    if (!phone) throw new Say('Enter a 10-digit Indian mobile number.')
+    const pw = String(f.get('password') ?? '')
     if (pw.length < 8 || pw.length > 200) throw new Say('Use a password of at least 8 characters.')
-    if (await tooMany('reg:' + await ip(), 10)) throw new Say('Too many tries. Please wait 15 minutes.')
-    const [p] = await db()<{ id: number }[]>`insert into people (name, farm, place, place_id, phone, contact, password) values (${name}, ${farm}, ${at.name}, ${at.id}, ${phone}, ${f.get('show') ? phone : null}, ${await hashPassword(pw)}) on conflict (phone) do nothing returning id`
-    if (!p) throw new Say('This mobile number already has an account. Log in instead.')
-    await startSession(p.id)
+    await join(f, { email: typedEmail(f), password: await hashPassword(pw) })
+    return { to: '/' }
+  })
+}
+
+/** The last step for somebody Google has confirmed. Who they are comes from our own record, never from the form. */
+export async function registerGoogle(_: State, f: FormData) {
+  return run(async () => {
+    const s = await getSignup()
+    if (!s) throw new Say('This took too long. Go to Log in and continue with Google again.')
+    await join(f, { google_sub: s.google_sub, email: s.email })
+    await db()`delete from signups where token_hash = ${s.token_hash}`
     return { to: '/' }
   })
 }
 
 export async function login(_: State, f: FormData) {
   return run(async () => {
-    const phone = cleanPhone(text(f, 'phone')), pw = String(f.get('password') ?? '').slice(0, 200)
-    if (await tooMany('in:' + phone, 8) || await tooMany('ip:' + await ip(), 40)) throw new Say('Too many tries. Please wait 15 minutes.')
-    const [p] = await db()<{ id: number; password: string; status: string }[]>`select id, password, status from people where phone = ${phone}`
-    if (!p || !(await checkPassword(pw, p.password))) throw new Say('The mobile number or password is not right.')
+    const typed = text(f, 'login', 200), phone = cleanPhone(typed), email = phone ? '' : cleanEmail(typed), pw = String(f.get('password') ?? '').slice(0, 200)
+    if (!phone && !email) throw new Say('Enter your 10-digit mobile number or your email address.')
+    if (await tooMany('in:' + (phone || email), 8) || await tooMany('ip:' + await ip(), 40)) throw new Say('Too many tries. Please wait 15 minutes.')
+    const [p] = await db()<{ id: number; password: string | null; status: string }[]>`select id, password, status from people where ${phone ? db()`phone = ${phone}` : db()`lower(email) = ${email}`}`
+    if (p && !p.password) throw new Say('This account uses Google. Press Continue with Google.')
+    if (!p?.password || !(await checkPassword(pw, p.password))) throw new Say('The mobile number, email or password is not right.')
     if (p.status === 'blocked') throw new Say('This account is blocked. Please contact admin.')
-    await db()`delete from login_attempts where key = ${'in:' + phone}`
+    await db()`delete from login_attempts where key = ${'in:' + (phone || email)}`
     await startSession(p.id)
     return { to: '/' }
   })
@@ -40,7 +76,9 @@ export async function saveProfile(_: State, f: FormData) {
     const me = await signedIn(), farm = text(f, 'farm'), at = await place(f), show = !!f.get('show'), contact = show ? cleanPhone(text(f, 'contact')) : null
     if (!at.name) throw new Say('Enter your village or city.')
     if (show && !contact) throw new Say('Enter the 10-digit mobile number to show.')
-    await db()`update people set farm = ${farm}, place = ${at.name}, place_id = ${at.id}, contact = ${contact} where id = ${me.id}`
+    const email = typedEmail(f)
+    if (email && (await db()`select 1 from people where lower(email) = ${email} and id <> ${me.id}`).length) throw new Say('Another member already uses this email address.')
+    await db()`update people set farm = ${farm}, place = ${at.name}, place_id = ${at.id}, contact = ${contact}, email_verified = email_verified and lower(email) is not distinct from ${email}, email = ${email} where id = ${me.id}`
     return { ok: 'Saved.' }
   })
 }

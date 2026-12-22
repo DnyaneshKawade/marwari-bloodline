@@ -6,24 +6,28 @@ import type { Me } from '../domain/types'
 import { db } from './db'
 
 const COOKIE = 'sid', DAYS = 90
-const hash = (t: string) => createHash('sha256').update(t).digest('hex')
+/** Cookies for the few minutes a Google login takes. "lax" lets them come back with Google's redirect. */
+export const ATTEMPT = 'google', SIGNUP = 'signup'
+export const shortCookie = { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 600 } as const
+export const newToken = () => randomBytes(32).toString('base64url')
+export const hashToken = (t: string) => createHash('sha256').update(t).digest('hex')
 
 export const getMe = cache(async (): Promise<Me | null> => {
   const t = (await cookies()).get(COOKIE)?.value
   if (!t) return null
   const [me] = await db()<Me[]>`select p.id, p.name, p.farm, p.role, p.status from sessions s join people p on p.id = s.person_id
-    where s.token_hash = ${hash(t)} and s.expires_at > now() and p.status <> 'blocked'`
+    where s.token_hash = ${hashToken(t)} and s.expires_at > now() and p.status <> 'blocked'`
   return me ?? null
 })
 export async function startSession(id: number) {
-  const t = randomBytes(32).toString('base64url')
-  await db()`insert into sessions values (${hash(t)}, ${id}, now() + ${DAYS + ' days'}::interval)`
+  const t = newToken()
+  await db()`insert into sessions values (${hashToken(t)}, ${id}, now() + ${DAYS + ' days'}::interval)`
   await db()`delete from sessions where expires_at < now()`
   ;(await cookies()).set(COOKIE, t, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: DAYS * 86400 })
 }
 export async function endSession() {
   const jar = await cookies(), t = jar.get(COOKIE)?.value
-  if (t) await db()`delete from sessions where token_hash = ${hash(t)}`
+  if (t) await db()`delete from sessions where token_hash = ${hashToken(t)}`
   jar.delete(COOKIE)
 }
 /** Records one try and says whether this key has had too many in 15 minutes. */

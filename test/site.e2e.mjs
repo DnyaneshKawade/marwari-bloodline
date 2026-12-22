@@ -21,7 +21,7 @@ async function person() {
     p, c, go: path => p.goto(site + path), main: () => p.innerText('main'),
     async send(button) { const at = p.url(); await p.getByRole('button', { name: button, exact: true }).click(); await Promise.race([p.waitForURL(x => x.href !== at), p.locator('main form .err, main form .ok').first().waitFor()]); await p.waitForLoadState() },
     async register(name, farm, phone) { await u.go('/register'); for (const [k, v] of Object.entries({ name, farm, place: 'Pali', phone, password: 'password-1' })) await p.fill(`[name=${k}]`, v); await u.send('Register') },
-    async login(phone, pw) { await u.go('/login'); await p.fill('[name=phone]', phone); await p.fill('[name=password]', pw); await u.send('Log in') },
+    async login(phone, pw) { await u.go('/login'); await p.fill('[name=login]', phone); await p.fill('[name=password]', pw); await u.send('Log in') },
     async add(f) {
       await u.go('/add')
       await p.locator('label', { has: p.locator(`[name=whose][value=${f.owner ? 'other' : 'mine'}]`) }).click(); if (f.owner) await p.fill('[name=owner]', f.owner)
@@ -136,6 +136,23 @@ const filly = await virat.add({ name: 'Filly One', sex: 'female', born: '2020-02
 await guest.go(`/match?sire=${raja}&dam=${filly}`); check('pairing father and daughter gives 25%', (await guest.main()).includes('25% inbreeding'))
 await rohit.go('/horse/' + raja); await rohit.p.getByText('Report a mistake').click(); await rohit.p.selectOption('[name=reason]', 'Wrong photo'); await rohit.p.getByRole('button', { name: 'Send to admin' }).click(); await rohit.p.getByText('Admin will check this record').waitFor()
 await admin.answer('Wrong photo', 'Dealt with'); check('report reaches admin', true)
+// Email login
+const mira = await person(), asha = await person(), out = u => u.c.clearCookies()
+await mira.go('/register'); for (const [k, v] of Object.entries({ name: 'Mira Test', place: 'Pali', phone: '9000000013', email: 'Mira@Example.com', password: 'password-1' })) await mira.p.fill(`[name=${k}]`, v); await mira.send('Register')
+await out(mira); await mira.login('mira@example.COM', 'password-1'); check('log in with email', (await mira.p.innerText('header')).includes('Mira'))
+await out(mira); await mira.login('mira@example.com', 'wrong-pass'); check('wrong password is refused for email', (await mira.main()).includes('not right'))
+if (process.env.GOOGLE_TEST_URL) { // a stand-in for Google, started next to the site
+  const google = async (u, sub, email) => { await u.c.addCookies([{ name: 'as', value: encodeURIComponent(JSON.stringify({ sub, email, name: 'Asha G' })), url: process.env.GOOGLE_TEST_URL }]); await u.p.getByRole('link', { name: /Google/ }).click(); await u.p.waitForURL(x => x.href.startsWith(site) && !x.pathname.startsWith('/auth')); await u.p.waitForLoadState() }
+  await asha.go('/login'); await google(asha, 'g-1', 'mira@example.com'); check('new Google person finishes registering', asha.p.url().endsWith('/register/google') && await asha.p.inputValue('[name=name]') === 'Asha G')
+  await asha.p.fill('[name=place]', 'Pali'); await asha.p.fill('[name=phone]', '9000000013'); await asha.send('Register'); check('Google cannot take over a number in use', (await asha.main()).includes('connect Google under My details'))
+  await asha.p.fill('[name=phone]', '9000000014'); await asha.p.getByRole('button', { name: 'Register', exact: true }).click(); await asha.p.waitForURL(site + '/'); check('registered with Google, waits for admin', (await asha.main()).includes('waiting for admin'))
+  await out(asha); await asha.go('/login'); await google(asha, 'g-1', 'changed@example.com'); check('Google login finds the member again', (await asha.p.innerText('header')).includes('Asha'))
+  await out(asha); await asha.login('9000000014', 'password-1'); check('a Google member is told to use Google', (await asha.main()).includes('uses Google'))
+  await out(mira); await mira.login('mira@example.com', 'password-1'); t = await mira.main(); check('a confirmed email leaves the one who only typed it', t.includes('uses Google')); await mira.login('9000000013', 'password-1')
+  await mira.go('/profile'); await google(mira, 'g-1', 'x@example.com'); check('one Google account, one member', (await mira.main()).includes('already connected to another'))
+  await google(mira, 'g-2', 'mira2@example.com'); check('Google connects to an old account', (await mira.main()).includes('Connected.'))
+  const at = site + '/auth/google/callback?code=x&state='; await guest.p.goto(at + 'made-up'); check('a login nobody started is refused', guest.p.url().includes('google=failed'))
+}
 for (const path of ['/', '/farms', '/horse/' + prabhas, '/login', '/?q=raja', '/near?at=26.27,73.01', '/match', '/farm/3']) { await guest.p.setViewportSize({ width: 360, height: 800 }); await guest.go(path); check('fits a small phone ' + path, await guest.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) }
 await browser.close()
 console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0)

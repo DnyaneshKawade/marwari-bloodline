@@ -23,6 +23,9 @@ jobs:
       ADMIN_PHONE: '9000000001'
       ADMIN_PASSWORD: only-for-this-check
       SITE_URL: http://localhost:3000
+      GOOGLE_CLIENT_ID: test.apps.googleusercontent.com
+      GOOGLE_CLIENT_SECRET: test-secret
+      GOOGLE_TEST_URL: http://localhost:3999
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -37,6 +40,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Main journeys in a browser
         run: |
+          node test/fake-google.mjs &
           npm start > site.log 2>&1 &
           curl --retry 20 --retry-connrefused --retry-delay 1 -so /dev/null http://localhost:3000
           npm run e2e || { cat site.log; exit 1; }

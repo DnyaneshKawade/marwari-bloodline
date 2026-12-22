@@ -15,6 +15,8 @@ export function setupProblems(env: Env): string[] {
   else if (/pooler\.supabase\.com/.test(url) && !/^postgres(ql)?:\/\/postgres\.[a-z0-9]+:[^@]+@/.test(url)) out.push('The user in DATABASE_URL must be postgres.<project id>, followed by : and the password.')
   if (!cleanPhone(env.ADMIN_PHONE ?? '')) out.push('ADMIN_PHONE must be a 10-digit Indian mobile number.')
   if ((env.ADMIN_PASSWORD ?? '').length < 10) out.push('ADMIN_PASSWORD must have at least 10 characters.')
+  if (!env.GOOGLE_CLIENT_ID !== !env.GOOGLE_CLIENT_SECRET) out.push('Google login needs both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Add the missing one, or remove the other.')
+  else if (env.GOOGLE_CLIENT_ID && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(env.GOOGLE_CLIENT_ID)) out.push('GOOGLE_CLIENT_ID must end with .apps.googleusercontent.com, with no space around it.')
   return out
 }
 /** Why the database refused, for the reasons that a wrong setting causes. */

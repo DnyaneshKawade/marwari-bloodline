@@ -11,6 +11,11 @@ export async function checkPassword(pw: string, stored: string) {
   const [salt, key] = stored.split(':').map(x => Buffer.from(x, 'hex'))
   return timingSafeEqual(await derive(pw, salt), key)
 }
+/** An email address in one spelling, or '' when it is not one. */
+export function cleanEmail(s: string) {
+  const e = s.trim().toLowerCase()
+  return e.length <= 120 && /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(e) ? e : ''
+}
 /** Indian mobile number as 10 digits, or '' when it is not one. */
 export function cleanPhone(s: string) {
   const d = s.replace(/\D/g, '').replace(/^(?:0091|91(?=\d{10}$)|0)/, '')

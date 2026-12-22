@@ -5,8 +5,8 @@ export const COLOURS = [
   { id: 'piebald', name: 'Ablak', en: 'Black and white' },
   { id: 'skewbald', name: 'Lal ablak', en: 'Red and white' },
   { id: 'grey', name: 'Nila', en: 'Grey' },
-  { id: 'sanjab', name: 'Sanjab', en: 'Ablak turning grey' },
-  { id: 'chamba', name: 'Chamba', en: 'White legs, belly patch, bald face' },
+  { id: 'sanjab', name: 'Sanjab', en: '' },
+  { id: 'chamba', name: 'Chamba', en: '' },
   { id: 'white', name: 'Nukra', en: 'White' },
   { id: 'dark-bay', name: 'Dark bay', en: '' },
   { id: 'brown', name: 'Dark brown', en: '' },
@@ -14,7 +14,7 @@ export const COLOURS = [
   { id: 'flea-bitten', name: 'Flea-bitten grey', en: '' },
   { id: 'palomino', name: 'Palomino', en: '' },
   { id: 'dun', name: 'Dun', en: '' },
-  { id: 'other', name: 'Other', en: 'Type the colour' },
+  { id: 'other', name: 'Other', en: '' },
 ] as const
 /** For a parent whose colour nobody told us. Not offered for the horse itself. */
 export const UNKNOWN = 'unknown'

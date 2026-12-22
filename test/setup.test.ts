@@ -20,6 +20,11 @@ test('each wrong setting is named, without the password', () => {
   }
   assert.equal(setupProblems({ ...env(good), ADMIN_PHONE: '12', ADMIN_PASSWORD: 'short' }).length, 2)
 })
+test('Google login needs both values', () => {
+  assert.match(setupProblems({ ...env(good), GOOGLE_CLIENT_ID: 'a.apps.googleusercontent.com' })[0], /both/)
+  assert.match(setupProblems({ ...env(good), GOOGLE_CLIENT_ID: 'wrong', GOOGLE_CLIENT_SECRET: 'x' })[0], /must end/)
+  assert.deepEqual(setupProblems({ ...env(good), GOOGLE_CLIENT_ID: '1-a.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'x' }), [])
+})
 test('a refused connection is explained', () => {
   assert.match(connectionProblem({ code: '28P01' }), /password is wrong/)
   assert.match(connectionProblem({ message: 'Tenant or user not found' }), /user or region/)
