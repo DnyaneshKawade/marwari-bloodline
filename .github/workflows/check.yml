@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 permissions:
   contents: read
 jobs:
@@ -27,6 +28,11 @@ jobs:
       GOOGLE_CLIENT_SECRET: test-secret
       GOOGLE_TEST_URL: http://localhost:3999
     steps:
+      - name: The title names its task
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: echo "$TITLE" | grep -Eq '\(#[0-9]+\)$' || { echo 'End the title with the task number, such as (#12).'; exit 1; }
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:

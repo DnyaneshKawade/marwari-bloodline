@@ -57,7 +57,7 @@ Supabase also offers the tables through its own web API. Row level security keep
 - Verified marks always use words and an icon as well as colour.
 - Dark mode, reduced motion, keyboard use and 360 px phones are supported. The site can be installed as an app.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for how the code is arranged.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for how the code is arranged, and [CONTRIBUTING.md](CONTRIBUTING.md) for how a change goes live.
 
 ### Photos in Cloudflare R2 (optional)
 
