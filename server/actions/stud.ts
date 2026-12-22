@@ -9,7 +9,7 @@ import { lockHorse, log } from '../records'
 export async function saveStud(_: State, f: FormData) {
   return run(async () => {
     const me = await member(), id = num(f, 'horse'), atStud = f.get('at_stud') === 'yes', fee = readFee(text(f, 'fee', 20)), note = text(f, 'note', 160)
-    if (Number.isNaN(fee)) throw new Say(`Enter the charge in rupees, such as 25,000. The most is ${rupees(MAX_FEE)}.`)
+    if (Number.isNaN(fee)) throw new Say('Enter the charge in rupees, such as 25,000. The most is {most}.', { most: rupees(MAX_FEE) })
     await db().begin(async t => {
       const h = await lockHorse(t, id)
       if (!isOwner(me, h) && me.role !== 'admin') throw new Say('Only the owner can do this.')

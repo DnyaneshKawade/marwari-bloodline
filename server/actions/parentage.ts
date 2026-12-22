@@ -13,11 +13,11 @@ export async function addParent(_: State, f: FormData) {
       const h = await lockHorse(t, id)
       if (!canEdit(me, h)) throw new Say('Only the owner can do this.')
       const [old] = await t`select 1 from parentage where foal_id = ${id} and role = ${role} and status <> 'rejected'`
-      if (old) throw new Say(`The ${role} is already recorded. Ask admin if it is wrong.`)
+      if (old) throw new Say(role === 'sire' ? 'The sire is already recorded. Ask admin if it is wrong.' : 'The dam is already recorded. Ask admin if it is wrong.')
       const p = await readParent(t, me, f, 'parent', role === 'sire' ? 'male' : 'female')
       if (!p) throw new Say('Choose a horse, or add one that is not in the list.')
       const bad = parentProblem(h, role === 'sire' ? p : null, role === 'dam' ? p : null, covered)
-      if (bad) throw new Say(bad)
+      if (bad) throw new Say(...bad)
       await link(t, me, h, role, p, covered, role === 'dam' && !!(await crowded(t, p, h, id)))
       if (h.dna === 'verified') await t`update horses set dna = 'sent' where id = ${id}` // the report must be checked against the new parent
     })

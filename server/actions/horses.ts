@@ -1,6 +1,6 @@
 'use server'
 import { canEdit, publicId } from '../../domain/access'
-import { PREGNANCY, damApprover, days, nameKey, parentProblem, sireApprover } from '../../domain/breeding'
+import { PREGNANCY, TYPES, type HorseType, damApprover, days, nameKey, parentProblem, sireApprover, typeProblem } from '../../domain/breeding'
 import type { Horse } from '../../domain/types'
 import { db } from '../db'
 import { Say, type State, birth, chip, colour, date, member, location, num, run, text } from '../form'
@@ -9,18 +9,21 @@ import { readFile, saveFile } from '../uploads'
 
 export async function addHorse(_: State, f: FormData) {
   return run(async () => {
-    const me = await member(), name = text(f, 'name', 40), type = f.get('sex'), sex = type === 'female' ? 'female' : 'male', gelding = type === 'gelding', other = f.get('whose') === 'other'
+    const me = await member(), name = text(f, 'name', 40), type = text(f, 'type') as HorseType, sex = type === 'mare' || type === 'filly' ? 'female' : 'male', gelding = type === 'gelding', other = f.get('whose') === 'other'
     if (!nameKey(name)) throw new Say('Enter the name of the horse.')
+    if (!Object.hasOwn(TYPES, type)) throw new Say('Choose which it is: stallion, colt, mare, filly or gelding.')
     const coat = colour(f), b = birth(f), covered = date(f, 'covered'), microchip = chip(f), ownerName = text(f, 'owner'), at = location(f)
     if (other && !ownerName) throw new Say("Enter the owner's name.")
     if (!other && !b.born) throw new Say('Enter the date of birth or the birth year.')
+    const unfit = typeProblem(type, b)
+    if (unfit) throw new Say(unfit)
     const hasReport = f.get('dna') === 'yes', report = hasReport ? await readFile(f, 'report', true) : null, photo = await readFile(f, 'photo', false)
     if (hasReport && !report) throw new Say('Attach the DNA report, or choose No.')
     const id = await db().begin(async t => {
       await t`select pg_advisory_xact_lock(1)` // one add at a time, so two people cannot add the same horse together
       const sire = await readParent(t, me, f, 'sire', 'male'), dam = await readParent(t, me, f, 'dam', 'female')
       const bad = parentProblem(b, sire, dam, covered)
-      if (bad) throw new Say(bad)
+      if (bad) throw new Say(...bad)
       const [twin] = sire?.id && dam?.id && b.born && !b.born_year_only ? await t<{ id: number; name: string }[]>`select h.id, h.name from horses h join parentage s on s.foal_id = h.id and s.parent_id = ${sire.id} join parentage d on d.foal_id = h.id and d.parent_id = ${dam.id} where h.born = ${b.born}` : []
       const hold = twin ? `Possible duplicate of ${twin.name} (${publicId(twin.id)}).` : await duplicateOf(t, name, sex, b.born) ?? (dam && await crowded(t, dam, b))
       const id = await insertHorse(t, me, { ...b, name, sex, gelding, ...coat, markings: text(f, 'markings', 200), microchip, hold,
@@ -59,10 +62,10 @@ export async function editHorse(_: State, f: FormData) {
       const parents = await t<(Horse & { role: string; covered_on: string | null })[]>`select h.*, g.role, g.covered_on from parentage g join horse_now h on h.id = g.parent_id where g.foal_id = ${id} and g.status <> 'rejected'`
       const s = parents.find(p => p.role === 'sire') ?? null, d = parents.find(p => p.role === 'dam') ?? null
       const bad = parentProblem(b, s, d, s?.covered_on ?? null)
-      if (bad) throw new Say(bad)
+      if (bad) throw new Say(...bad)
       for (const k of await t<(Horse & { role: string })[]>`select h.*, g.role from parentage g join horse_now h on h.id = g.foal_id where g.parent_id = ${id} and g.status <> 'rejected'`) {
         const no = parentProblem(k, k.role === 'sire' ? { name, ...b } : null, k.role === 'dam' ? { name, ...b } : null, null)
-        if (no) throw new Say(`This birth date does not fit its foal ${k.name}. ${no}`)
+        if (no) throw new Say('This birth date does not fit its foal {name}.', { name: k.name })
       }
       const gelding = h.sex === 'male' && !!f.get('gelding')
       await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, microchip = ${microchip}, gelding = ${gelding}, at_stud = at_stud and not ${gelding}::boolean where id = ${id}`

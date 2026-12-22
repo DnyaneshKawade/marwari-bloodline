@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import type { T } from '@/domain/language'
 import type { Point } from '@/domain/places'
+import { useT } from './Language'
 
 export type Pin = Point & { name: string; items: { href: string; label: string }[] }
 type Library = typeof import('maplibre-gl')
@@ -11,17 +13,17 @@ function styles() {
   document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: FILES + '.css' }))
 }
 /** What opens when a pin is pressed. Built as elements, never as HTML, because members type the names. */
-function popup(pin: Pin) {
+function popup(pin: Pin, t: T) {
   const box = document.createElement('div'), title = document.createElement('b'), list = document.createElement('ul')
   title.textContent = pin.name
   for (const i of pin.items.slice(0, 6)) { const li = document.createElement('li'), a = document.createElement('a'); a.href = i.href; a.textContent = i.label; li.append(a); list.append(li) }
   box.append(title, list)
-  if (pin.items.length > 6) { const more = document.createElement('p'); more.textContent = `And ${pin.items.length - 6} more in the list below`; box.append(more) }
+  if (pin.items.length > 6) { const more = document.createElement('p'); more.textContent = t('And {n} more in the list below', { n: pin.items.length - 6 }); box.append(more) }
   return box
 }
 /** Loads only after the button is pressed: the map is much heavier than the rest of the site, and the list works without it. */
 export function PlaceMap({ at, km, pins }: { at: Point; km: number; pins: Pin[] }) {
-  const box = useRef<HTMLDivElement>(null), [open, setOpen] = useState(false), [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const t = useT(), box = useRef<HTMLDivElement>(null), [open, setOpen] = useState(false), [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
   useEffect(() => {
     if (!open || !box.current) return
     let map: import('maplibre-gl').Map | undefined, left = false
@@ -37,13 +39,13 @@ export function PlaceMap({ at, km, pins }: { at: Point; km: number; pins: Pin[] 
       for (const p of pins) {
         const el = Object.assign(document.createElement('button'), { type: 'button', className: 'mappin', textContent: String(p.items.length) })
         el.setAttribute('aria-label', `${p.name}: ${p.items.length}`)
-        new lib.Marker({ element: el }).setLngLat([p.lng, p.lat]).setPopup(new lib.Popup({ offset: 20, maxWidth: '260px' }).setDOMContent(popup(p))).addTo(map)
+        new lib.Marker({ element: el }).setLngLat([p.lng, p.lat]).setPopup(new lib.Popup({ offset: 20, maxWidth: '260px' }).setDOMContent(popup(p, t))).addTo(map)
       }
       map.once('load', () => setState('ready'))
       map.on('error', () => setState(s => s === 'ready' ? s : 'failed'))
     }).catch(() => setState('failed'))
     return () => { left = true; map?.remove() }
-  }, [open, at, km, pins])
-  if (!open) return <div><button type="button" className="quiet" onClick={() => setOpen(true)}>Show on a map</button></div>
-  return <div className="mapbox"><div ref={box} className="map" role="region" aria-label="Map of the results" />{state === 'ready' ? null : <p role="status">{state === 'loading' ? 'Opening the map' : 'The map could not be opened. The list below has the same results.'}</p>}</div>
+  }, [open, at, km, pins, t])
+  if (!open) return <div><button type="button" className="quiet" onClick={() => setOpen(true)}>{t('Show on a map')}</button></div>
+  return <div className="mapbox"><div ref={box} className="map" role="region" aria-label={t('Map of the results')} />{state === 'ready' ? null : <p role="status">{t(state === 'loading' ? 'Opening the map' : 'The map could not be opened. The list below has the same results.')}</p>}</div>
 }

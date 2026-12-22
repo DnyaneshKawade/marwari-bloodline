@@ -53,7 +53,7 @@ export async function readParent(t: Tx, me: Me, f: FormData, k: string, sex: 'ma
     return h
   }
   const name = text(f, k + '_name', 40)
-  if (!nameKey(name)) throw new Say(`Enter the name of the ${sex === 'male' ? 'stallion' : 'mare'}.`)
+  if (!nameKey(name)) throw new Say(sex === 'male' ? 'Enter the name of the stallion.' : 'Enter the name of the mare.')
   const born = year(text(f, k + '_year')), owner = text(f, k + '_owner'), place = text(f, k + '_place', 160)
   return { id: 0, name, born, born_year_only: !!born, add: async () => insertHorse(t, me, {
     name, sex, born, born_year_only: !!born, colour: parentColour(text(f, k + '_colour')), owner: await outsider(t, owner, { place, address: place }), from: null, hold: await duplicateOf(t, name, sex, born) }) }
@@ -64,7 +64,7 @@ export async function link(t: Tx, me: Me, foal: Birth & { id: number }, role: 's
   if (parent === foal.id) throw new Say('A horse cannot be its own parent.')
   // A horse whose birth is not known could otherwise close a loop in the tree.
   const [loop] = await t`with recursive up(id) as (select ${parent}::int union select g.parent_id from parentage g join up on g.foal_id = up.id) select 1 from up where id = ${foal.id}`
-  if (loop) throw new Say(`${p.name} is already a descendant of this horse, so it cannot be its parent.`)
+  if (loop) throw new Say('{name} is already a descendant of this horse, so it cannot be its parent.', { name: p.name })
   const own = await owners(t, parent)
   let by = toAdmin ? null : role === 'sire' ? sireApprover(own, foal, covered) : damApprover(own, foal)
   // Admin records old bloodlines whose owners are not members, so nobody else could confirm them.

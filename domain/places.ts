@@ -30,4 +30,5 @@ export function boxAround({ lat, lng }: Point, km: number) {
   const dLat = km / 110.5, dLng = km / (111.3 * Math.cos((Math.min(80, Math.abs(lat) + dLat) * Math.PI) / 180))
   return { south: lat - dLat, north: lat + dLat, west: lng - dLng, east: lng + dLng }
 }
-export const distance = (km: number) => km < 2 ? 'In the same area' : `About ${Math.round(km)} km away`
+/** Whole kilometres to show, or 0 for the same area. */
+export const distance = (km: number) => km < 2 ? 0 : Math.round(km)

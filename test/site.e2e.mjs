@@ -13,6 +13,7 @@ const jpg = tmpdir() + '/horse.jpg', pdf = tmpdir() + '/report.pdf'
 await sharp({ create: { width: 2400, height: 1800, channels: 3, background: '#a5672c' } }).withExif({ IFD0: { Copyright: 'secret-place' } }).jpeg().toFile(jpg)
 await writeFile(pdf, '%PDF-1.4\n%%EOF')
 
+const typeOf = ({ sex = 'male', born = '', year }) => sex === 'gelding' ? sex : (Date.now() - new Date(born || year || '1990')) / 864e5 < 1461 ? (sex === 'male' ? 'colt' : 'filly') : sex === 'male' ? 'stallion' : 'mare'
 async function person() {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage()
   p.setDefaultTimeout(6000)
@@ -26,7 +27,7 @@ async function person() {
     async add(f) {
       await u.go('/add')
       await p.locator('label', { has: p.locator(`[name=whose][value=${f.owner ? 'other' : 'mine'}]`) }).click(); if (f.owner) await p.fill('[name=owner]', f.owner)
-      await p.fill('[name=name]', f.name); await p.locator('label', { has: p.locator(`[name=sex][value=${f.sex ?? 'male'}]`) }).click(); await p.locator('label', { has: p.locator(`[name=colour][value=${f.colour ?? 'bay'}]`) }).click(); if (f.typed) await p.fill('[name=colour_name]', f.typed)
+      await p.fill('[name=name]', f.name); await p.locator('label', { has: p.locator(`[name=type][value=${typeOf(f)}]`) }).click(); await p.locator('label', { has: p.locator(`[name=colour][value=${f.colour ?? 'bay'}]`) }).click(); if (f.typed) await p.fill('[name=colour_name]', f.typed)
       for (const k of ['born', 'year']) if (f[k]) await p.fill(`[name=${k}]`, f[k])
       await p.getByRole('button', { name: 'Next: parents' }).click(); if (f.covered) await p.fill('[name=covered]', f.covered)
       if (f.sire) await u.pick('Sire (father)', f.sire)
@@ -138,7 +139,7 @@ await guest.go('/near'); await guest.p.getByRole('button', { name: 'Near me' }).
 check('stallion near me, with distance and charge', /Raja[\s\S]*₹25,000[\s\S]*About \d+ km away, Pali/.test(t) && !guest.p.url().includes('26.268'))
 await guest.p.getByRole('button', { name: 'Show on a map' }).click(); await guest.p.locator('.mappin').click(); await guest.p.locator('.map a', { hasText: 'Raja' }).waitFor(); check('map opens with a pin', true)
 await guest.go('/near?show=farms'); await guest.p.selectOption('[name=state]', 'Rajasthan'); await guest.p.selectOption('[name=district]', 'Jodhpur'); await guest.p.waitForURL('**/near?*district=Jodhpur*'); check('farms near a district', (await guest.main()).includes('Virat Stud'))
-await guest.go('/near?show=stud&km=25&at=18.52,73.86'); check('far horses are left out', (await guest.main()).includes('No stallions at stud within 25 km'))
+await guest.go('/near?show=stud&km=25&at=18.52,73.86'); check('far horses are left out', (await guest.main()).includes('Stallions at stud within 25 km of you: 0'))
 await guest.go(`/match?sire=${raja}&dam=${prabhas}`); check('a male is not taken as the mare', !(await guest.main()).includes('inbreeding'))
 // Filters and geldings.
 await guest.go('/'); await guest.p.getByRole('button', { name: 'Filters' }).click(); await guest.p.selectOption('.sheet [name=state]', 'Rajasthan'); await guest.p.selectOption('.sheet [name=district]', 'Pali'); await guest.p.locator('.sheet label', { hasText: 'At stud' }).click(); await guest.p.getByRole('button', { name: 'Show horses' }).click(); await guest.p.waitForURL('**/?state=Rajasthan&district=Pali&stud=1'); t = await guest.main()
@@ -147,7 +148,8 @@ await guest.p.getByRole('link', { name: 'Remove filter At stud' }).click(); awai
 await guest.go('/?state=Gujarat'); check('filters with no horse say so', (await guest.main()).includes('No horse matches this'))
 const gelding = await virat.add({ name: 'Quiet One', sex: 'gelding', born: '2016-03-03' }); await guest.go('/?type=gelding'); check('gelding has its own list', await guest.p.locator('.card').count() === 1 && (await guest.main()).includes('Gelding'))
 await virat.go('/horse/' + gelding); t = await virat.main(); check('gelding cannot be put at stud', t.includes('Gelding') && !t.includes('Put at stud') && !/\bmale\b/i.test(t))
-const filly = await virat.add({ name: 'Filly One', sex: 'female', born: '2020-02-02', sire: { id: raja } })
+await virat.go('/add'); check('five types, none chosen in advance', await virat.p.locator('[name=type]').count() === 5 && await virat.p.locator('[name=type]:checked').count() === 0)
+const filly = await virat.add({ name: 'Young One', sex: 'female', born: '2020-02-02', sire: { id: raja } })
 await guest.go(`/match?sire=${raja}&dam=${filly}`); check('pairing father and daughter gives 25%', (await guest.main()).includes('25% inbreeding'))
 await rohit.go('/horse/' + raja); await rohit.p.getByText('Report a mistake').click(); await rohit.p.selectOption('[name=reason]', 'Wrong photo'); await rohit.p.getByRole('button', { name: 'Send to admin' }).click(); await rohit.p.getByText('Admin will check this record').waitFor()
 await admin.answer('Wrong photo', 'Dealt with'); check('report reaches admin', true)
@@ -169,11 +171,24 @@ if (process.env.GOOGLE_TEST_URL) { // a stand-in for Google, started next to the
   const at = site + '/auth/google/callback?code=x&state='; await guest.p.goto(at + 'made-up'); check('a login nobody started is refused', guest.p.url().includes('google=failed'))
 }
 for (const path of ['/', '/farms', '/horse/' + prabhas, '/login', '/?q=raja', '/near?at=26.27,73.01', '/match', '/farm/3']) { await guest.p.setViewportSize({ width: 360, height: 800 }); await guest.go(path); check('fits a small phone ' + path, await guest.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) }
+// The bar at the bottom of a phone, and the links in the footer
+for (const [who, u, tabs] of [['member', virat, [['Horses', '/'], ['Add', '/add'], [/^Approvals/, '/approvals'], ['Mine', '/farm/']]], ['guest', guest, [['Horses', '/'], ['Join', '/register'], ['Farms', '/farms'], ['Log in', '/login']]]]) {
+  await u.go('/privacy'); await u.p.locator('.tabs button').click(); check(`${who}: bottom Search opens`, await u.p.locator('dialog[open] input').first().isVisible()); await u.p.keyboard.press('Escape')
+  for (const [bar, links] of [['.tabs', tabs], ['footer', [['Near me', '/near'], ['Check a pairing', '/match'], ['Stud farms', '/farms'], ['Privacy', '/privacy']]]]) for (const [name, path] of links) {
+    await u.go(path === '/privacy' ? '/farms' : '/privacy'); await u.p.locator(bar).getByRole('link', { name, exact: typeof name === 'string' }).click()
+    const ok = await u.p.waitForURL(x => path === '/farm/' ? x.pathname.startsWith(path) : x.pathname === path).then(() => u.p.locator('main h1').first().waitFor()).then(() => true, () => false); check(`${who}: ${bar} ${name} opens its page`, ok) }
+}
 // Languages
-const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1)).map(e => e.textContent.trim()).join('; ')
+const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, .seg label, .top summary, .language, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1 || e.matches('.language') && e.getBoundingClientRect().left < (document.querySelector('.top summary')?.getBoundingClientRect().right ?? 0))).map(e => e.textContent.trim()).join('; ')
 await guest.go('/'); await guest.p.selectOption('.language select', 'hi'); await guest.p.waitForFunction(() => document.documentElement.lang === 'hi'); check('language changes the page', (await guest.main()).includes('घोड़े'))
 await guest.go('/horse/' + prabhas); t = await guest.main(); check('language stays, in everyday words', t.includes('पिता') && !/\b(sire|dam|stallion|mare|colt|filly)\b/i.test(t))
-for (const l of ['hi', 'pa', 'gu', 'ta', 'te', 'kn', 'ml']) { await guest.go('/'); await guest.p.selectOption('.language select', l); await guest.p.waitForFunction(l => document.documentElement.lang === l, l)
-  for (const path of ['/', '/horse/' + prabhas, '/farms', '/login', '/register']) { await guest.go(path); check(`fits a small phone in ${l} ${path}`, await guest.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); const cut = await guest.p.evaluate(tooWide); if (cut) console.log(l, path, cut); check(`no words are cut in ${l} ${path}`, !cut) } }
+const open = ['/', '/horse/' + prabhas, '/farms', '/login', '/register'], own = ['/add', '/profile', '/approvals', '/near', '/match', `/horse/${gelding}/edit`, `/horse/${raja}/stud`, `/horse/${raja}/transfer`]
+await virat.p.setViewportSize({ width: 360, height: 740 })
+await Promise.all([[guest, open], [virat, own]].map(async ([u, paths]) => {
+  for (const l of ['hi', 'pa', 'gu', 'ta', 'te', 'kn', 'ml']) { await u.go('/'); await u.p.selectOption('.language select', l); await u.p.waitForFunction(l => document.documentElement.lang === l, l)
+    for (const path of paths) { await u.go(path); await u.p.evaluate(() => document.querySelectorAll('[data-step]').forEach(e => { e.hidden = false }))
+      check(`fits a small phone in ${l} ${path}`, await u.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); const cut = await u.p.evaluate(tooWide); if (cut) console.log(l, path, cut); check(`no words are cut in ${l} ${path}`, !cut)
+      const english = (await u.main()).match(/\b(sire|dam|stallion|mare|colt|filly|gelding|the|your|add|save|choose)\b/gi); if (english) console.log(l, path, english.join()); check(`no English left in ${l} ${path}`, !english) } }
+}))
 await browser.close()
 console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0)

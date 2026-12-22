@@ -6,26 +6,32 @@ import { COLOURS, UNKNOWN } from '../domain/colours'
 import type { Me } from '../domain/types'
 import { areaName, type Whereabouts } from '../domain/places'
 import { getMe } from './auth'
+import { getT } from './language'
 import { pointOf } from './areas'
 
 export type State = { error?: string; ok?: string }
 
 /** A message meant for the person who sent the form. */
-export class Say extends Error {}
+export class Say extends Error {
+  values?: Values
+  constructor(english: string, values?: Values) { super(english); this.values = values }
+}
+type Values = Record<string, string | number>
 
 export type Result = { to?: string; ok?: string }
 
 export async function run(work: () => Promise<Result>): Promise<State> {
+  const t = await getT()
   let r: Result
   try { r = await work() } catch (e) {
-    if (e instanceof Say) return { error: e.message }
-    if ((e as { constraint_name?: string }).constraint_name === 'horses_microchip_key') return { error: 'This microchip already belongs to another horse in the register.' }
+    if (e instanceof Say) return { error: t(e.message, e.values) }
+    if ((e as { constraint_name?: string }).constraint_name === 'horses_microchip_key') return { error: t('This microchip already belongs to another horse in the register.') }
     console.error(e)
-    return { error: 'Something went wrong and nothing was saved. Please try again.' }
+    return { error: t('Something went wrong and nothing was saved. Please try again.') }
   }
   revalidatePath('/', 'layout')
   if (r.to) redirect(r.to)
-  return { ok: r.ok }
+  return { ok: r.ok && t(r.ok) }
 }
 
 export async function signedIn(): Promise<Me> {

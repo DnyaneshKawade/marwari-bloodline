@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { damApprover, dueDate, nameKey, ownerOn, parentProblem, plus, sireApprover, tooClose } from '../domain/breeding.ts'
+import { damApprover, dueDate, nameKey, ownerOn, parentProblem, plus, sireApprover, tooClose, today, typeProblem } from '../domain/breeding.ts'
 import { commonAncestors } from '../domain/pedigree.ts'
 import { cleanPhone, hashPassword, checkPassword } from '../server/password.ts'
 
@@ -32,9 +32,9 @@ test('dam is confirmed by the owner on the day of birth', () => {
 })
 test('parents must be old enough and dates must fit', () => {
   const h = (born: string | null) => ({ name: 'X', ...foal(born) })
-  assert.match(parentProblem(foal('2024-01-01'), null, h('2022-01-01'), null)!, /too young/)
-  assert.match(parentProblem(foal('2024-01-01'), h('2022-06-01'), null, null)!, /too young/)
-  assert.match(parentProblem(foal('2024-01-01'), null, null, '2023-10-01')!, /pregnancy/)
+  assert.match(parentProblem(foal('2024-01-01'), null, h('2022-01-01'), null)![0], /too young/)
+  assert.match(parentProblem(foal('2024-01-01'), h('2022-06-01'), null, null)![0], /too young/)
+  assert.match(parentProblem(foal('2024-01-01'), null, null, '2023-10-01')![0], /pregnancy/)
   assert.equal(parentProblem(foal('2024-01-01'), h('2015-01-01'), h('2016-01-01'), '2023-01-20'), null)
   assert.equal(parentProblem(foal('2024-01-01'), h(null), h(null), null), null)
 })
@@ -63,4 +63,15 @@ test('common ancestors on both sides', () => {
   assert.deepEqual(commonAncestors([n('s', 1), n('d', 2), n('ss', 9), n('ds', 9, 'rejected')]), [])
   // Half brother and sister: the same sire on both sides.
   assert.deepEqual(commonAncestors([n('s', 1), n('d', 2), n('ss', 7), n('ds', 7)]), [{ id: 7, name: 'H7', sire: [2], dam: [2] }])
+})
+test('the chosen type has to fit the birth date', () => {
+  const lastYear = String(Number(today().slice(0, 4)) - 1), edge = String(Number(today().slice(0, 4)) - 4)
+  assert.equal(typeProblem('stallion', foal('2015-03-01')), null)
+  assert.match(typeProblem('colt', foal('2015-03-01'))!, /four years old or more/)
+  assert.match(typeProblem('mare', foal(lastYear + '-03-01'))!, /under four/)
+  assert.equal(typeProblem('filly', foal(lastYear + '-03-01')), null)
+  for (const type of ['colt', 'stallion', 'filly', 'mare'] as const) assert.equal(typeProblem(type, foal(edge + '-07-01', true)), null) // only the year is known, so both can be right
+  assert.equal(typeProblem('stallion', foal(null)), null)
+  assert.match(typeProblem('filly', foal(null))!, /birth date or year/)
+  assert.equal(typeProblem('gelding', foal(null)), null)
 })

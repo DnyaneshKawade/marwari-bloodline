@@ -15,7 +15,7 @@ export async function addShow(_: State, f: FormData) {
     await db().begin(async t => {
       const h = await lockHorse(t, id)
       if (!canEdit(me, h)) throw new Say('Only the owner can do this.')
-      if (h.born && y < +h.born.slice(0, 4)) throw new Say(`${h.name} was not born yet in ${y}.`)
+      if (h.born && y < +h.born.slice(0, 4)) throw new Say('{name} was not born yet in {year}.', { name: h.name, year: y })
       const [r] = await t`insert into shows (horse_id, show, place, year, class, result, status, added_by) values (${id}, ${show}, ${place}, ${y}, ${cls}, ${result}, ${me.role === 'admin' ? 'verified' : 'pending'}, ${me.id}) on conflict do nothing returning 1`
       if (!r) throw new Say('This show and class are already recorded for this horse.')
       await log(t, me, id, `Added show record: ${result}, ${cls}, ${show} ${y}`)
