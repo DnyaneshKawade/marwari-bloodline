@@ -1,6 +1,7 @@
 
 // Bloodline rules with no database or framework, so they can be tested alone. Dates are 'YYYY-MM-DD'.
 
+import { later } from './language.ts'
 export type Owned = { person_id: number | null; from_date: string | null }
 export type Birth = { born: string | null; born_year_only: boolean }
 
@@ -45,17 +46,17 @@ export function damApprover(owners: Owned[], foal: Birth) {
 export const ageOn = (h: Birth, date: string) => h.born ? days(h.born, date) + (h.born_year_only ? 184 : 0) : null
 
 type Named = Birth & { name: string }
-/** Returns the problem in words, or null when the parents can fit. */
-export function parentProblem(foal: Birth, sire: Named | null, dam: Named | null, covered: string | null) {
+/** Returns the problem, as a sentence and its blanks, or null when the parents can fit. */
+export function parentProblem(foal: Birth, sire: Named | null, dam: Named | null, covered: string | null): [string, Record<string, string | number>] | null {
   if (!foal.born) return null
   const slack = foal.born_year_only ? 184 : 0
   if (covered && !foal.born_year_only) {
     const n = days(covered, foal.born)
-    if (n < 300 || n > 400) return `Covering and birth dates do not fit a normal pregnancy (about ${PREGNANCY.usual} days).`
+    if (n < 300 || n > 400) return [later('Covering and birth dates do not fit a normal pregnancy (about {n} days).'), { n: PREGNANCY.usual }]
   }
   const s = sire && ageOn(sire, foal.born), d = dam && ageOn(dam, foal.born)
-  if (sire && s !== null && s + slack < MIN_STALLION_DAYS + PREGNANCY.min) return `${sire.name} was too young to be the sire.`
-  if (dam && d !== null && d + slack < MIN_MARE_DAYS + PREGNANCY.min) return `${dam.name} was too young to have this foal.`
+  if (sire && s !== null && s + slack < MIN_STALLION_DAYS + PREGNANCY.min) return [later('{name} was too young to be the sire.'), { name: sire.name }]
+  if (dam && d !== null && d + slack < MIN_MARE_DAYS + PREGNANCY.min) return [later('{name} was too young to have this foal.'), { name: dam.name }]
   return null
 }
 /** A mare cannot normally have two foals this close together. */
@@ -64,9 +65,22 @@ export function tooClose(a: Birth, b: Birth) {
   if (a.born_year_only || b.born_year_only) return a.born.slice(0, 4) === b.born.slice(0, 4)
   return Math.abs(days(a.born, b.born)) < PREGNANCY.min
 }
+const GROWN = 1461
+export const TYPES = { stallion: 'Stallion', colt: 'Colt', mare: 'Mare', filly: 'Filly', gelding: 'Gelding' } as const
+export type HorseType = keyof typeof TYPES
+/** Why the chosen type and the birth date cannot both be right. With only a year known, the whole year counts. */
+export function typeProblem(type: HorseType, b: Birth): string | null {
+  if (type === 'gelding') return null
+  const young = type === 'colt' || type === 'filly'
+  if (!b.born) return young ? later('Enter the birth date or year of a colt or filly.') : null
+  const year = b.born.slice(0, 4), oldest = days(b.born_year_only ? year + '-01-01' : b.born, today()), youngest = days(b.born_year_only ? year + '-12-31' : b.born, today())
+  if (young && youngest >= GROWN) return later('By this birth date the horse is four years old or more. Choose stallion or mare, or change the date.')
+  if (!young && oldest < GROWN) return later('By this birth date the horse is under four years old. Choose colt or filly, or change the date.')
+  return null
+}
 /** What horse people call it. The age decides between colt and stallion, and between filly and mare. */
 export function kind(h: Birth & { sex: string; gelding: boolean }) {
   if (h.gelding) return 'Gelding'
-  const young = h.born !== null && days(h.born, today()) < 1461
+  const young = h.born !== null && days(h.born, today()) < GROWN
   return h.sex === 'male' ? (young ? 'Colt' : 'Stallion') : (young ? 'Filly' : 'Mare')
 }

@@ -7,6 +7,8 @@ export const isLanguage = (s: string | undefined): s is Language => !!s && Objec
 
 /** The English sentence is the key. A sentence that has no translation yet is shown in English. */
 export type Words = Record<string, string>
+/** Marks a sentence that is written in one place and translated in another, so that the test for missing words finds it. */
+export const later = (english: string) => english
 export type T = (english: string, values?: Record<string, string | number>) => string
 export const translator = (words: Words): T => (english, values) => {
   const s = Object.hasOwn(words, english) ? words[english] : english

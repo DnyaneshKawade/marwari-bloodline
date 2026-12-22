@@ -21,8 +21,8 @@ Many breeders do not read English with ease. They should be able to look up a ho
 - [x] Every sentence of the translated pages is in every language (`language.test`).
 - [x] A visitor can change the language and it stays (`site.e2e`: "language ...").
 - [x] The pages fit a small phone in every language (`site.e2e`).
-- [ ] Second part: the forms for owners, approvals, My details, Near me, Check a pairing, a farm's own page, and messages from the server.
+- [x] The forms for owners, approvals, My details, Check a pairing, a farm's own page and messages from the server are translated, with no words cut and no English left on a small phone (`site.e2e`).
 
 ## Left out
 
-Choosing the language from the phone's settings, and separate addresses for each language.
+Questions that only admin sees, the members page and the privacy page stay in English. Choosing the language from the phone's settings, and separate addresses for each language.
