@@ -1,6 +1,6 @@
 /** What people ask, and how it has to be understood: [question, horses, steps]. Written before the code that reads them.
  *  Steps: s sire, d dam, so "sd" is the sire's dam; "+" joins several; foals, sons, daughters, grandfoals, siblings, full, half, tree, related, common (foals of both), word (a meaning), no (not about bloodlines). */
-export const HORSES = ['sultan', 'chandni', 'raja', 'rani', 'toofan', 'moti', 'sher khan', 'dil ki rani', 'badal', 'heera']
+export const HORSES = ['sultan', 'chandni', 'raja', 'rani', 'toofan', 'moti', 'sher khan', 'dil ki rani', 'badal', 'heera', 'math stallion', 'sultan 2']
 export const QUESTIONS: [string, string, string][] = [
   // English
   ['Who is the sire of Sultan?', 'sultan', 's'],
@@ -185,4 +185,9 @@ export const QUESTIONS: [string, string, string][] = [
   ['Raja aur Rani ka breeding karna chahiye kya', 'raja,rani', 'no'],
   ['sultan father name', 'sultan', 's'],
   ['father name of sultan', 'sultan', 's'],
+  // Seen on the live site
+  ['foals of Math Stallion', 'math stallion', 'foals'],
+  ['Math Stallion ke bachche', 'math stallion', 'foals'],
+  ['Sultan 2 ka baap', 'sultan 2', 's'],
+  ['Which stallion is the sire of Math Stallion', 'math stallion', 's'],
 ]
