@@ -1,0 +1,42 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      # Only for the throwaway database of this run.
+      DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+      ADMIN_NAME: Admin One
+      ADMIN_PHONE: '9000000001'
+      ADMIN_PASSWORD: only-for-this-check
+      SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build:hosted
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Main journeys in a browser
+        run: |
+          npm start > site.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -so /dev/null http://localhost:3000
+          npm run e2e || { cat site.log; exit 1; }
