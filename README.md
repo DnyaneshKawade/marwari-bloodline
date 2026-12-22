@@ -67,8 +67,4 @@ Set `R2_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`), `R2_BUCKET`
 
 In Google Cloud, make an OAuth client of type Web application. Its redirect address is the site address followed by `/auth/google/callback`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and the button appears. When the site moves to its own domain, add the new redirect address too.
 
-### Map
-
-The map comes from [OpenFreeMap](https://openfreemap.org), which is free and needs no key, but promises no uptime. To change it, edit `STYLE` in `components/PlaceMap.tsx`.
-
 Photos and reports are stored in PostgreSQL, so one database backup covers everything.

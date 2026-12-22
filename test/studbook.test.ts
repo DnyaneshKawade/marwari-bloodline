@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { inbreeding, kinshipOf, percent, type Family } from '../domain/inbreeding.ts'
 import { kind } from '../domain/breeding.ts'
 import { areas, pointOf } from '../server/areas.ts'
-import { areaName, boxAround, readMapLink, readPoint } from '../domain/places.ts'
+import { areaName, readMapLink } from '../domain/places.ts'
 import { canStand, readFee, rupees } from '../domain/stud.ts'
 
 const family = (o: Record<number, [number?, number?]>): Family => new Map(Object.entries(o).map(([id, [sire, dam]]) => [+id, { sire, dam }]))
@@ -48,12 +48,8 @@ test('only grown males stand at stud', () => {
   assert.equal(canStand(h('female', '2015-01-01')), false)
   assert.equal(canStand(h('male', new Date(Date.now() - 200 * 864e5).toISOString().slice(0, 10))), false)
 })
-test('points and places', () => {
-  assert.deepEqual(readPoint('26.268401,73.005899'), { lat: 26.27, lng: 73.01 })
-  for (const s of ['', '26', '51.5,-0.1', '26.2,abc', '1e9,73']) assert.equal(readPoint(s), null, s)
+test('names of places', () => {
   assert.equal(areaName({ taluka: 'Pali', district: 'Pali', state: 'Rajasthan' }), 'Pali, Rajasthan')
-  const b = boxAround({ lat: 26, lng: 73 }, 100)
-  assert.ok(b.north - 26 > 0.9 && b.north - 26 < 0.92 && b.east - 73 > b.north - 26)
 })
 
 test('only a Google Maps link is accepted', () => {
