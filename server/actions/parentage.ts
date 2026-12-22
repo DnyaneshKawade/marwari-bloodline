@@ -3,7 +3,7 @@ import { canEdit } from '../../domain/access'
 import { parentProblem } from '../../domain/breeding'
 import { db } from '../db'
 import { Say, type State, date, member, num, run } from '../form'
-import { crowded, link, lockHorse, readParent } from '../records'
+import { crowded, link, lockHorse, log, readParent } from '../records'
 
 export async function addParent(_: State, f: FormData) {
   return run(async () => {
@@ -22,5 +22,23 @@ export async function addParent(_: State, f: FormData) {
       if (h.dna === 'verified') await t`update horses set dna = 'sent' where id = ${id}` // the report must be checked against the new parent
     })
     return { to: '/horse/' + id }
+  })
+}
+
+/** Takes a wrong parent away. What another owner has confirmed can only be undone by admin. */
+export async function removeParent(_: State, f: FormData) {
+  return run(async () => {
+    const me = await member(), id = num(f, 'horse'), role = f.get('role') === 'dam' ? 'dam' : 'sire'
+    await db().begin(async t => {
+      const h = await lockHorse(t, id)
+      if (!canEdit(me, h)) throw new Say('Only the owner can do this.')
+      const [g] = await t<{ status: string; approver_id: number | null; name: string }[]>`select g.status, g.approver_id, p.name from parentage g join horses p on p.id = g.parent_id where foal_id = ${id} and role = ${role}`
+      if (!g) return
+      if (g.status === 'verified' && g.approver_id !== me.id && me.role !== 'admin') throw new Say('This parent was verified by its owner, so only admin can remove it.')
+      await t`delete from parentage where foal_id = ${id} and role = ${role}`
+      if (h.dna === 'verified') await t`update horses set dna = 'sent' where id = ${id}`
+      await log(t, me, id, `Removed ${g.name} as ${role}`)
+    })
+    return { ok: 'Parent removed.' }
   })
 }

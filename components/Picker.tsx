@@ -23,6 +23,6 @@ export function Picker({ name, label, sex, start = null, listedOnly }: { name: s
     <div><button type="button" className="quiet" onClick={() => setFresh(false)}>{t('Search again')}</button></div></div></fieldset>
   return <fieldset className="pick"><legend><label htmlFor={id}>{label}</label></legend>
     <div className="searchbar"><Icon name="search" /><input id={id} type="search" autoComplete="off" placeholder={t('Type a name or ID')} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }} /></div>
-    {list}{found && !hits.length ? <p className="hint">{t('No match for this name.')}</p> : null}
+    {found?.r.similar ? <p className="hint">{t('No exact match. Similar names:')}</p> : null}{list}{found && !hits.length ? <p className="hint">{t('No match for this name.')}</p> : null}
     {listedOnly ? null : <div><button type="button" className="quiet" onClick={() => setFresh(true)}>{t('Not in the list, add now')}</button></div>}</fieldset>
 }
