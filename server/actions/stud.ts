@@ -13,7 +13,7 @@ export async function saveStud(_: State, f: FormData) {
     await db().begin(async t => {
       const h = await lockHorse(t, id)
       if (!isOwner(me, h) && me.role !== 'admin') throw new Say('Only the owner can do this.')
-      if (atStud && !canStand(h)) throw new Say(h.sex === 'male' ? `${h.name} is too young to stand at stud.` : 'Only a stallion can stand at stud.')
+      if (atStud && !canStand(h)) throw new Say(h.sex === 'male' && !h.gelding ? `${h.name} is too young to stand at stud.` : 'Only a stallion can stand at stud.')
       await t`update horses set at_stud = ${atStud}, stud_fee = ${atStud ? fee : null}, stud_note = ${atStud ? note : ''} where id = ${id}`
       await log(t, me, id, atStud ? `At stud, covering charge ${fee ? rupees(fee) : 'on request'}` : 'Not at stud')
     })

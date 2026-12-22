@@ -1,10 +1,10 @@
 import { MIN_STALLION_DAYS, ageOn, today, type Birth } from './breeding.ts'
 
 export const MAX_FEE = 100_000_000
-/** Only a grown male can stand at stud. An unknown birth date does not stop it. */
-export function canStand(h: Birth & { sex: string }) {
+/** Only a grown stallion can stand at stud. An unknown birth date does not stop it. */
+export function canStand(h: Birth & { sex: string; gelding: boolean }) {
   const age = ageOn(h, today())
-  return h.sex === 'male' && (age === null || age >= MIN_STALLION_DAYS)
+  return h.sex === 'male' && !h.gelding && (age === null || age >= MIN_STALLION_DAYS)
 }
 export const rupees = (n: number) => '₹' + n.toLocaleString('en-IN')
 /** Reads "25,000", "₹ 25000" or "Rs. 25000/-". null = left empty, NaN = not an amount. */

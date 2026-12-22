@@ -12,7 +12,7 @@ import { hitOf } from '@/server/queries/search'
 export const metadata: Metadata = { title: 'Check a pairing', description: 'See how closely a stallion and a mare are related before covering.' }
 export default async function Match({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const s = await searchParams, [a, b, me] = await Promise.all([getHorse(+(s.sire ?? 0)), getHorse(+(s.dam ?? 0)), getMe()])
-  const sire = a?.sex === 'male' && canSee(me, a) ? a : null, dam = b?.sex === 'female' && canSee(me, b) ? b : null
+  const sire = a?.sex === 'male' && !a.gelding && canSee(me, a) ? a : null, dam = b?.sex === 'female' && canSee(me, b) ? b : null
   let result = null
   if (sire && dam) {
     const [family, up, down] = await Promise.all([familyOf([sire.id, dam.id]), ancestorsOf(sire.id), ancestorsOf(dam.id)]), f = inbreeding(family, sire.id, dam.id)

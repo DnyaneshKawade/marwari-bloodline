@@ -64,7 +64,9 @@ export function tooClose(a: Birth, b: Birth) {
   if (a.born_year_only || b.born_year_only) return a.born.slice(0, 4) === b.born.slice(0, 4)
   return Math.abs(days(a.born, b.born)) < PREGNANCY.min
 }
-export function kind(h: Birth & { sex: string }) {
+/** What horse people call it. The age decides between colt and stallion, and between filly and mare. */
+export function kind(h: Birth & { sex: string; gelding: boolean }) {
+  if (h.gelding) return 'Gelding'
   const young = h.born !== null && days(h.born, today()) < 1461
   return h.sex === 'male' ? (young ? 'Colt' : 'Stallion') : (young ? 'Filly' : 'Mare')
 }

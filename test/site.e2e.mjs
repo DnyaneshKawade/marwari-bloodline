@@ -140,6 +140,13 @@ await guest.p.getByRole('button', { name: 'Show on a map' }).click(); await gues
 await guest.go('/near?show=farms'); await guest.p.selectOption('[name=state]', 'Rajasthan'); await guest.p.selectOption('[name=district]', 'Jodhpur'); await guest.p.waitForURL('**/near?*district=Jodhpur*'); check('farms near a district', (await guest.main()).includes('Virat Stud'))
 await guest.go('/near?show=stud&km=25&at=18.52,73.86'); check('far horses are left out', (await guest.main()).includes('No stallions at stud within 25 km'))
 await guest.go(`/match?sire=${raja}&dam=${prabhas}`); check('a male is not taken as the mare', !(await guest.main()).includes('inbreeding'))
+// Filters and geldings.
+await guest.go('/'); await guest.p.getByRole('button', { name: 'Filters' }).click(); await guest.p.selectOption('.sheet [name=state]', 'Rajasthan'); await guest.p.selectOption('.sheet [name=district]', 'Pali'); await guest.p.locator('.sheet label', { hasText: 'At stud' }).click(); await guest.p.getByRole('button', { name: 'Show horses' }).click(); await guest.p.waitForURL('**/?state=Rajasthan&district=Pali&stud=1'); t = await guest.main()
+check('filters combine and show a count', t.includes('1 horse') && await guest.p.locator('.card').count() === 1 && t.includes('Pali, Rajasthan'))
+await guest.p.getByRole('link', { name: 'Remove filter At stud' }).click(); await guest.p.waitForURL('**/?state=Rajasthan&district=Pali'); check('filters can be taken away', await guest.p.locator('.card').count() > 1)
+await guest.go('/?state=Gujarat'); check('filters with no horse say so', (await guest.main()).includes('No horse matches this'))
+const gelding = await virat.add({ name: 'Quiet One', sex: 'gelding', born: '2016-03-03' }); await guest.go('/?type=gelding'); check('gelding has its own list', await guest.p.locator('.card').count() === 1 && (await guest.main()).includes('Gelding'))
+await virat.go('/horse/' + gelding); t = await virat.main(); check('gelding cannot be put at stud', t.includes('Gelding') && !t.includes('Put at stud') && !/\bmale\b/i.test(t))
 const filly = await virat.add({ name: 'Filly One', sex: 'female', born: '2020-02-02', sire: { id: raja } })
 await guest.go(`/match?sire=${raja}&dam=${filly}`); check('pairing father and daughter gives 25%', (await guest.main()).includes('25% inbreeding'))
 await rohit.go('/horse/' + raja); await rohit.p.getByText('Report a mistake').click(); await rohit.p.selectOption('[name=reason]', 'Wrong photo'); await rohit.p.getByRole('button', { name: 'Send to admin' }).click(); await rohit.p.getByText('Admin will check this record').waitFor()
