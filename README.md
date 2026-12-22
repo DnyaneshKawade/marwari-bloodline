@@ -51,6 +51,7 @@ Supabase also offers the tables through its own web API. Row level security keep
 - Pages are built on the server and send little JavaScript. A page starts loading when a finger touches its card.
 - Search runs while typing and uses trigram indexes. The current owner is stored on each horse by a database trigger.
 - Each photo has a small copy for lists. Hidden photo details, such as location, are removed.
+- The model horse, the coats and the logo come from `art/painting.jpg`; `art/coats.py` paints a new coat. The arch, strip and lattice patterns are small drawings inside `app/globals.css`.
 - Verified marks always use words and an icon as well as colour.
 - Dark mode, reduced motion, keyboard use and 360 px phones are supported. The site can be installed as an app.
 

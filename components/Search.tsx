@@ -18,7 +18,7 @@ export function useFound(q: string, sex?: string) {
   }, [q, sex])
   return found
 }
-export const HitRow = ({ h }: { h: Hit }) => <><span className="thumb"><Portrait h={h} /></span><span><b>{h.name}</b><small>{[h.code, h.year, h.owner].join(', ')}</small>{h.parents ? <small className="by">{h.parents}</small> : null}</span></>
+export const HitRow = ({ h }: { h: Hit }) => <><span className="thumb"><Portrait h={h} thumb /></span><span><b>{h.name}</b><small>{[h.code, h.year, h.owner].join(', ')}</small>{h.parents ? <small className="by">{h.parents}</small> : null}</span></>
 
 export function SearchBox({ start = '', auto, onGo }: { start?: string; auto?: boolean; onGo?: () => void }) {
   const [q, setQ] = useState(start), [at, setAt] = useState(-1), [open, setOpen] = useState(!!auto), found = useFound(q), id = useId(), router = useRouter(), input = useRef<HTMLInputElement>(null)

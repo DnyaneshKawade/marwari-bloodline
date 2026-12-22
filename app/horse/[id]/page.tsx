@@ -48,7 +48,7 @@ export default async function HorsePage({ params }: P) {
   const done = todo.filter(t => t[0]).length
   return <article className="horse">
     {h.hold ? <div className="w"><p className="note"><b>Not public yet.</b> {h.hold} Admin will check.</p></div> : null}
-    <section className="lead"><ViewTransition name={`horse-${h.id}`} share="morph" default="none"><div className="pic"><Portrait h={h} big eager />{h.photo ? null : <span className="nophoto">Drawing. No photo yet</span>}</div></ViewTransition>
+    <section className="lead"><ViewTransition name={`horse-${h.id}`} share="morph" default="none"><div className="pic"><Portrait h={h} big eager />{h.photo ? null : <span className="nophoto">Painting. No photo yet</span>}</div></ViewTransition>
       <div className="leadtext"><p className="code">{publicId(h.id)}</p><h1>{h.name}</h1><p className="what">{kind(h)}, {colourName(h.colour, h.colour_name)}, born {h.born ? showBorn(h) : 'date not known'}</p>
         <p className="own">Owner <Owner id={h.owner_id} name={h.owner_name} farm={h.owner_farm} member={h.owner_member} /></p>{lister ? <p className="own">Listed by <Owner {...lister} /></p> : null}
         <div className="row">{!h.hold ? <Share title={h.name} text={`${h.name}, ${publicId(h.id)}`} url={url} /> : null}{owner && !move ? <Link className="ghost" href={`/horse/${h.id}/transfer`}><Icon name="move" />Transfer</Link> : null}{edit ? <Link className="ghost" href={`/horse/${h.id}/edit`}><Icon name="edit" />Edit</Link> : null}</div></div></section>

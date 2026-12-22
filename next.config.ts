@@ -11,6 +11,9 @@ const config: NextConfig = {
       { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
     ],
+  }, {
+    source: '/:dir(coat|logo.svg)/:file*',
+    headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
   }],
 }
 export default config

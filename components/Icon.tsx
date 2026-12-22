@@ -6,5 +6,6 @@ const P = {
 } as const
 export type IconName = keyof typeof P
 export const Icon = ({ name, size = 22 }: { name: IconName; size?: number }) => <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[name]} /></svg>
-/** The two inward-curving ears that only Marwari horses have. */
-export const Ears = ({ size = 28 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M21 44C6 36 3 17 23 4c-4 9-3 15 0 21 2 5 2 12-2 19Z" /><path d="M27 44c15-8 18-27-2-40 4 9 3 15 0 21-2 5-2 12 2 19Z" /></svg>
+/** The medallion, with the ear tips touching. */
+// eslint-disable-next-line @next/next/no-img-element
+export const Logo = ({ size = 44 }: { size?: number }) => <img src="/logo.svg?1" alt="" width={size} height={size} />

@@ -19,7 +19,7 @@ export function Pedigree({ id, name, nodes, edit, seeHeld }: { id: number; name:
     <div className="scroll" tabIndex={0} role="group" aria-label={`Bloodline of ${name}. Scrolls sideways.`}><ul className="tree" style={{ gridTemplateRows: `repeat(${rows}, minmax(58px, auto))`, gridTemplateColumns: `repeat(${gens}, minmax(var(--node), 1fr))` }}>{paths.map(p => {
       const n = by.get(p), role = p.at(-1) === 's' ? 'Sire' : 'Dam', cls = `node ${p.at(-1)} ${p.length === 1 ? 'first' : ''}`
       if (!n) return <li key={p} className={cls} style={place(p)}>{edit && p.length === 1 ? <Link className="empty add" href={`/horse/${id}/parent/${role.toLowerCase()}`}><Icon name="plus" size={18} />Add {role.toLowerCase()}</Link> : <span className="empty">{role} not recorded</span>}</li>
-      const sure = n.status === 'verified', body = <><span className="nodepic"><Portrait h={n} /></span><b>{n.name}</b><small>{role}{n.year ? ', ' + n.year : ''}</small><small className={sure ? 'sure' : 'unsure'}>{n.status === 'rejected' ? 'Rejected' : n.held ? 'Admin is checking' : sure ? 'Verified' : 'Not verified'}</small></>
+      const sure = n.status === 'verified', body = <><span className="nodepic"><Portrait h={n} thumb /></span><b>{n.name}</b><small>{role}{n.year ? ', ' + n.year : ''}</small><small className={sure ? 'sure' : 'unsure'}>{n.status === 'rejected' ? 'Rejected' : n.held ? 'Admin is checking' : sure ? 'Verified' : 'Not verified'}</small></>
       const c = `${sure ? '' : 'open'} ${lit === n.id ? 'lit' : ''}`
       return <li key={p} className={cls} style={place(p)}>{n.held && !seeHeld ? <span className={c}>{body}</span> : <Link className={c} href={`/horse/${n.id}`} prefetch={false}>{body}</Link>}</li>
     })}</ul></div></div>

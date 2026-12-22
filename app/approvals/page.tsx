@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Form } from '@/components/Form'
-import { Ears } from '@/components/Icon'
+import { Logo } from '@/components/Icon'
 import { Portrait } from '@/components/Portrait'
 import { showBorn, showDate } from '@/components/ui'
 import { decide, setMember } from '@/lib/actions'
@@ -19,7 +19,7 @@ export default async function Approvals() {
   const me = await needMember()
   if (me.status !== 'active') return <div className="w page"><h1>Approvals</h1></div>
   const w = await waitingFor(me)
-  return <div className="w page"><h1>Approvals</h1>{w.count ? null : <div className="blank"><Ears size={54} /><h2>Nothing is waiting for you</h2><p>When someone names your horse as a sire or dam, you can confirm it here.</p></div>}<ul className="asks">
+  return <div className="w page"><h1>Approvals</h1>{w.count ? null : <div className="blank"><Logo size={120} /><h2>Nothing is waiting for you</h2><p>When someone names your horse as a sire or dam, you can confirm it here.</p></div>}<ul className="asks">
     {w.transfers.map(t => <Ask key={'t' + t.horse_id} what="transfer" id={t.horse_id} yes="Accept horse" no="Decline"><h2>Accept <H id={t.horse_id}>{t.name}</H> into your stud?</h2><p>{t.from_name} wants to transfer this horse to you.</p></Ask>)}
     {w.parents.map(p => <Ask key={p.role + p.foal_id} what={p.role} id={p.foal_id} more={{ parent: p.parent_id }}><div className="pair" aria-hidden="true"><span><Portrait h={{ name: p.parent, photo: p.parent_photo, colour: p.parent_colour }} /></span><span><Portrait h={{ name: p.foal, photo: p.foal_photo, colour: p.foal_colour }} /></span></div>
       <h2>Is <H id={p.parent_id}>{p.parent}</H> the {p.role} of <H id={p.foal_id}>{p.foal}</H>?</h2><p>Born {showBorn(p)}. Listed by {p.lister}.{p.covered_on ? ` Covering date ${showDate(p.covered_on)}.` : ''}</p>
