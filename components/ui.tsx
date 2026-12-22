@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import { ViewTransition, type ReactNode } from 'react'
-import { publicId, type Horse, type Status } from '@/lib/data'
-import { kind } from '@/lib/rules'
 import { CardLink } from './CardLink'
 import { Icon } from './Icon'
 import { Portrait } from './Portrait'
+import { publicId } from '@/domain/access'
+import { kind } from '@/domain/breeding'
+import type { Horse, Status } from '@/domain/types'
 
 export const showDate = (d: string | null) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'Not known'
 export const showBorn = (h: { born: string | null; born_year_only: boolean }) => h.born && h.born_year_only ? h.born.slice(0, 4) + ' (year only)' : showDate(h.born)

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { Form } from '@/components/Form'
-import { register } from '@/lib/actions'
+import { register } from '@/server/actions/accounts'
 
 export const metadata: Metadata = { title: 'Register' }
 export default function Register() {

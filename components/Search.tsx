@@ -2,9 +2,9 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
-import type { Hit } from '@/lib/data'
 import { Icon } from './Icon'
 import { Portrait } from './Portrait'
+import type { Hit } from '@/domain/types'
 
 export type Found = { horses: Hit[]; farms: { id: number; name: string; place: string }[] }
 /** Results while typing. Old answers never replace newer ones. */

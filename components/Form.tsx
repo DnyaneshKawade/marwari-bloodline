@@ -1,6 +1,6 @@
 'use client'
 import { startTransition, useActionState, type ReactNode } from 'react'
-import type { State } from '@/lib/actions'
+import type { State } from '@/server/form'
 
 /** Makes phone photos small before sending. Files the browser cannot open go as they are. */
 async function shrink(file: File) {

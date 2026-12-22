@@ -1,0 +1,23 @@
+/** Shapes that the pages, the rules and the database code share. */
+
+export type Horse = {
+  id: number; name: string; name_key: string; sex: 'male' | 'female'; born: string | null; born_year_only: boolean
+  colour: string; colour_name: string; markings: string; microchip: string | null; dna: 'none' | 'sent' | 'verified' | 'mismatch'
+  listed_by: number; hold: string | null; photo: string | null
+  owner_id: number | null; owner_name: string | null; owner_farm: string | null; owner_place: string | null; owner_member: boolean | null
+  sire_name: string | null; sire_status: Status | null; dam_name: string | null; dam_status: Status | null
+}
+
+export type Person = { id: number; name: string; farm: string; place: string; member: boolean }
+
+export type Status = 'pending' | 'verified' | 'rejected'
+
+export type Link = { foal_id: number; role: 'sire' | 'dam'; parent_id: number; status: Status; approver_id: number | null; approver_name: string | null; approver_member: boolean | null; covered_on: string | null }
+
+export type Node = { path: string; id: number; name: string; year: string | null; status: Status; held: boolean; photo: string | null; colour: string }
+
+export type Show = { id: number; show: string; place: string; year: number; class: string; result: string; status: 'pending' | 'verified' }
+
+export type Hit = { id: number; name: string; code: string; year: string; owner: string; photo: string | null; colour: string; parents: string }
+
+export type Me = { id: number; name: string; farm: string; role: 'member' | 'admin'; status: 'new' | 'active' }

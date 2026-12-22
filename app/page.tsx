@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { Icon, Logo } from '@/components/Icon'
-import { coatUrl } from '@/lib/colours'
 import { SearchBox } from '@/components/Search'
 import { Cards } from '@/components/ui'
-import { searchHorses, totals, TYPES } from '@/lib/data'
+import { coatUrl } from '@/domain/colours'
+import { TYPES, searchHorses, totals } from '@/server/queries/search'
 
 type V = string | string[] | undefined
 const one = (v: V) => (Array.isArray(v) ? v[0] : v) ?? ''

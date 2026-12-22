@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server'
-import { suggest } from '@/lib/data'
+import { suggest } from '@/server/queries/search'
 
 export async function GET(r: NextRequest) {
   const p = r.nextUrl.searchParams, sex = p.get('sex')

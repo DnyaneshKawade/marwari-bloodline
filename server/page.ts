@@ -1,7 +1,8 @@
 import 'server-only'
 import { notFound, redirect } from 'next/navigation'
+import { canEdit } from '../domain/access'
 import { getMe } from './auth'
-import { canEdit, getHorse } from './data'
+import { getHorse } from './queries/horses'
 
 export async function needMember() {
   const me = await getMe()

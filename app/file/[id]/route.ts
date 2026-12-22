@@ -1,6 +1,7 @@
-import { getMe } from '@/lib/auth'
-import { canEdit, canSee, getHorse } from '@/lib/data'
-import { db } from '@/lib/db'
+import { canEdit, canSee } from '@/domain/access'
+import { getMe } from '@/server/auth'
+import { db } from '@/server/db'
+import { getHorse } from '@/server/queries/horses'
 
 export async function GET(r: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params, no = new Response('Not found', { status: 404 })

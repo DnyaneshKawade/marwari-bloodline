@@ -1,8 +1,8 @@
 import { Form } from '@/components/Form'
 import { Picker } from '@/components/Picker'
-import { setInFoal } from '@/lib/actions'
-import { needHorse } from '@/lib/page'
-import { PREGNANCY, today } from '@/lib/rules'
+import { PREGNANCY, today } from '@/domain/breeding'
+import { setInFoal } from '@/server/actions/breeding'
+import { needHorse } from '@/server/page'
 
 export default async function InFoal({ params }: { params: Promise<{ id: string }> }) {
   const { h } = await needHorse((await params).id)

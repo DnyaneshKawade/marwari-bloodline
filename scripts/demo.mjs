@@ -1,8 +1,8 @@
 // Fills an EMPTY database with made-up horses, to look at the design. Refuses when any horse exists.
 import postgres from 'postgres'
-import { pg } from '../lib/pg.ts'
-import { hashPassword } from '../lib/password.ts'
-import { nameKey } from '../lib/rules.ts'
+import { pg } from '../server/pg.ts'
+import { hashPassword } from '../server/password.ts'
+import { nameKey } from '../domain/breeding.ts'
 
 const sql = postgres(process.env.DATABASE_URL, { ...pg(process.env.DATABASE_URL ?? ''), max: 1 })
 if ((await sql`select 1 from horses limit 1`).length) { console.error('This database already has horses. Nothing was added.'); process.exit(1) }

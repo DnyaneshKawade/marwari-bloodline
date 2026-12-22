@@ -1,7 +1,7 @@
 // ADMIN_PASSWORD=... npm run make-admin -- 9876543210 "Full name"
 import postgres from 'postgres'
-import { pg } from '../lib/pg.ts'
-import { hashPassword, cleanPhone } from '../lib/password.ts'
+import { pg } from '../server/pg.ts'
+import { hashPassword, cleanPhone } from '../server/password.ts'
 
 const [phoneIn, name] = process.argv.slice(2)
 const phone = cleanPhone(phoneIn ?? ''), pw = process.env.ADMIN_PASSWORD ?? ''

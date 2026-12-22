@@ -1,0 +1,83 @@
+import 'server-only'
+import { publicId } from '../domain/access'
+import { type Birth, type Owned, damApprover, nameKey, sireApprover, tooClose } from '../domain/breeding'
+import type { Horse, Me } from '../domain/types'
+import type { Tx } from './db'
+import { Say, num, parentColour, text, year } from './form'
+
+export const log = (t: Tx, me: Me, horse: number | null, what: string) => t`insert into history (person_id, horse_id, what) values (${me.id}, ${horse}, ${what})`
+
+export async function lockHorse(t: Tx, id: number) {
+  await t`select 1 from horses where id = ${id} for update`
+  const [h] = await t<Horse[]>`select * from horse_now where id = ${id}`
+  if (!h) throw new Say('This horse is not in the register.')
+  return h
+}
+
+export const owners = (t: Tx, id: number) => t<Owned[]>`select person_id, from_date from ownerships where horse_id = ${id} order by seq`
+
+export type NewHorse = Birth & { name: string; sex: 'male' | 'female'; colour: string; colour_name?: string; markings?: string; microchip?: string | null; owner: number | null; from: string | null; hold: string | null }
+
+export async function insertHorse(t: Tx, me: Me, h: NewHorse) {
+  const [r] = await t<{ id: number }[]>`insert into horses (name, name_key, sex, born, born_year_only, colour, colour_name, markings, microchip, listed_by, hold)
+    values (${h.name}, ${nameKey(h.name)}, ${h.sex}, ${h.born}, ${h.born_year_only}, ${h.colour}, ${h.colour_name ?? ''}, ${h.markings ?? ''}, ${h.microchip || null}, ${me.id}, ${h.hold}) returning id`
+  await t`insert into ownerships (horse_id, person_id, from_date) values (${r.id}, ${h.owner}, ${h.from})`
+  await log(t, me, r.id, 'Added ' + h.name)
+  return r.id
+}
+
+/** An owner who is not a member: reuse the same name and place, else add one. No name = not known. */
+export async function outsider(t: Tx, name: string, place: string) {
+  if (!name) return null
+  const all = await t<{ id: number; name: string; place: string }[]>`select id, name, place from people where phone is null and lower(left(name, 1)) = lower(left(${name}, 1))`
+  const found = all.find(p => nameKey(p.name) === nameKey(name) && nameKey(p.place) === nameKey(place))
+  return found?.id ?? (await t<{ id: number }[]>`insert into people (name, place, status) values (${name}, ${place}, 'active') returning id`)[0].id
+}
+
+export async function duplicateOf(t: Tx, name: string, sex: string, born: string | null) {
+  const [d] = await t<{ id: number; name: string }[]>`select id, name from horses where name_key = ${nameKey(name)} and sex = ${sex}
+    ${born ? t`and (born is null or extract(year from born) = ${+born.slice(0, 4)})` : t``} order by id limit 1`
+  return d ? `Possible duplicate of ${d.name} (${publicId(d.id)}).` : null
+}
+
+export type Parent = Birth & { id: number; name: string; add?: () => Promise<number> }
+
+/** Reads a sire or dam field: a listed horse, a new one to add, or nothing. */
+export async function readParent(t: Tx, me: Me, f: FormData, k: string, sex: 'male' | 'female'): Promise<Parent | null> {
+  const v = text(f, k)
+  if (!v) return null
+  if (v !== 'new') {
+    const [h] = await t<Horse[]>`select * from horse_now where id = ${num(f, k)} and sex = ${sex}`
+    if (!h || (h.hold && h.listed_by !== me.id && me.role !== 'admin')) throw new Say('Choose the horse from the list again.')
+    return h
+  }
+  const name = text(f, k + '_name', 40)
+  if (!nameKey(name)) throw new Say(`Enter the name of the ${sex === 'male' ? 'stallion' : 'mare'}.`)
+  const born = year(text(f, k + '_year')), owner = text(f, k + '_owner'), place = text(f, k + '_place')
+  return { id: 0, name, born, born_year_only: !!born, add: async () => insertHorse(t, me, {
+    name, sex, born, born_year_only: !!born, colour: parentColour(text(f, k + '_colour')), owner: await outsider(t, owner, place), from: null, hold: await duplicateOf(t, name, sex, born) }) }
+}
+
+export async function link(t: Tx, me: Me, foal: Birth & { id: number }, role: 'sire' | 'dam', p: Parent, covered: string | null, toAdmin = false) {
+  const parent = p.add ? await p.add() : p.id
+  if (parent === foal.id) throw new Say('A horse cannot be its own parent.')
+  // A horse whose birth is not known could otherwise close a loop in the tree.
+  const [loop] = await t`with recursive up(id) as (select ${parent}::int union select g.parent_id from parentage g join up on g.foal_id = up.id) select 1 from up where id = ${foal.id}`
+  if (loop) throw new Say(`${p.name} is already a descendant of this horse, so it cannot be its parent.`)
+  const own = await owners(t, parent)
+  let by = toAdmin ? null : role === 'sire' ? sireApprover(own, foal, covered) : damApprover(own, foal)
+  // Admin records old bloodlines whose owners are not members, so nobody else could confirm them.
+  if (me.role === 'admin' && !toAdmin && !(by && (await t`select 1 from people where id = ${by} and phone is not null`).length)) by = me.id
+  const ok = by === me.id
+  await t`insert into parentage (foal_id, role, parent_id, status, approver_id, covered_on, decided_at) values (${foal.id}, ${role}, ${parent}, ${ok ? 'verified' : 'pending'}, ${by}, ${covered}, ${ok ? new Date() : null})
+    on conflict (foal_id, role) do update set parent_id = excluded.parent_id, status = excluded.status, approver_id = excluded.approver_id, covered_on = excluded.covered_on, decided_at = excluded.decided_at`
+  await log(t, me, foal.id, `Named ${p.name} (${publicId(parent)}) as ${role}`)
+  return { parent, ok }
+}
+
+export async function crowded(t: Tx, dam: Parent, foal: Birth, foalId = 0) {
+  if (!dam.id) return null
+  const others = await t<(Birth & { name: string })[]>`select h.name, h.born, h.born_year_only from parentage g join horses h on h.id = g.foal_id where g.parent_id = ${dam.id} and g.status <> 'rejected' and h.id <> ${foalId}`
+  const o = others.find(x => tooClose(x, foal))
+  return o ? `${dam.name} already has a foal, ${o.name}, born less than 11 months apart.` : null
+}

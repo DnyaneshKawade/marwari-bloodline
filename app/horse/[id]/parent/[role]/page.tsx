@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation'
 import { Form } from '@/components/Form'
 import { Picker } from '@/components/Picker'
-import { addParent } from '@/lib/actions'
-import { needHorse } from '@/lib/page'
-import { today } from '@/lib/rules'
+import { today } from '@/domain/breeding'
+import { addParent } from '@/server/actions/parentage'
+import { needHorse } from '@/server/page'
 
 export default async function Parent({ params }: { params: Promise<{ id: string; role: string }> }) {
   const { id, role } = await params, { h } = await needHorse(id)

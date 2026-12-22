@@ -1,10 +1,10 @@
 'use client'
 import Link from 'next/link'
 import { useState } from 'react'
-import type { Node } from '@/lib/data'
-import { commonAncestors } from '@/lib/rules'
 import { Icon } from './Icon'
 import { Portrait } from './Portrait'
+import { commonAncestors } from '@/domain/pedigree'
+import type { Node } from '@/domain/types'
 
 export function Pedigree({ id, name, nodes, edit, seeHeld }: { id: number; name: string; nodes: Node[]; edit: boolean; seeHeld: boolean }) {
   const deep = nodes.some(n => n.path.length === 4), [gens, setGens] = useState(3), [lit, setLit] = useState(0)

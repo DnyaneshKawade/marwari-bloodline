@@ -1,4 +1,4 @@
-import { coatUrl } from '@/lib/colours'
+import { coatUrl } from '@/domain/colours'
 
 type Pic = { name: string; photo: string | null; colour: string }
 /** The horse's photo, or the painted model horse in its own coat colour. */

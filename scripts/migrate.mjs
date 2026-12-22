@@ -1,5 +1,5 @@
 import postgres from 'postgres'
-import { pg } from '../lib/pg.ts'
+import { pg } from '../server/pg.ts'
 import { readdir, readFile } from 'node:fs/promises'
 
 if (!process.env.DATABASE_URL) { console.error('DATABASE_URL is not set. Add it to the environment variables and deploy again.'); process.exit(1) }

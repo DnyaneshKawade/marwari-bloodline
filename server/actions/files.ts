@@ -1,0 +1,38 @@
+'use server'
+import { canEdit } from '../../domain/access'
+import { db } from '../db'
+import { Say, type State, member, num, run, text } from '../form'
+import { lockHorse, log } from '../records'
+import { readFile, saveFile } from '../uploads'
+
+export async function addFile(_: State, f: FormData) {
+  return run(async () => {
+    const me = await member(), id = num(f, 'horse'), kind = f.get('kind') === 'dna' ? 'dna' : 'photo'
+    const u = await readFile(f, 'file', kind === 'dna')
+    if (!u) throw new Say('Choose a file first.')
+    await db().begin(async t => {
+      const h = await lockHorse(t, id)
+      if (!canEdit(me, h)) throw new Say('Only the owner can do this.')
+      const [n] = await t<{ n: number }[]>`select count(*)::int as n from files where horse_id = ${id} and kind = ${kind}`
+      if (kind === 'photo' && n.n >= 12) throw new Say('A horse can have 12 photos. Remove one first.')
+      if (kind === 'dna' && h.dna === 'verified') throw new Say('The DNA of this horse is already verified.')
+      await saveFile(t, me, id, kind, u)
+      if (kind === 'dna') await t`update horses set dna = 'sent' where id = ${id}`
+      await log(t, me, id, kind === 'dna' ? 'Sent a DNA report' : 'Added a photo')
+    })
+    return { ok: kind === 'dna' ? 'Report sent. Admin will check it.' : 'Photo added.' }
+  })
+}
+
+export async function removePhoto(_: State, f: FormData) {
+  return run(async () => {
+    const me = await member(), id = num(f, 'horse'), file = text(f, 'file')
+    if (!/^[0-9a-f-]{36}$/.test(file)) throw new Say('This photo was not found.')
+    await db().begin(async t => {
+      if (!canEdit(me, await lockHorse(t, id))) throw new Say('Only the owner can do this.')
+      await t`delete from files where id = ${file} and horse_id = ${id} and kind = 'photo'`
+      await log(t, me, id, 'Removed a photo')
+    })
+    return { ok: 'Photo removed.' }
+  })
+}

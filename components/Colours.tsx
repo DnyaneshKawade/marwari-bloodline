@@ -1,4 +1,5 @@
-import { COLOURS, coatUrl } from '@/lib/colours'
+import { COLOURS, coatUrl } from '@/domain/colours'
+
 /** Coat colours shown on the model horse, so they can be chosen by eye. */
 export const Colours = ({ value, typed = '' }: { value?: string; typed?: string }) => <><fieldset className="coats"><legend>Colour</legend>{COLOURS.map(c =>
   // eslint-disable-next-line @next/next/no-img-element

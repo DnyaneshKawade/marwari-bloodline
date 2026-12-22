@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { db } from '@/lib/db'
+import { db } from '@/server/db'
 
 export const metadata: Metadata = { title: 'Stud farms' }
 export default async function Farms() {

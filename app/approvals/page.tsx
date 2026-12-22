@@ -5,9 +5,10 @@ import { Form } from '@/components/Form'
 import { Logo } from '@/components/Icon'
 import { Portrait } from '@/components/Portrait'
 import { showBorn, showDate } from '@/components/ui'
-import { decide, setMember } from '@/lib/actions'
-import { waitingFor } from '@/lib/data'
-import { needMember } from '@/lib/page'
+import { setMember } from '@/server/actions/accounts'
+import { decide } from '@/server/actions/approvals'
+import { needMember } from '@/server/page'
+import { waitingFor } from '@/server/queries/approvals'
 
 export const metadata: Metadata = { title: 'Approvals' }
 const Ask = ({ what, id, more, yes = 'Approve', no = 'Reject', mid, children }: { what: string; id: number; more?: Record<string, string | number>; yes?: string; no?: string; mid?: ReactNode; children: ReactNode }) =>

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ownerOn, sireApprover, damApprover, parentProblem, tooClose, nameKey, dueDate, plus, commonAncestors } from '../lib/rules.ts'
-import { cleanPhone, hashPassword, checkPassword } from '../lib/password.ts'
+import { damApprover, dueDate, nameKey, ownerOn, parentProblem, plus, sireApprover, tooClose } from '../domain/breeding.ts'
+import { commonAncestors } from '../domain/pedigree.ts'
+import { cleanPhone, hashPassword, checkPassword } from '../server/password.ts'
 
 const ROHIT = 1, VIRAT = 2
 const owners = [{ person_id: ROHIT, from_date: null }, { person_id: VIRAT, from_date: '2026-01-01' }]

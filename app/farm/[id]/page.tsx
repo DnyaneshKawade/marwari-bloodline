@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Cards } from '@/components/ui'
-import { db } from '@/lib/db'
-import { getPerson, type Horse } from '@/lib/data'
+import type { Horse } from '@/domain/types'
+import { db } from '@/server/db'
+import { getPerson } from '@/server/queries/people'
 
 type P = { params: Promise<{ id: string }> }
 export async function generateMetadata({ params }: P): Promise<Metadata> { const p = await getPerson(+(await params).id); return { title: p ? p.farm || p.name : 'Not found' } }

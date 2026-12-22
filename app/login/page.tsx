@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Form } from '@/components/Form'
-import { login } from '@/lib/actions'
+import { login } from '@/server/actions/accounts'
 
 export const metadata: Metadata = { title: 'Log in' }
 export default function Login() {

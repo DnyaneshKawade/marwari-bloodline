@@ -1,9 +1,9 @@
 'use client'
 import { useId, useState } from 'react'
-import type { Hit } from '@/lib/data'
-import { COLOURS, colourName, UNKNOWN } from '@/lib/colours'
 import { Icon } from './Icon'
 import { HitRow, useFound } from './Search'
+import { COLOURS, UNKNOWN, colourName } from '@/domain/colours'
+import type { Hit } from '@/domain/types'
 
 /** Finds a listed horse by typing, or takes the details of one that is not listed. */
 export function Picker({ name, label, sex }: { name: string; label: string; sex: 'male' | 'female' }) {

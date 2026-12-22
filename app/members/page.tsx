@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Form } from '@/components/Form'
-import { resetPassword, setMember } from '@/lib/actions'
-import { getMe } from '@/lib/auth'
-import { db } from '@/lib/db'
+import { resetPassword, setMember } from '@/server/actions/accounts'
+import { getMe } from '@/server/auth'
+import { db } from '@/server/db'
 
 export const metadata: Metadata = { title: 'Members' }
 export default async function Members() {

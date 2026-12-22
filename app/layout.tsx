@@ -5,11 +5,12 @@ import { Suspense, type ReactNode } from 'react'
 import { Icon, Logo } from '@/components/Icon'
 import { NavLink } from '@/components/NavLink'
 import { SearchButton, SearchDialog } from '@/components/Search'
-import { logout } from '@/lib/actions'
-import { getMe, type Me } from '@/lib/auth'
-import { waitingCount } from '@/lib/data'
-import { siteUrl } from '@/lib/site'
 import './globals.css'
+import type { Me } from '@/domain/types'
+import { logout } from '@/server/actions/accounts'
+import { getMe } from '@/server/auth'
+import { waitingCount } from '@/server/queries/approvals'
+import { siteUrl } from '@/server/site'
 
 const latin = Anek_Latin({ subsets: ['latin'], axes: ['wdth'], variable: '--latin' })
 // Only for the name of the site.

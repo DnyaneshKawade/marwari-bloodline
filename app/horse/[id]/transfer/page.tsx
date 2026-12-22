@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation'
 import { Form } from '@/components/Form'
-import { sendTransfer } from '@/lib/actions'
-import { isOwner } from '@/lib/data'
-import { needHorse } from '@/lib/page'
+import { isOwner } from '@/domain/access'
+import { sendTransfer } from '@/server/actions/ownership'
+import { needHorse } from '@/server/page'
 
 export default async function Transfer({ params }: { params: Promise<{ id: string }> }) {
   const { me, h } = await needHorse((await params).id)

@@ -1,10 +1,10 @@
 import 'server-only'
-import { cache } from 'react'
 import { cookies, headers } from 'next/headers'
 import { createHash, randomBytes } from 'node:crypto'
+import { cache } from 'react'
+import type { Me } from '../domain/types'
 import { db } from './db'
 
-export type Me = { id: number; name: string; farm: string; role: 'member' | 'admin'; status: 'new' | 'active' }
 const COOKIE = 'sid', DAYS = 90
 const hash = (t: string) => createHash('sha256').update(t).digest('hex')
 

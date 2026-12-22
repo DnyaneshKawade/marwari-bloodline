@@ -1,8 +1,8 @@
 import { Form } from '@/components/Form'
 import { Colours } from '@/components/Colours'
-import { editHorse } from '@/lib/actions'
-import { needHorse } from '@/lib/page'
-import { today } from '@/lib/rules'
+import { today } from '@/domain/breeding'
+import { editHorse } from '@/server/actions/horses'
+import { needHorse } from '@/server/page'
 
 export default async function Edit({ params }: { params: Promise<{ id: string }> }) {
   const { h } = await needHorse((await params).id)

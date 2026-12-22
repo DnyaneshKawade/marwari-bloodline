@@ -19,6 +19,7 @@
     "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
+    "aws4fetch": "^1.0.20",
     "next": "^16.5.3",
     "postgres": "^4.3.0",
     "react": "^19.3.1",
@@ -30,7 +31,9 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "oxlint": "^1.99.0",
     "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2"
   }
 }

@@ -4,9 +4,9 @@ import { Form } from '@/components/Form'
 import { PhotoField } from '@/components/PhotoField'
 import { Picker } from '@/components/Picker'
 import { Steps } from '@/components/Steps'
-import { addHorse } from '@/lib/actions'
-import { needMember } from '@/lib/page'
-import { today } from '@/lib/rules'
+import { today } from '@/domain/breeding'
+import { addHorse } from '@/server/actions/horses'
+import { needMember } from '@/server/page'
 
 export const metadata: Metadata = { title: 'Add a horse' }
 const Pick = ({ name, legend, options }: { name: string; legend: string; options: [string, string][] }) => <fieldset className="seg"><legend>{legend}</legend>{options.map(([v, n], i) => <label key={v}><input type="radio" name={name} value={v} defaultChecked={!i} />{n}</label>)}</fieldset>
