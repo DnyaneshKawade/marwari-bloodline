@@ -13,12 +13,15 @@ export const ANCESTOR: Record<string, string> = {
   sss: "Sire's paternal great-grandsire", ssd: "Sire's paternal great-granddam", sds: "Sire's maternal great-grandsire", sdd: "Sire's maternal great-granddam",
   dss: "Dam's paternal great-grandsire", dsd: "Dam's paternal great-granddam", dds: "Dam's maternal great-grandsire", ddd: "Dam's maternal great-granddam",
 }
-const FOURTH = ['Great-great-grandsire', 'Great-great-granddam']
+/** From the fourth generation on, one name for the males and one for the females. */
+const FAR = [['Great-great-grandsire', 'Great-great-granddam'], ['Fifth generation, sire', 'Fifth generation, dam'], ['Sixth generation, sire', 'Sixth generation, dam']]
+/** As far as the bloodline of a horse is shown. */
+export const GENERATIONS = 3 + FAR.length
 export function ancestorName(t: (s: string) => string, path: string) {
-  const name = t(ANCESTOR[path] ?? FOURTH[+isDam(path)]).replace(/^(?:(?:Sire|Dam)'s )?(?:paternal|maternal) /i, '')
+  const name = t(ANCESTOR[path] ?? FAR[path.length - 4][+isDam(path)]).replace(/^(?:(?:Sire|Dam)'s )?(?:paternal|maternal) /i, '')
   return name[0].toUpperCase() + name.slice(1)
 }
-export const ANCESTOR_NAMES = [...Object.values(ANCESTOR), ...FOURTH]
+export const ANCESTOR_NAMES = [...Object.values(ANCESTOR), ...FAR.flat()]
 
 /** "sire", "paternal grandsire", "great-grandsire (sire's dam's sire)" */
 export function ancestorInEnglish(path: string) {
