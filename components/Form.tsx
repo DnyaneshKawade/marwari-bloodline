@@ -17,8 +17,11 @@ async function shrink(file: File) {
 
 /** A form that keeps what was typed when the server answers with a problem. */
 export function Form({ action, children, className }: { action: (s: State, f: FormData) => Promise<State>; children: ReactNode; className?: string }) {
-  const [state, send, busy] = useActionState(action, {})
-  return <form className={className} action={send} onSubmit={e => {
+  const [state, send, busy] = useActionState(async (s: State, f: FormData) => {
+    // A lost connection must not lose the form. Redirects carry a digest and are passed on.
+    try { return await action(s, f) } catch (e) { if ((e as { digest?: string }).digest) throw e; return { error: 'No connection. Your details are still here. Try again when you are online.' } }
+  }, {})
+  return <form className={className} aria-busy={busy} action={send} onSubmit={e => {
     e.preventDefault()
     const f = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)
     startTransition(async () => {

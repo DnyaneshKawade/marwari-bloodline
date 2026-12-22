@@ -416,7 +416,7 @@ export async function decide(_: State, f: FormData) {
 
 /* Photos and DNA reports */
 
-type Upload = { mime: string; data: Buffer }
+type Upload = { mime: string; data: Buffer; thumb?: Buffer; width?: number; height?: number }
 async function readFile(f: FormData, k: string, pdf: boolean): Promise<Upload | null> {
   const x = f.get(k)
   if (!(x instanceof File) || !x.size) return null
@@ -425,10 +425,15 @@ async function readFile(f: FormData, k: string, pdf: boolean): Promise<Upload | 
   if (pdf && raw.subarray(0, 5).toString() === '%PDF-') return { mime: 'application/pdf', data: raw }
   try {
     // Re-saving removes hidden details such as the place where the photo was taken.
-    return { mime: 'image/jpeg', data: await sharp(raw, { limitInputPixels: 5e7 }).rotate().resize(1400, 1400, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#fff' }).jpeg({ quality: 78 }).toBuffer() }
+    const img = sharp(raw, { limitInputPixels: 5e7 }).rotate().flatten({ background: '#fff' })
+    const [full, thumb] = await Promise.all([
+      img.clone().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 80, mozjpeg: true }).toBuffer({ resolveWithObject: true }),
+      pdf ? undefined : img.clone().resize(640, 800, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 74 }).toBuffer(),
+    ])
+    return { mime: 'image/jpeg', data: full.data, thumb, width: full.info.width, height: full.info.height }
   } catch { throw new Say(pdf ? 'Attach the report as a photo or PDF.' : 'This file is not a photo we can open. Try a JPG or PNG.') }
 }
-const saveFile = (t: Tx, me: Me, horse: number, kind: 'photo' | 'dna', u: Upload) => t`insert into files (horse_id, kind, mime, data, added_by) values (${horse}, ${kind}, ${u.mime}, ${u.data}, ${me.id})`
+const saveFile = (t: Tx, me: Me, horse: number, kind: 'photo' | 'dna', u: Upload) => t`insert into files (horse_id, kind, mime, data, thumb, width, height, added_by) values (${horse}, ${kind}, ${u.mime}, ${u.data}, ${u.thumb ?? null}, ${u.width ?? null}, ${u.height ?? null}, ${me.id})`
 
 export async function addFile(_: State, f: FormData) {
   return run(async () => {

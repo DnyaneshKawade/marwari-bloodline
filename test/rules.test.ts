@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ownerOn, sireApprover, damApprover, parentProblem, tooClose, nameKey, dueDate, plus } from '../lib/rules.ts'
+import { ownerOn, sireApprover, damApprover, parentProblem, tooClose, nameKey, dueDate, plus, commonAncestors } from '../lib/rules.ts'
 import { cleanPhone, hashPassword, checkPassword } from '../lib/password.ts'
 
 const ROHIT = 1, VIRAT = 2
@@ -53,4 +53,13 @@ test('names, due date, phone and password', async () => {
   const h = await hashPassword('correct horse')
   assert.equal(await checkPassword('correct horse', h), true)
   assert.equal(await checkPassword('wrong', h), false)
+})
+test('common ancestors on both sides', () => {
+  const n = (path: string, id: number, status = 'verified') => ({ path, id, name: 'H' + id, status })
+  // Horse 9 is the sire's sire and the dam's dam's sire. Its own sire 10 repeats only through it.
+  const tree = [n('s', 1), n('d', 2), n('ss', 9), n('dd', 3), n('dds', 9), n('sss', 10), n('ddss', 10)]
+  assert.deepEqual(commonAncestors(tree), [{ id: 9, name: 'H9', sire: [2], dam: [3] }])
+  assert.deepEqual(commonAncestors([n('s', 1), n('d', 2), n('ss', 9), n('ds', 9, 'rejected')]), [])
+  // Half brother and sister: the same sire on both sides.
+  assert.deepEqual(commonAncestors([n('s', 1), n('d', 2), n('ss', 7), n('ds', 7)]), [{ id: 7, name: 'H7', sire: [2], dam: [2] }])
 })

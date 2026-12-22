@@ -5,7 +5,7 @@ import { writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import sharp from 'sharp'
 
-const site = process.env.SITE_URL ?? 'http://localhost:3000', shots = process.env.SHOTS
+const site = process.env.SITE_URL ?? 'http://localhost:3000'
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
 let failed = 0
 const check = (name, ok) => { console.log(ok ? 'PASS' : 'FAIL', name); if (!ok) failed++ }
@@ -24,28 +24,30 @@ async function person() {
     async login(phone, pw) { await u.go('/login'); await p.fill('[name=phone]', phone); await p.fill('[name=password]', pw); await u.send('Log in') },
     async add(f) {
       await u.go('/add')
-      if (f.owner) { await p.selectOption('[name=whose]', 'other'); await p.fill('[name=owner]', f.owner) } else await p.selectOption('[name=whose]', '')
-      await p.fill('[name=name]', f.name); await p.selectOption('[name=sex]', f.sex ?? 'male')
-      for (const k of ['born', 'year', 'covered', 'chip']) if (f[k]) await p.fill(`[name=${k}]`, f[k])
+      await p.locator('label', { has: p.locator(`[name=whose][value=${f.owner ? 'other' : 'mine'}]`) }).click(); if (f.owner) await p.fill('[name=owner]', f.owner)
+      await p.fill('[name=name]', f.name); await p.locator('label', { has: p.locator(`[name=sex][value=${f.sex ?? 'male'}]`) }).click()
+      for (const k of ['born', 'year']) if (f[k]) await p.fill(`[name=${k}]`, f[k])
+      await p.getByRole('button', { name: 'Next: parents' }).click(); if (f.covered) await p.fill('[name=covered]', f.covered)
       if (f.sire) await u.pick('Sire (father)', f.sire)
       if (f.dam) await u.pick('Dam (mother)', f.dam)
+      await p.getByRole('button', { name: 'Next: photo' }).click(); if (f.chip) await p.fill('[name=chip]', f.chip)
       if (f.photo) await p.setInputFiles('[name=photo]', f.photo)
-      if (f.dna) { await p.selectOption('[name=dna]', 'yes'); if (f.dna !== true) await p.setInputFiles('[name=report]', f.dna) }
+      if (f.dna) { await p.locator('label', { has: p.locator('[name=dna][value=yes]') }).click(); if (f.dna !== true) await p.setInputFiles('[name=report]', f.dna) }
       await u.send('Add horse')
       return p.url().match(/horse\/(\d+)$/)?.[1]
     },
     async pick(label, x) {
       const box = p.locator('fieldset.pick', { hasText: label })
       if (x.new) { await box.getByRole('button', { name: 'Not in the list, add now' }).click(); await box.locator('input[name$=_name]').fill(x.new); if (x.owner) await box.locator('input[name$=_owner]').fill(x.owner); if (x.year) await box.locator('input[name$=_year]').fill(x.year); return }
-      await box.locator('input[type=search]').fill(x.id ? 'MBR-' + x.id.padStart(4, '0') : x); await box.locator('li button').first().click()
+      await box.locator('input[type=search]').fill(x.id ? 'MBR-' + x.id.padStart(4, '0') : x); await box.locator('li button', { hasText: x.id ? 'MBR-' + x.id.padStart(4, '0') : x }).first().click()
     },
-    async answer(textIn, button) { await u.go('/approvals'); const b = p.locator('.box', { hasText: textIn }).first(); await b.getByRole('button', { name: button, exact: true }).click(); await b.waitFor({ state: 'detached' }) },
+    async answer(textIn, button) { await u.go('/approvals'); const b = p.locator('.ask', { hasText: textIn }).first(); await b.getByRole('button', { name: button, exact: true }).click(); await b.waitFor({ state: 'detached' }) },
   }
   return u
 }
 const [admin, rohit, virat, guest] = await Promise.all([person(), person(), person(), person()])
 await admin.login(process.env.ADMIN_PHONE, process.env.ADMIN_PASSWORD)
-check('admin logs in', (await admin.p.innerText('header')).includes('Members'))
+check('admin logs in', (await admin.p.innerText('header')).includes('Admin'))
 await rohit.register('Rohit Test', 'Rohit Stud', '9000000011'); await virat.register('Virat Test', 'Virat Stud', '9000000012')
 check('new member waits for admin', (await rohit.main()).includes('waiting for admin'))
 await admin.answer('Rohit Test', 'Approve'); await admin.answer('Virat Test', 'Approve')
@@ -56,8 +58,8 @@ check('admin records an old bloodline as verified', (await admin.main()).include
 const raja = await rohit.add({ name: 'Raja', born: '2015-03-01', sire: { id: old }, photo: jpg })
 let t = await rohit.main()
 check('own horse added; sire shows as not verified', t.includes('Rohit Stud') && t.includes('Old King') && t.includes('Stallion owner not verified'))
-const img = await rohit.p.locator('.hero img').getAttribute('src'), photo = await (await guest.c.request.get(site + img)).body(), meta = await sharp(photo).metadata()
-check('photo is public, small and without hidden details', meta.width <= 1400 && !meta.exif)
+const img = await rohit.p.locator('.lead img').getAttribute('src'), photo = await (await guest.c.request.get(site + img)).body(), meta = await sharp(photo).metadata()
+check('photo is public, small and without hidden details', meta.width <= 1600 && !meta.exif)
 const mohini = await rohit.add({ name: 'Mohini', sex: 'female', born: '2016-04-01' })
 
 const prabhas = await virat.add({ name: 'Prabhas', born: '2025-03-05', sire: { id: raja }, dam: { new: 'Rani', owner: 'Rahul Rai' } })
@@ -75,7 +77,7 @@ await virat.go('/horse/' + prabhas); await virat.p.locator('form', { hasText: 'A
 const report = await virat.p.getByRole('link', { name: 'Open report' }).getAttribute('href')
 check('report is private', (await guest.c.request.get(site + report)).status() === 404 && (await rohit.c.request.get(site + report)).status() === 404 && (await virat.c.request.get(site + report)).ok())
 await admin.answer('DNA report prove', 'DNA verified'); await guest.go('/horse/' + prabhas)
-check('admin verifies DNA', (await guest.p.innerText('.hero')).includes('DNA verified'))
+check('admin verifies DNA', (await guest.p.innerText('.proofs')).includes('DNA verified'))
 
 await virat.add({ name: 'Raaja', year: '2015' })
 check('likely duplicate is held', (await virat.main()).includes('Possible duplicate of Raja')); await guest.go('/?q=raaja')
@@ -91,7 +93,7 @@ check('in foal shows a due date', (await rohit.main()).includes('Due about'))
 
 await rohit.go(`/horse/${raja}/transfer`); await rohit.p.fill('[name=phone]', '9000000012'); await rohit.send('Send transfer')
 await virat.answer('Accept Raja', 'Accept horse'); await guest.go('/horse/' + raja); t = await guest.main()
-check('horse moves after acceptance, history stays', /Owner\s+Virat Stud/.test(t) && /Ownership history[\s\S]*Rohit Stud/.test(t))
+check('horse moves after acceptance, history stays', /Owner Virat Stud/.test(t) && /Ownership history[\s\S]*Rohit Stud/.test(t))
 await virat.add({ name: 'Early', born: '2023-02-01', sire: { id: raja }, covered: '2022-02-20' })
 await rohit.go('/approvals')
 check('old owner still approves an earlier covering', (await rohit.main()).includes('Early'))
@@ -103,8 +105,11 @@ await rohit.go(rani); await rohit.p.getByRole('button', { name: 'This is my hors
 await admin.answer('Rani', 'Approve'); await rohit.go('/approvals')
 check('claimed horse brings its approvals', (await rohit.main()).includes('Is Rani the dam of Prabhas'))
 await guest.go('/members'); check('members page is closed to guests', (await guest.main()).includes('Not found') && !(await guest.p.content()).includes('9000000011'))
+await guest.go('/horse/' + raja); await guest.go('/'); await guest.p.locator('.search input').first().fill('raaj'); await guest.p.locator('.hits a').first().waitFor(); await guest.p.keyboard.press('ArrowDown'); await guest.p.keyboard.press('Enter'); await guest.p.waitForURL('**/horse/' + raja)
+check('instant search opens the horse', (await guest.p.innerText('h1')) === 'Raja')
+await virat.go('/horse/' + prabhas); const ask = await virat.p.getByRole('link', { name: 'Ask the owner on WhatsApp' }).getAttribute('href')
+check('owner can be asked on WhatsApp', decodeURIComponent(ask).includes('/horse/' + prabhas))
 await guest.go('/horse/' + raja); check('phone numbers are never public', !(await guest.p.content()).includes('90000000'))
-for (const path of ['/', '/farms', '/horse/' + prabhas, '/login']) { await guest.p.setViewportSize({ width: 360, height: 800 }); await guest.go(path); check('fits a small phone ' + path, await guest.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) }
-if (shots) { await guest.go('/'); await guest.p.screenshot({ path: shots + '/s1.png' }); await guest.go('/horse/' + prabhas); await guest.p.screenshot({ path: shots + '/s2.png', fullPage: true }); await virat.go('/add'); await virat.p.screenshot({ path: shots + '/s3.png', fullPage: true }); await admin.go('/approvals'); await admin.p.screenshot({ path: shots + '/s4.png', fullPage: true }) }
+for (const path of ['/', '/farms', '/horse/' + prabhas, '/login', '/?q=raja']) { await guest.p.setViewportSize({ width: 360, height: 800 }); await guest.go(path); check('fits a small phone ' + path, await guest.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) }
 await browser.close()
 console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0)

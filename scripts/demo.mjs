@@ -1,0 +1,25 @@
+// Fills an EMPTY database with made-up horses, to look at the design. Refuses when any horse exists.
+import postgres from 'postgres'
+import { hashPassword } from '../lib/password.ts'
+import { nameKey } from '../lib/rules.ts'
+
+const sql = postgres(process.env.DATABASE_URL, { max: 1 })
+if ((await sql`select 1 from horses limit 1`).length) { console.error('This database already has horses. Nothing was added.'); process.exit(1) }
+const pw = await hashPassword('demo-password'), who = {}
+for (const [k, name, farm, place, phone] of [['a', 'Devraj Rathore', 'Rathore Stud', 'Pali', '9000000101'], ['b', 'Meera Shekhawat', 'Lal Haveli Stud', 'Jhunjhunu', '9000000102'], ['c', 'Imran Qureshi', 'Qureshi Stables', 'Nagaur', '9000000103'], ['d', 'Kishan Patil', 'Patil Stud Farm', 'Pune', '9000000104'], ['u', 'Ajit Kumar', '', 'Barmer', null]])
+  who[k] = (await sql`insert into people (name, farm, place, phone, password, status) values (${name}, ${farm}, ${place}, ${phone}, ${phone && pw}, 'active') returning id`)[0].id
+const id = {}
+// name, sex, born, colour, owner, dna, sire, dam, marks (v verified, p pending)
+for (const [n, sex, born, colour, o, dna, s, d, marks = 'vv'] of [
+  ['Sultan', 'male', 1994, 'bay', 'u', 'none'], ['Chandni', 'female', 1996, 'grey', 'u', 'none'], ['Badal', 'male', 1995, 'white', 'u', 'none'], ['Kesari', 'female', 1997, 'chestnut', 'u', 'none'], ['Toofan', 'male', 1996, 'black', 'u', 'none'], ['Rajwanti', 'female', 1998, 'bay', 'u', 'none'],
+  ['Kohinoor', 'male', '2004-02-17', 'dark-bay', 'a', 'none', 'Sultan', 'Chandni'], ['Heera', 'female', '2005-03-22', 'grey', 'b', 'none', 'Badal', 'Kesari'], ['Rangeela', 'male', '2006-04-02', 'chestnut', 'c', 'none', 'Toofan', 'Rajwanti'], ['Moti', 'female', '2007-01-30', 'palomino', 'c', 'none', 'Sultan', 'Kesari'],
+  ['Ranbanka', 'male', '2013-02-08', 'black', 'd', 'verified', 'Kohinoor', 'Heera'], ['Padmini', 'female', '2014-03-19', 'piebald', 'b', 'none', 'Rangeela', 'Moti'], ['Gulnaar', 'female', '2015-02-25', 'bay', 'c', 'verified', 'Kohinoor', 'Moti'],
+  ['Shamsher', 'male', '2022-03-10', 'chestnut', 'b', 'verified', 'Ranbanka', 'Padmini'], ['Noor', 'female', '2023-10-12', 'dun', 'c', 'verified', 'Ranbanka', 'Gulnaar', 'vv'], ['Bijli', 'female', '2025-08-20', 'white', 'b', 'none', 'Ranbanka', 'Padmini', 'pv'], ['Veer', 'male', '2026-02-11', 'dark-bay', 'c', 'none', 'Ranbanka', 'Gulnaar', 'pv']]) {
+  const day = typeof born === 'number' ? born + '-07-01' : born
+  id[n] = (await sql`insert into horses (name, name_key, sex, born, born_year_only, colour, listed_by, dna) values (${n}, ${nameKey(n)}, ${sex}, ${day}, ${typeof born === 'number'}, ${colour}, ${who[o === 'u' ? 'a' : o]}, ${dna}) returning id`)[0].id
+  await sql`insert into ownerships (horse_id, person_id, from_date) values (${id[n]}, ${who[o]}, ${typeof born === 'number' ? null : day})`
+  for (const [role, p, m] of [['sire', s, marks[0]], ['dam', d, marks[1]]]) if (p) await sql`insert into parentage (foal_id, role, parent_id, status, approver_id) select ${id[n]}, ${role}, ${id[p]}, ${m === 'v' ? 'verified' : 'pending'}, owner_id from horses where id = ${id[p]}`
+}
+await sql`insert into pregnancies values (${id.Gulnaar}, ${id.Ranbanka}, '2026-06-10', 'verified', ${who.d})`
+console.log('Demo horses added. Log in with 9000000101 to 9000000104 and demo-password.')
+await sql.end()

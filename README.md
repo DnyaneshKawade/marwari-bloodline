@@ -15,6 +15,8 @@ ADMIN_PASSWORD='10+ characters' npm run make-admin -- 9876543210 "Full name"
 npm run dev                     # http://localhost:3000
 ```
 
+`npm run demo` fills an empty database with made-up horses, to look at the design.
+
 `npm run build && npm start` runs the production version. It must be served over HTTPS, because the login cookie is secure-only.
 
 ## Put it online
@@ -37,6 +39,14 @@ The free plan is for trials only: the site sleeps when unused, and the free data
 - A member can list someone else's horse. It shows the owner's name and "Listed by". The real owner can claim it later.
 - Likely duplicates stay private until admin checks them.
 - New members can add horses only after admin approves them.
+
+## Design and speed
+
+- Pages are built on the server and send little JavaScript. A page starts loading when a finger touches its card.
+- Search runs while typing and uses trigram indexes. The current owner is stored on each horse by a database trigger.
+- Each photo has a small copy for lists. Hidden photo details, such as location, are removed.
+- Verified marks always use words and an icon as well as colour.
+- Dark mode, reduced motion, keyboard use and 360 px phones are supported. The site can be installed as an app.
 
 The rules are in `lib/rules.ts`, every change goes through `lib/actions.ts`, and the `history` table keeps who changed what.
 

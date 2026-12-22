@@ -1,30 +1,43 @@
 import type { Metadata, Viewport } from 'next'
-import { Baloo_2, Mukta } from 'next/font/google'
+import { Anek_Devanagari, Anek_Latin } from 'next/font/google'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
-import { Nav } from '@/components/Nav'
-import { getMe } from '@/lib/auth'
-import { waitingFor } from '@/lib/data'
+import { Suspense, type ReactNode } from 'react'
+import { Ears, Icon } from '@/components/Icon'
+import { NavLink } from '@/components/NavLink'
+import { SearchButton, SearchDialog } from '@/components/Search'
 import { logout } from '@/lib/actions'
+import { getMe, type Me } from '@/lib/auth'
+import { waitingCount } from '@/lib/data'
+import { siteUrl } from '@/lib/site'
 import './globals.css'
 
-const head = Baloo_2({ subsets: ['latin', 'devanagari'], weight: ['600', '700'], variable: '--head' })
-const body = Mukta({ subsets: ['latin', 'devanagari'], weight: ['400', '500', '700'], variable: '--body' })
+const latin = Anek_Latin({ subsets: ['latin'], axes: ['wdth'], variable: '--latin' })
+// Loaded by the browser only when a name is written in Hindi or Marathi.
+const hindi = Anek_Devanagari({ subsets: ['devanagari'], axes: ['wdth'], variable: '--hindi', preload: false })
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000'),
+  metadataBase: new URL(siteUrl),
   title: { default: 'Marwari Bloodline', template: '%s · Marwari Bloodline' },
-  description: 'Bloodlines, owners and foals of Marwari horses.',
+  description: 'Trace the bloodline, owners and foals of Marwari horses, and see what has been verified.',
+  appleWebApp: { capable: true, title: 'Bloodline', statusBarStyle: 'black-translucent' },
 }
-export const viewport: Viewport = { themeColor: '#2743b8' }
+export const viewport: Viewport = { themeColor: '#2b0f2f', viewportFit: 'cover' }
+
+async function Badge({ me }: { me: Me }) { const n = await waitingCount(me); return n ? <span className="badge">{n > 99 ? '99+' : n}<span className="sr"> waiting</span></span> : null }
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  const me = await getMe(), n = me?.status === 'active' ? (await waitingFor(me)).count : 0
-  return <html lang="en" className={`${head.variable} ${body.variable}`}><body>
-    <header><div className="w"><div className="bar"><Link href="/">Marwari Bloodline</Link>
-      <div className="me">{me ? <><Link href={`/farm/${me.id}`}>{me.name}</Link><form action={logout}><button>Log out</button></form></> : <><Link href="/login">Log in</Link><Link href="/register">Register</Link></>}</div></div>
-      <Nav waiting={n} member={!!me} admin={me?.role === 'admin'} /></div></header>
-    <main className="w">{me?.status === 'new' ? <p className="note">Your account is waiting for admin. You can look around now, and add horses once it is approved.</p> : null}{children}</main>
-    <footer><div className="w"><p>Records are added by members. Look for the verified marks, and check papers before you buy.</p></div></footer>
+  const me = await getMe(), badge = me?.status === 'active' ? <Suspense><Badge me={me} /></Suspense> : null
+  return <html lang="en" className={`${latin.variable} ${hindi.variable}`}><body>
+    <a className="skip" href="#main">Skip to content</a>
+    <header className="top"><div className="w"><Link href="/" className="logo"><Ears />Marwari Bloodline</Link>
+      <nav className="wide" aria-label="Main"><NavLink href="/">Horses</NavLink><NavLink href="/farms">Stud farms</NavLink>{me ? <><NavLink href="/approvals">Approvals{badge}</NavLink><NavLink href="/add">Add horse</NavLink></> : null}{me?.role === 'admin' ? <NavLink href="/members">Members</NavLink> : null}</nav>
+      <SearchButton className="iconbtn wide"><Icon name="search" /><span className="sr">Search</span></SearchButton>
+      {me ? <details className="account"><summary><Icon name="user" /><span>{me.name.split(' ')[0]}</span></summary><div><Link href={`/farm/${me.id}`}>{me.farm || 'My horses'}</Link><Link href="/farms">Stud farms</Link>{me.role === 'admin' ? <Link href="/members">Members</Link> : null}<form action={logout}><button className="quiet">Log out</button></form></div></details>
+        : <Link href="/login" className="login">Log in</Link>}</div></header>
+    <main id="main">{me?.status === 'new' ? <div className="w"><p className="note">Your account is waiting for admin. You can look around now, and add horses once it is approved.</p></div> : null}{children}</main>
+    <footer><div className="w"><p>Records are added by members. Check the verified marks, and see the papers before you buy.</p><p><Link href="/farms">Stud farms</Link></p></div></footer>
+    <nav className="tabs" aria-label="Quick menu"><NavLink href="/"><Icon name="home" />Horses</NavLink><SearchButton><Icon name="search" />Search</SearchButton><NavLink href={me ? '/add' : '/register'} className="main"><Icon name="plus" size={26} />{me ? 'Add' : 'Join'}</NavLink>
+      {me ? <NavLink href="/approvals"><Icon name="bell" />Approvals{badge}</NavLink> : <NavLink href="/farms"><Icon name="farm" />Farms</NavLink>}<NavLink href={me ? `/farm/${me.id}` : '/login'}><Icon name="user" />{me ? 'Mine' : 'Log in'}</NavLink></nav>
+    <SearchDialog />
   </body></html>
 }

@@ -1,26 +1,27 @@
 import type { Metadata } from 'next'
+import { Colours } from '@/components/Colours'
 import { Form } from '@/components/Form'
+import { PhotoField } from '@/components/PhotoField'
 import { Picker } from '@/components/Picker'
-import { Colours } from '@/components/ui'
+import { Steps } from '@/components/Steps'
 import { addHorse } from '@/lib/actions'
 import { needMember } from '@/lib/page'
 import { today } from '@/lib/rules'
 
 export const metadata: Metadata = { title: 'Add a horse' }
+const Pick = ({ name, legend, options }: { name: string; legend: string; options: [string, string][] }) => <fieldset className="seg"><legend>{legend}</legend>{options.map(([v, n], i) => <label key={v}><input type="radio" name={name} value={v} defaultChecked={!i} />{n}</label>)}</fieldset>
 export default async function Add() {
-  const me = await needMember()
-  if (me.status !== 'active') return <h1 style={{ margin: '22px 0' }}>Add a horse</h1>
-  return <><h1 style={{ margin: '22px 0 14px' }}>Add a horse</h1><Form action={addHorse}>
-    <label>Whose horse is it?<select name="whose" defaultValue={me.role === 'admin' ? 'other' : ''}><option value="">Mine</option><option value="other">Someone else&apos;s</option></select></label>
-    <div className="box two more"><label>Owner&apos;s name<input name="owner" maxLength={60} /></label><label>Village or city<input name="place" maxLength={60} /></label><p className="m">The profile will show this owner, and &quot;Listed by {me.farm || me.name}&quot;.</p></div>
-    <label>Name<input name="name" required maxLength={40} /></label>
-    <div className="two"><label>Sex<select name="sex"><option value="male">Male</option><option value="female">Female</option></select></label><label>Colour<Colours /></label></div>
-    <div className="two"><label>Date of birth<input name="born" type="date" max={today()} /></label><label>Or only the birth year<input name="year" inputMode="numeric" maxLength={4} /></label></div>
-    <label>Markings, such as a blaze or white socks<input name="markings" maxLength={200} /></label>
-    <label>Microchip, if any<input name="chip" maxLength={30} /></label>
-    <Picker name="sire" label="Sire (father)" sex="male" /><label>Covering date, if known<input name="covered" type="date" max={today()} /></label><Picker name="dam" label="Dam (mother)" sex="female" />
-    <label>Photo<input name="photo" type="file" accept="image/*" /></label>
-    <label>DNA verified?<select name="dna"><option value="">No</option><option value="yes">Yes, I have the report</option></select></label>
-    <div className="box more"><label>DNA report, photo or PDF<input name="report" type="file" accept="image/*,application/pdf" /></label><p className="m">It shows as DNA verified after admin checks the report.</p></div>
-    <div><button>Add horse</button></div></Form></>
+  const me = await needMember(), admin = me.role === 'admin'
+  if (me.status !== 'active') return <div className="w page"><h1>Add a horse</h1></div>
+  const whose: [string, string][] = [['mine', 'Mine'], ['other', "Someone else's"]]
+  return <div className="w page"><h1>Add a horse</h1><Form action={addHorse} className="fields"><Steps names={['Horse', 'Parents', 'Photo and proof']} done="Add horse">
+    <div className="step"><Pick name="whose" legend="Whose horse is it?" options={admin ? [whose[1], whose[0]] : whose} />
+      <div className="panel fields more"><label>Owner&apos;s name<input name="owner" maxLength={60} /></label><label>Village or city<input name="place" maxLength={60} /></label><p className="hint">The profile will show this owner, and &quot;Listed by {me.farm || me.name}&quot;.</p></div>
+      <label>Name<input name="name" required maxLength={40} autoComplete="off" /></label>
+      <Pick name="sex" legend="Sex" options={[['male', 'Male'], ['female', 'Female']]} /><Colours />
+      <label>Date of birth<input name="born" type="date" max={today()} /></label><label>Or only the birth year<input name="year" inputMode="numeric" maxLength={4} placeholder="2015" /></label></div>
+    <div className="step"><p className="hint">You can skip this and add the parents later.</p><Picker name="sire" label="Sire (father)" sex="male" /><label>Covering date, if known<input name="covered" type="date" max={today()} /></label><Picker name="dam" label="Dam (mother)" sex="female" /></div>
+    <div className="step"><PhotoField name="photo" label="Add a photo of the horse" /><label>Markings, such as a blaze or white socks<input name="markings" maxLength={200} /></label><label>Microchip, if any<input name="chip" maxLength={30} inputMode="numeric" /></label>
+      <Pick name="dna" legend="DNA verified?" options={[['', 'No'], ['yes', 'Yes, I have the report']]} /><div className="panel fields more"><label>DNA report, photo or PDF<input name="report" type="file" accept="image/*,application/pdf" /></label><p className="hint">It shows as DNA verified after admin checks the report.</p></div></div>
+  </Steps></Form></div>
 }
