@@ -33,8 +33,7 @@ export function sentences(): string[] {
     if (ok) for (const m of ok.matchAll(/'([A-Z][^']+)'/g)) all.add(m[1])
   }
   const lists = [REPORT_REASONS, Object.values(KINDS), Object.values(AGES).map(a => a[0]), Object.values(HEIGHTS).map(a => a[0]), COLOURS.map(c => c.name), SHOW_CLASSES, SHOW_RESULTS, ['Stallion', 'Mare', 'Colt', 'Filly', 'Gelding', 'year not known',
-    'DNA not verified', 'DNA report sent, not checked yet', 'DNA verified', 'DNA did not match', ...['Stallion', 'Mare'].flatMap(w => [`${w} owner verified`, `${w} owner not verified`, `${w} owner rejected this`])],
-    [...readFileSync(new URL('domain/inbreeding.ts', root), 'utf8').matchAll(/'([A-Z][^']+\.)'/g)].map(m => m[1])]
+    'DNA not verified', 'DNA report sent, not checked yet', 'DNA verified', 'DNA did not match', ...['Stallion', 'Mare'].flatMap(w => [`${w} owner verified`, `${w} owner not verified`, `${w} owner rejected this`])]]
   for (const s of lists.flat()) all.add(s)
   return [...all].sort()
 }

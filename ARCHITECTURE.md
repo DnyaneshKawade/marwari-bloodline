@@ -4,7 +4,7 @@ One Next.js application and one PostgreSQL database. A small team can run it, an
 
 | Folder | What it holds | May use |
 | --- | --- | --- |
-| `domain/` | The rules of the studbook: who approves a foal, pregnancy dates, inbreeding, charges, distances. Plain functions, with no database and no framework. | nothing else |
+| `domain/` | The rules of the studbook: who approves a foal, pregnancy dates, charges, distances. Plain functions, with no database and no framework. | nothing else |
 | `server/queries/` | Reading from the database, one file per subject. | `domain`, `server/db` |
 | `server/actions/` | What a form does, one file per feature. Checks who is asking, then writes in one transaction. | `domain`, `server` |
 | `server/` | Shared parts: login, form values, records, uploads, decisions, file store. | `domain` |
@@ -21,7 +21,6 @@ One Next.js application and one PostgreSQL database. A small team can run it, an
 ## Data structures and algorithms
 
 - **Bloodline as a graph.** A horse has at most one sire and one dam, and a loop is refused when a parent is added. Ancestors are read with one recursive query.
-- **Inbreeding** (`domain/inbreeding.ts`) is Wright's coefficient, found through kinship. Each pair of ancestors is worked out once and remembered, so 40 generations of full brother and sister pairings take a moment instead of 2^40 paths.
 - **Names** are compared by a key that treats Raja, Raaja and RAJA alike. Name search uses a trigram index, place search a prefix index.
 
 ## Privacy

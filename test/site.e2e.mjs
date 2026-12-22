@@ -226,6 +226,7 @@ const askIt = async q => { await guest.p.fill('.ask [name=q]', q); await guest.p
 await guest.go('/horse/' + prabhas); await guest.p.locator('.tree').waitFor()
 const tree = () => guest.p.evaluate(() => { const box = document.querySelector('.scroll'), marks = [...document.querySelectorAll('.node small')]; return { over: box.scrollWidth - box.clientWidth, width: document.querySelector('.tree').offsetWidth, mark: Math.max(...marks.map(m => m.offsetHeight)) } })
 const flat = await tree(); check('the bloodline fits the width of a phone', flat.over <= 0); check('its marks are plain text, not boxes', flat.mark < 60)
+check('every horse in it has a picture and an arrow', await guest.p.evaluate(() => { const all = [...document.querySelectorAll('.tree a')]; return all.length > 1 && all.every(a => a.querySelector('.kinpic img')?.offsetWidth > 20 && a.querySelector('.kingo svg')) })); check('inbreeding is not shown', !/inbreeding|both sides/i.test(await guest.main()))
 await guest.p.getByRole('button', { name: 'Zoom in' }).click(); check('Zoom in makes it larger', (await tree()).width > flat.width * 1.2)
 await guest.p.getByRole('button', { name: 'Fit to screen' }).click(); check('and it fits again', (await tree()).width === flat.width)
 const touch = await guest.c.newCDPSession(guest.p), fingers = d => [{ x: 195 - d, y: 400, id: 0 }, { x: 195 + d, y: 400, id: 1 }]
