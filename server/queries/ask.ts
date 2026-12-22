@@ -37,15 +37,19 @@ const WORDS: [RegExp, string, string][] = [
   [/^bloodline|^pedigre|^ancest|^line|^vansh|^khandan/, 'The bloodline is the record of a horse\'s parents, their parents, and so on.', 'Bloodline matlab ghode ke maa baap, unke maa baap, aur unse pehle ki pidhiyon ka record.'],
 ]
 
+/** The view joins a horse to its owner, photo and parents. It is quick only for horses that are already chosen. */
+const byIds = async (ids: number[]) => ids.length ? [...await db()<Horse[]>`select * from horse_now where id = any(${[...new Set(ids)]}) and hold is null order by born desc nulls last, id desc`] : []
+
 /** Horses with exactly these names, also when they are spelled another way. */
 async function namesakes(names: string[]) {
   const found = new Map<string, Hit[]>(), sql = db()
   if (!names.length) return found
-  const rows = await sql<(Horse & { asked: string })[]>`select n.asked, h.* from unnest(${names}::text[]) n(asked) cross join lateral (
+  const ids = await sql<{ asked: string; id: number }[]>`select n.asked, m.id from unnest(${names}::text[]) n(asked) cross join lateral (
       (select id from horses where hold is null and sound = sound_key(n.asked) and sound <> '' order by id limit 50)
-      union select id from horses where hold is null and id = substring(n.asked from '^mbr(\\d{1,9})$')::int) m join horse_now h on h.id = m.id`
+      union select id from horses where hold is null and id = substring(n.asked from '^mbr(\\d{1,9})$')::int) m`
+  const horses = new Map((await byIds(ids.map(r => r.id))).map(h => [h.id, h])), rows = ids.flatMap(r => { const h = horses.get(r.id); return h ? [{ asked: r.asked, h }] : [] })
   for (const name of names) {
-    const all = rows.filter(r => r.asked === name), exact = all.filter(r => nameKey(r.name) === nameKey(name))
+    const all = rows.filter(r => r.asked === name).map(r => r.h), exact = all.filter(r => nameKey(r.name) === nameKey(name))
     if (all.length) found.set(name, (exact.length ? exact : all).map(hitOf))
   }
   return found
@@ -125,18 +129,19 @@ async function finish(out: Answer, h: Found, called: string, end: End, hi: boole
     out.rows.push(...rows.map(f => horseRow(f, [f.sire_name, f.dam_name].filter(Boolean).join(' × '), f.link)))
     if (n > rows.length) out.more = `/horse/${h.id}?foals=all#results`
   } else if (end.do === 'grandfoals') {
-    const rows = await db()<(Horse & { of: number })[]>`select h.*, (count(*) over ())::int as of from horse_now h where h.hold is null and h.id in (
-      select g.foal_id from parentage p join horses c on c.id = p.foal_id and c.hold is null join parentage g on g.parent_id = c.id and g.status <> 'rejected' where p.parent_id = ${h.id} and p.status <> 'rejected') order by h.born desc nulls last, h.id desc limit ${SHOWN}`
-    const n = rows[0]?.of ?? 0
+    const picked = await db()<{ id: number; of: number }[]>`select f.id, (count(*) over ())::int as of from horses f where f.hold is null and f.id in (
+      select g.foal_id from parentage p join horses c on c.id = p.foal_id and c.hold is null join parentage g on g.parent_id = c.id and g.status <> 'rejected' where p.parent_id = ${h.id} and p.status <> 'rejected') order by f.born desc nulls last, f.id desc limit ${SHOWN}`
+    const n = picked[0]?.of ?? 0, rows = await byIds(picked.map(x => x.id))
     out.say.push(!n ? hi ? `${called} ke pota poti record mein nahi hain.` : `No grandfoals of ${called} are recorded.` : hi ? `${called} ke bachchon ke ${n} bachche record mein hain.` : `${called} has ${n} recorded ${n === 1 ? 'grandfoal' : 'grandfoals'}.`)
     out.rows.push(...rows.map(f => horseRow(f, [f.sire_name, f.dam_name].filter(Boolean).join(' × '))))
   } else {
-    const rows = await db()<(Horse & { shared: number })[]>`select h.*, s.shared from horse_now h join (select o.foal_id, count(*)::int as shared from parentage m join parentage o on o.role = m.role and o.parent_id = m.parent_id and o.foal_id <> m.foal_id and o.status <> 'rejected'
-      where m.foal_id = ${h.id} and m.status <> 'rejected' group by 1) s on s.foal_id = h.id where h.hold is null order by s.shared desc, h.born desc nulls last, h.id desc`
-    const full = rows.filter(r => r.shared === 2).length, half = rows.length - full, picked = rows.filter(r => !end.only || (end.only === 'full') === (r.shared === 2))
+    const found = await db()<{ id: number; shared: number }[]>`select o.foal_id as id, count(*)::int as shared from parentage m join parentage o on o.role = m.role and o.parent_id = m.parent_id and o.foal_id <> m.foal_id and o.status <> 'rejected'
+      join horses f on f.id = o.foal_id and f.hold is null where m.foal_id = ${h.id} and m.status <> 'rejected' group by 1 order by 2 desc, 1 desc`
+    const full = found.filter(r => r.shared === 2).length, half = found.length - full, picked = found.filter(r => !end.only || (end.only === 'full') === (r.shared === 2))
     const count = [end.only !== 'half' && full && `${full} full`, end.only !== 'full' && half && `${half} half`].filter(Boolean).join(hi ? ' aur ' : ' and ')
     out.say.push(!picked.length ? hi ? `${called} ke ${end.only ? end.only + ' siblings' : 'bhai behen'} record mein nahi hain.` : `No ${end.only ? end.only + ' ' : ''}siblings of ${called} are recorded.` : hi ? `${called} ke ${count} siblings record mein hain.` : `${called} has ${count} ${picked.length === 1 ? 'sibling' : 'siblings'} on record.`)
-    out.rows.push(...picked.slice(0, SHOWN).map(r => horseRow(r, `${r.shared === 2 ? 'full' : 'half'} sibling, ${[r.sire_name, r.dam_name].filter(Boolean).join(' × ')}`)))
+    const first = picked.slice(0, SHOWN), horses = await byIds(first.map(r => r.id))
+    out.rows.push(...first.flatMap(x => { const r = horses.find(k => k.id === x.id); return r ? [{ r, x }] : [] }).map(({ r, x }) => horseRow(r, `${x.shared === 2 ? 'full' : 'half'} sibling, ${[r.sire_name, r.dam_name].filter(Boolean).join(' × ')}`)))
   }
 }
 
@@ -159,9 +164,9 @@ async function relation(a: Found, b: Found, hi: boolean): Promise<Answer> {
 }
 
 async function together(a: Found, b: Found, hi: boolean): Promise<Answer> {
-  const rows = await db()<(Horse & { sure: boolean })[]>`select h.*, x.status = 'verified' and y.status = 'verified' as sure from parentage x join parentage y on y.foal_id = x.foal_id and y.parent_id = ${b.id} and y.status <> 'rejected' join horse_now h on h.id = x.foal_id
-    where x.parent_id = ${a.id} and x.status <> 'rejected' and h.hold is null order by h.born desc nulls last, h.id desc limit 50`
-  return { hinglish: hi, rows: rows.map(h => horseRow(h, `${a.name} × ${b.name}`, h.sure ? 'verified' : 'pending')), say: [!rows.length ? hi ? `${a.name} aur ${b.name} ka koi bachcha record mein nahi hai.` : `No foal of ${a.name} and ${b.name} is recorded.`
+  const found = await db()<{ id: number; sure: boolean }[]>`select x.foal_id as id, x.status = 'verified' and y.status = 'verified' as sure from parentage x join parentage y on y.foal_id = x.foal_id and y.parent_id = ${b.id} and y.status <> 'rejected' where x.parent_id = ${a.id} and x.status <> 'rejected'`
+  const sure = new Map(found.map(f => [f.id, f.sure])), rows = await byIds(found.map(f => f.id))
+  return { hinglish: hi, rows: rows.map(h => horseRow(h, `${a.name} × ${b.name}`, sure.get(h.id) ? 'verified' : 'pending')), say: [!rows.length ? hi ? `${a.name} aur ${b.name} ka koi bachcha record mein nahi hai.` : `No foal of ${a.name} and ${b.name} is recorded.`
     : hi ? `${a.name} aur ${b.name} ${rows.length === 1 ? 'ka 1 bachcha' : `ke ${rows.length} bachche`} record mein ${rows.length === 1 ? 'hai' : 'hain'}.` : `${a.name} and ${b.name} have ${rows.length} recorded ${rows.length === 1 ? 'foal' : 'foals'}.`] }
 }
 
