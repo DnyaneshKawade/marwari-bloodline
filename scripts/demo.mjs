@@ -28,5 +28,6 @@ for (const [k, place, district] of [['a', 'Pali', 'Pali'], ['b', 'Jhunjhunu', 'J
   await sql`update people set contact = phone, place = ${`${place}, ${k === 'd' ? 'Maharashtra' : 'Rajasthan'}`}, place_id = (select id from places where name = ${place} and district = ${district} order by size desc limit 1) where id = ${who[k]}`
 for (const [n, fee, note] of [['Ranbanka', 31000, 'One free repeat covering in the same season'], ['Kohinoor', 21000, ''], ['Rangeela', null, '']])
   await sql`update horses set at_stud = true, stud_fee = ${fee}, stud_note = ${note} where id = ${id[n]}`
+await sql`update people set about = ${'We have bred Marwari horses for three generations.\nVisitors are welcome in the morning.'}, founded = 1968 where id = ${who.d}`
 console.log('Demo horses added. Log in with 9000000101 to 9000000104 and demo-password.')
 await sql.end()

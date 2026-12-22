@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { endSession, ip, startSession, tooMany } from '../auth'
+import { readMapLink } from '../../domain/places'
 import { db } from '../db'
 import { Say, type State, admin, num, place, run, signedIn, text } from '../form'
 import { freeEmail, getSignup } from '../google-login'
@@ -74,11 +75,14 @@ export async function login(_: State, f: FormData) {
 export async function saveProfile(_: State, f: FormData) {
   return run(async () => {
     const me = await signedIn(), farm = text(f, 'farm'), at = await place(f), show = !!f.get('show'), contact = show ? cleanPhone(text(f, 'contact')) : null
-    if (!at.name) throw new Say('Enter your village or city.')
+    if (!at.name) throw new Say('Choose your village or city.')
     if (show && !contact) throw new Say('Enter the 10-digit mobile number to show.')
+    const about = String(f.get('about') ?? '').trim().replace(/\n{3,}/g, '\n\n').slice(0, 800), since = text(f, 'founded'), founded = since ? +since : null, link = text(f, 'map_url', 900), map_url = readMapLink(link)
+    if (founded !== null && (!/^\d{4}$/.test(since) || founded < 1500 || founded > new Date().getFullYear())) throw new Say('Enter the year the farm began as four digits, such as 1998.')
+    if (link && !map_url) throw new Say('Paste a Google Maps link. In Google Maps, open your farm, press Share and copy the link.')
     const email = typedEmail(f)
     if (email && (await db()`select 1 from people where lower(email) = ${email} and id <> ${me.id}`).length) throw new Say('Another member already uses this email address.')
-    await db()`update people set farm = ${farm}, place = ${at.name}, place_id = ${at.id}, contact = ${contact}, email_verified = email_verified and lower(email) is not distinct from ${email}, email = ${email} where id = ${me.id}`
+    await db()`update people set farm = ${farm}, about = ${about}, founded = ${founded}, map_url = ${map_url}, place = ${at.name}, place_id = ${at.id}, contact = ${contact}, email_verified = email_verified and lower(email) is not distinct from ${email}, email = ${email} where id = ${me.id}`
     return { ok: 'Saved.' }
   })
 }

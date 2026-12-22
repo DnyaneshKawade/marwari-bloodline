@@ -4,9 +4,9 @@ import { redirect } from 'next/navigation'
 import { type Birth, today } from '../domain/breeding'
 import { COLOURS, UNKNOWN } from '../domain/colours'
 import type { Me } from '../domain/types'
-import { placeName } from '../domain/places'
+import { fullPlace, placeName } from '../domain/places'
 import { getMe } from './auth'
-import { getPlace } from './queries/places'
+import { getPlace, mainTown } from './queries/places'
 
 export type State = { error?: string; ok?: string }
 
@@ -87,8 +87,17 @@ export const chip = (f: FormData) => {
   return c || null
 }
 
+/** A place chosen step by step. A village that is not in our list is placed at the main town of its taluka. */
+async function chosen(f: FormData) {
+  const village = text(f, 'village')
+  if (!village) { const p = await getPlace(num(f, 'place_id')); return p ? { name: placeName(p), id: p.id } : { name: '', id: null } }
+  const p = await mainTown({ state: text(f, 'state'), district: text(f, 'district'), taluka: text(f, 'taluka') })
+  return p ? { name: fullPlace({ ...p, name: village }), id: p.id } : { name: '', id: null }
+}
+
 /** A place as typed, with its id when it was chosen from the list. */
 export async function place(f: FormData, k = 'place') {
+  if (f.has('taluka')) return chosen(f)
   const name = text(f, k, 90), p = name ? await getPlace(num(f, k + '_id')) : null
   return { name, id: p && placeName(p) === name ? p.id : null }
 }

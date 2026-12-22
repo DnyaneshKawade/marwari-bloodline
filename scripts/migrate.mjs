@@ -1,5 +1,6 @@
 import postgres from 'postgres'
 import { pg } from '../server/pg.ts'
+import { placeName } from '../domain/places.ts'
 import { nameKey } from '../domain/breeding.ts'
 import { readdir, readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
@@ -16,12 +17,20 @@ for (const name of (await readdir(dir)).filter(n => n.endsWith('.sql')).sort()) 
   console.log('applied', name)
 }
 // The list of places. The line number is the id, so new places may only be added at the end of the file.
-if (!(await sql`select 1 from places limit 1`).length) {
+const [have] = await sql`select count(*)::int as n, count(*) filter (where taluka <> '')::int as talukas from places`
+if (!have.n || !have.talukas) {
   const lines = gunzipSync(await readFile(new URL('places.tsv.gz', dir))).toString().split('\n')
-  const rows = lines.map((l, i) => { const [name, district, state, pin, lat, lng, size] = l.split('\t'); return { id: i + 1, name, name_key: nameKey(name), district, state, pin, lat: +lat, lng: +lng, size: +size } })
+  const rows = lines.map((l, i) => { const [name, district, state, pin, lat, lng, size, taluka] = l.split('\t'); return { id: i + 1, name, name_key: nameKey(name), taluka, district, state, pin, lat: +lat, lng: +lng, size: +size } })
   await sql.begin(async t => {
-    for (let i = 0; i < rows.length; i += 20_000) await t`insert into places select * from jsonb_populate_recordset(null::places, ${sql.json(rows.slice(i, i + 20_000))})`
+    for (let i = 0; i < rows.length; i += 20_000) {
+      const part = t`jsonb_populate_recordset(null::places, ${sql.json(rows.slice(i, i + 20_000))})`
+      if (have.n) await t`update places p set name = r.name, name_key = r.name_key, taluka = r.taluka, district = r.district, state = r.state from ${part} r where r.id = p.id`
+      else await t`insert into places select * from ${part}`
+    }
+    // Members keep their village. Only its district may be a newer one.
+    if (have.n) for (const p of await t`select p.id as person, l.* from people p join places l on l.id = p.place_id`) await t`update people set place = ${placeName(p)} where id = ${p.person}`
   })
-  console.log('added', rows.length, 'places')
+  if (have.n) await sql`vacuum full places`   // gives back the space of the old rows
+  console.log(have.n ? 'updated' : 'added', rows.length, 'places')
 }
 await sql.end()

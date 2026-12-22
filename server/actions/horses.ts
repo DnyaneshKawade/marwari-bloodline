@@ -35,8 +35,8 @@ export async function addHorse(_: State, f: FormData) {
           await t`delete from pregnancies where mare_id = ${d.parent}`
         }
       }
-      if (photo) await saveFile(t, me, id, 'photo', photo)
-      if (report) { await saveFile(t, me, id, 'dna', report); await t`update horses set dna = 'sent' where id = ${id}` }
+      if (photo) await saveFile(t, me, { horse: id }, 'photo', photo)
+      if (report) { await saveFile(t, me, { horse: id }, 'dna', report); await t`update horses set dna = 'sent' where id = ${id}` }
       return id
     })
     return { to: '/horse/' + id }

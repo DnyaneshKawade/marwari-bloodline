@@ -16,7 +16,7 @@ export async function addFile(_: State, f: FormData) {
       const [n] = await t<{ n: number }[]>`select count(*)::int as n from files where horse_id = ${id} and kind = ${kind}`
       if (kind === 'photo' && n.n >= 12) throw new Say('A horse can have 12 photos. Remove one first.')
       if (kind === 'dna' && h.dna === 'verified') throw new Say('The DNA of this horse is already verified.')
-      await saveFile(t, me, id, kind, u)
+      await saveFile(t, me, { horse: id }, kind, u)
       if (kind === 'dna') await t`update horses set dna = 'sent' where id = ${id}`
       await log(t, me, id, kind === 'dna' ? 'Sent a DNA report' : 'Added a photo')
     })

@@ -20,7 +20,8 @@ async function person() {
   const u = {
     p, c, go: path => p.goto(site + path), main: () => p.innerText('main'),
     async send(button) { const at = p.url(); await p.getByRole('button', { name: button, exact: true }).click(); await Promise.race([p.waitForURL(x => x.href !== at), p.locator('main form .err, main form .ok').first().waitFor()]); await p.waitForLoadState() },
-    async register(name, farm, phone) { await u.go('/register'); for (const [k, v] of Object.entries({ name, farm, place: 'Pali', phone, password: 'password-1' })) await p.fill(`[name=${k}]`, v); await u.send('Register') },
+    async where(...at) { for (const [i, k] of ['state', 'district', 'taluka', 'place_id'].entries()) await p.selectOption(`[name=${k}]`, { label: at[i] }) },
+    async register(name, farm, phone) { await u.go('/register'); await u.where('Rajasthan', 'Pali', 'Pali', 'Pali'); for (const [k, v] of Object.entries({ name, farm, phone, password: 'password-1' })) await p.fill(`[name=${k}]`, v); await u.send('Register') },
     async login(phone, pw) { await u.go('/login'); await p.fill('[name=login]', phone); await p.fill('[name=password]', pw); await u.send('Log in') },
     async add(f) {
       await u.go('/add')
@@ -117,8 +118,17 @@ await guest.go('/horse/' + raja); check('a number is private until its owner sho
 
 // Contact, place, covering charge, nearby, pairing, reports. Raja belongs to Virat by now.
 const place = async (u, q, first) => { await u.p.fill('[name=place]', q); await u.p.locator('.place li button', { hasText: first }).first().click() }
-await virat.go('/profile'); await place(virat, 'Pali', 'Rajasthan'); await virat.p.check('[name=show]'); await virat.p.fill('[name=contact]', '98290 12345'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main .ok').waitFor()
-check('place is chosen from the list', await virat.p.inputValue('[name=place]') === 'Pali, Rajasthan')
+await virat.go('/profile'); await virat.p.fill('[name=quick]', '306401'); await virat.p.locator('.place li button', { hasText: 'Rajasthan' }).first().click(); await virat.p.waitForFunction(() => document.querySelector('[name=place_id]').value)
+check('a PIN code fills in the taluka and village', await virat.p.inputValue('[name=district]') === 'Pali' && !!(await virat.p.inputValue('[name=taluka]')))
+await virat.where('Rajasthan', 'Jodhpur', 'Osian', 'Osian'); await virat.where('Rajasthan', 'Pali', 'Pali', 'Not in this list'); await virat.p.fill('[name=village]', 'Virat Ki Dhani')
+await virat.p.getByRole('button', { name: 'Our bloodlines' }).click(); await virat.p.keyboard.type('Raja, and we help new owners.'); await virat.p.fill('[name=founded]', '1998'); await virat.p.fill('[name=map_url]', 'https://evil.example/maps')
+await virat.p.check('[name=show]'); await virat.p.fill('[name=contact]', '98290 12345'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.getByText('Paste a Google Maps link').waitFor(); check('only a Google Maps link is taken', (await virat.main()).includes('Paste a Google Maps link') && (await virat.p.inputValue('[name=about]')).includes('Raja, and we'))
+await virat.p.fill('[name=map_url]', 'https://maps.app.goo.gl/AbC123'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main .ok').waitFor()
+await virat.p.setInputFiles('[name=file]', jpg); await virat.p.getByRole('button', { name: 'Save photo' }).click(); await virat.p.locator('img.farmpic').waitFor(); await virat.go('/profile')
+check('a typed village is kept', await virat.p.locator('[name=village]').inputValue() === 'Virat Ki Dhani' && await virat.p.inputValue('[name=taluka]') === 'Pali'); check('the page says what is ready', (await virat.main()).includes('is complete'))
+const farmUrl = await virat.p.getByRole('link', { name: 'See my page' }).getAttribute('href'); await guest.go(farmUrl); t = await guest.main()
+check('farm page tells its story', ['Virat Stud', 'since 1998', 'Virat Ki Dhani, Pali, Rajasthan', 'Raja, and we help'].every(x => t.includes(x)) && await guest.p.evaluate(() => document.querySelector('img.farmpic').naturalWidth > 0) && await guest.p.getByRole('link', { name: 'Way to the farm' }).count() === 1)
+await guest.go('/farms'); await guest.p.selectOption('select', 'Rajasthan'); await guest.p.waitForURL('**/farms?state=Rajasthan'); check('farms by state', (await guest.main()).includes('Virat Stud'))
 await guest.go('/horse/' + raja); check('contact buttons show the chosen number only', (await guest.p.getByRole('link', { name: 'Call' }).getAttribute('href')) === 'tel:+919829012345' && !(await guest.p.content()).includes('90000000'))
 await virat.go(`/horse/${raja}/stud`); await virat.p.fill('[name=fee]', 'abc'); await virat.send('Save'); check('a wrong charge is refused', (await virat.main()).includes('in rupees'))
 await virat.p.fill('[name=fee]', '₹ 25,000'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.waitForURL('**/horse/' + raja)
@@ -138,13 +148,13 @@ await rohit.go('/horse/' + raja); await rohit.p.getByText('Report a mistake').cl
 await admin.answer('Wrong photo', 'Dealt with'); check('report reaches admin', true)
 // Email login
 const mira = await person(), asha = await person(), out = u => u.c.clearCookies()
-await mira.go('/register'); for (const [k, v] of Object.entries({ name: 'Mira Test', place: 'Pali', phone: '9000000013', email: 'Mira@Example.com', password: 'password-1' })) await mira.p.fill(`[name=${k}]`, v); await mira.send('Register')
+await mira.go('/register'); await mira.where('Rajasthan', 'Pali', 'Pali', 'Pali'); for (const [k, v] of Object.entries({ name: 'Mira Test', phone: '9000000013', email: 'Mira@Example.com', password: 'password-1' })) await mira.p.fill(`[name=${k}]`, v); await mira.send('Register')
 await out(mira); await mira.login('mira@example.COM', 'password-1'); check('log in with email', (await mira.p.innerText('header')).includes('Mira'))
 await out(mira); await mira.login('mira@example.com', 'wrong-pass'); check('wrong password is refused for email', (await mira.main()).includes('not right'))
 if (process.env.GOOGLE_TEST_URL) { // a stand-in for Google, started next to the site
   const google = async (u, sub, email) => { await u.c.addCookies([{ name: 'as', value: encodeURIComponent(JSON.stringify({ sub, email, name: 'Asha G' })), url: process.env.GOOGLE_TEST_URL }]); await u.p.getByRole('link', { name: /Google/ }).click(); await u.p.waitForURL(x => x.href.startsWith(site) && !x.pathname.startsWith('/auth')); await u.p.waitForLoadState() }
   await asha.go('/login'); await google(asha, 'g-1', 'mira@example.com'); check('new Google person finishes registering', asha.p.url().endsWith('/register/google') && await asha.p.inputValue('[name=name]') === 'Asha G')
-  await asha.p.fill('[name=place]', 'Pali'); await asha.p.fill('[name=phone]', '9000000013'); await asha.send('Register'); check('Google cannot take over a number in use', (await asha.main()).includes('connect Google under My details'))
+  await asha.where('Rajasthan', 'Pali', 'Pali', 'Pali'); await asha.p.fill('[name=phone]', '9000000013'); await asha.send('Register'); check('Google cannot take over a number in use', (await asha.main()).includes('connect Google under My details'))
   await asha.p.fill('[name=phone]', '9000000014'); await asha.p.getByRole('button', { name: 'Register', exact: true }).click(); await asha.p.waitForURL(site + '/'); check('registered with Google, waits for admin', (await asha.main()).includes('waiting for admin'))
   await out(asha); await asha.go('/login'); await google(asha, 'g-1', 'changed@example.com'); check('Google login finds the member again', (await asha.p.innerText('header')).includes('Asha'))
   await out(asha); await asha.login('9000000014', 'password-1'); check('a Google member is told to use Google', (await asha.main()).includes('uses Google'))

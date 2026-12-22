@@ -26,11 +26,11 @@ export async function readFile(f: FormData, k: string, pdf: boolean): Promise<Up
 }
 
 /** Keeps a file in the object store when one is set up, otherwise in the database. */
-export async function saveFile(t: Tx, me: Me, horse: number, kind: 'photo' | 'dna', u: Upload) {
+export async function saveFile(t: Tx, me: Me, of: { horse: number } | { person: number }, kind: 'photo' | 'dna' | 'farm', u: Upload) {
   const id = randomUUID(), s = store()
   if (s) await Promise.all([s.put(id, u.data, u.mime), u.thumb && s.put(smallKey(id), u.thumb, 'image/webp')])
-  await t`insert into files (id, horse_id, kind, mime, data, thumb, width, height, stored, added_by)
-    values (${id}, ${horse}, ${kind}, ${u.mime}, ${s ? null : u.data}, ${s ? null : u.thumb ?? null}, ${u.width ?? null}, ${u.height ?? null}, ${!!s}, ${me.id})`
+  await t`insert into files (id, horse_id, person_id, kind, mime, data, thumb, width, height, stored, added_by)
+    values (${id}, ${'horse' in of ? of.horse : null}, ${'person' in of ? of.person : null}, ${kind}, ${u.mime}, ${s ? null : u.data}, ${s ? null : u.thumb ?? null}, ${u.width ?? null}, ${u.height ?? null}, ${!!s}, ${me.id})`
 }
 
 type Kept = { id: string; stored: boolean }
