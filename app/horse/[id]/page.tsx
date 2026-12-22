@@ -37,7 +37,7 @@ import { ancestorsOf, filesOf, foalsOf, getHorse, ownersOf, parentsOf, pregnancy
 import { getPerson } from '@/server/queries/people'
 import { siteUrl } from '@/server/site'
 
-type P = { params: Promise<{ id: string }>; searchParams: Promise<{ foals?: string | string[] }> }
+type P = { params: Promise<{ id: string }>; searchParams: Promise<{ foals?: string | string[]; added?: string | string[] }> }
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const h = await getHorse(+(await params).id)
   if (!h || h.hold) return { title: 'Horse' }
@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return { title: h.name, description, openGraph: { title: `${h.name} · ${publicId(h.id)}`, description, url: `/horse/${h.id}`, images: h.photo ? [`/file/${h.photo}`] : ['/icon-512.png'] } }
 }
 export default async function HorsePage({ params, searchParams }: P) {
-  const foalsShown = (await searchParams).foals === 'all' ? 500 : 12
+  const asked = await searchParams, foalsShown = asked.foals === 'all' ? 500 : 12
   const [h, me] = await Promise.all([getHorse(+(await params).id), getMe()])
   if (!h || !canSee(me, h)) notFound()
   const t = await getT(), active = me?.status === 'active', edit = active && canEdit(me, h), owner = active && isOwner(me, h), sql = db(), admin = active && me.role === 'admin'
@@ -73,6 +73,7 @@ export default async function HorsePage({ params, searchParams }: P) {
   const contact = h.owner_contact && !owner ? <Contact phone={h.owner_contact} text={`${t(h.at_stud ? 'Hello, I would like to ask about a covering by {name}:' : 'Hello, I am asking about {name}:', { name: h.name })} ${url}`} /> : null
   const parts = ([[h.about, 'about', t('About')], [true, 'bloodline', t('Bloodline')], [foals.length, 'results', t('Results')], [shows.length || edit, 'shows', t('Show records')], [edit, 'photos', t('Photos')], [edit, 'dna', t('DNA report')], [true, 'details', t('Details')]] as const).filter(p => p[0]).map(p => [p[1], p[2]] as [string, string])
   return <article className="horse">
+    {asked.added !== undefined && edit ? <div className="w"><p className="ok added" role="status"><Icon name="check" />{t('{name} has been added.', { name: h.name })}</p></div> : null}
     {h.hold ? <div className="w"><p className="note"><b>{t('Not public yet.')}</b> {h.hold} {t('Admin will check it')}</p></div> : null}
     <section className="lead"><ViewTransition name={`horse-${h.id}`} share="morph" default="none"><div className="pic">{gallery.length > 1 ? <Gallery>{gallery.map((id, i) => <a key={id} href={`/file/${id}`}><Portrait h={{ ...h, photo: id }} big eager={!i} /></a>)}</Gallery> : <Portrait h={h} big eager />}{h.photo ? null : <span className="nophoto">{t('Painting. No photo yet')}</span>}</div></ViewTransition>
       <div className="leadtext"><p className="code">{publicId(h.id)}</p><h1>{h.name}</h1><p className="what">{t(kind(h))}, {colourIn(t, h.colour, h.colour_name)}, {h.born ? t('born {date}', { date: showBorn(h, t) }) : t('birth date not known')}{h.height ? `, ${t('{n} inches', { n: h.height })}` : ''}</p>

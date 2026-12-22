@@ -41,10 +41,10 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const [me, { language, words }] = await Promise.all([getMe(), getWords()]), t = translator(words), badge = me?.status === 'active' ? <Suspense><Badge me={me} /></Suspense> : null
   return <html lang={language} className={fonts}><body><LanguageProvider words={words}>
     <a className="skip" href="#main">{t('Skip to content')}</a>
-    <header className="top"><div className="w"><Link href="/" className="logo"><Logo />Marwari Studbook</Link>
+    <header className="top"><div className="w"><NavLink href="/" className="logo"><Logo />Marwari Studbook</NavLink>
       <nav className="wide" aria-label="Main"><NavLink href="/">{t('Horses')}</NavLink><NavLink href="/farms">{t('Stud farms')}</NavLink>{me ? <><NavLink href="/approvals">{t('Approvals')}{badge}</NavLink><NavLink href="/add">{t('Add horse')}</NavLink></> : null}{me?.role === 'admin' ? <NavLink href="/members">{t('Members')}</NavLink> : null}</nav>
       <SearchButton className="iconbtn wide"><Icon name="search" /><span className="sr">{t('Search')}</span></SearchButton>
-      {me ? <Link href="/settings" className="account" aria-label={t('Settings')}><Icon name="user" /><span>{me.name.split(' ')[0]}</span></Link>
+      {me ? <NavLink href="/settings" className="account" label={t('Settings')}><Icon name="user" /><span>{me.name.split(' ')[0]}</span></NavLink>
         : <Link href="/login" className="login">{t('Log in')}</Link>}{me ? null : <LanguagePicker now={language} />}</div></header>
     <main id="main">{me?.status === 'new' ? <div className="w"><p className="note">{t('Your account is waiting for admin. You can look around now, and add horses once it is approved.')}</p></div> : null}{children}</main>
     <footer><div className="w"><p>{t('Records are added by members. Check the verified marks, and see the papers before you buy.')}</p><p className="row"><Link href="/farms">{t('Stud farms')}</Link><Link href="/privacy">{t('Privacy')}</Link></p></div></footer>

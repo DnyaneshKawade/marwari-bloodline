@@ -1,2 +1,2 @@
-/** Connection options shared by the site and the scripts. Supabase is reached over the internet, so it is always encrypted. Its transaction pooler (port 6543) cannot keep prepared statements. */
-export const pg = (url: string) => ({ ...(/\.supabase\.(com|co)[:/]/.test(url) && { ssl: 'require' as const }), prepare: !/:6543\//.test(url) })
+/** Connection options shared by the site and the scripts. Supabase is reached over the internet, so it is always encrypted. Its transaction pooler (port 6543) cannot keep prepared statements, and stops answering when a second query is sent before the first is answered (supabase/supavisor#1239, notes of postgres.js), so each connection gets one at a time. */
+export const pg = (url: string) => ({ ...(/\.supabase\.(com|co)[:/]/.test(url) && { ssl: 'require' as const }), ...(/:6543\//.test(url) ? { prepare: false, max_pipeline: 1 } : { prepare: true }) })

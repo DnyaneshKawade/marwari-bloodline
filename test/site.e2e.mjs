@@ -37,7 +37,7 @@ async function person() {
       if (f.photo) await p.setInputFiles('[name=photo]', f.photo)
       if (f.dna) { await p.locator('label', { has: p.locator('[name=dna][value=yes]') }).click(); if (f.dna !== true) await p.setInputFiles('[name=report]', f.dna) }
       await u.send('Add horse')
-      return p.url().match(/horse\/(\d+)$/)?.[1]
+      return p.url().match(/horse\/(\d+)\?added/)?.[1]
     },
     async pick(label, x) {
       const box = p.locator('fieldset.pick', { hasText: label })
@@ -59,6 +59,7 @@ const old = await admin.add({ name: 'Old King', year: '1998', owner: 'Thakur Tes
 check('admin records an old bloodline as verified', (await admin.main()).includes('Stallion owner verified'))
 
 const raja = await rohit.add({ name: 'Raja', born: '2015-03-01', sire: { id: old }, photo: jpg })
+check('says that the horse was added', (await rohit.main()).includes('Raja has been added.'))
 let t = await rohit.main()
 check('own horse added; sire shows as not verified', t.includes('Rohit Stud') && t.includes('Old King') && t.includes('Stallion owner not verified'))
 const img = await rohit.p.locator('.lead img').getAttribute('src'), photo = await (await guest.c.request.get(site + img)).body(), meta = await sharp(photo).metadata()

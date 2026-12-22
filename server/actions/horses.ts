@@ -48,7 +48,7 @@ export async function addHorse(_: State, f: FormData) {
       if (report) { await saveFile(t, me, { horse: id }, 'dna', report); await t`update horses set dna = 'sent' where id = ${id}` }
       return id
     })
-    return { to: '/horse/' + id }
+    return { to: `/horse/${id}?added` }
   })
 }
 
