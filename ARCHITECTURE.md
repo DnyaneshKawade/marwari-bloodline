@@ -22,13 +22,12 @@ One Next.js application and one PostgreSQL database. A small team can run it, an
 
 - **Bloodline as a graph.** A horse has at most one sire and one dam, and a loop is refused when a parent is added. Ancestors are read with one recursive query.
 - **Inbreeding** (`domain/inbreeding.ts`) is Wright's coefficient, found through kinship. Each pair of ancestors is worked out once and remembered, so 40 generations of full brother and sister pairings take a moment instead of 2^40 paths.
-- **Nearby** (`server/queries/near.ts`) first cuts a box around the point, then measures the distance of what is left.
 - **Names** are compared by a key that treats Raja, Raaja and RAJA alike. Name search uses a trigram index, place search a prefix index.
 
 ## Privacy
 
 - The login number is never public. A member can choose to show a contact number.
-- The map knows talukas, not farms. A farm's exact place is public only when its owner pastes a Google Maps link. The phone's location is rounded to about 1 km and is not saved.
+- A farm's exact place is public only when its owner pastes a Google Maps link.
 - Photos are saved again on upload, which removes the hidden location inside them.
 - New tables need `enable row level security` and new views `security_invoker`, or Supabase would offer them through its own web API.
 

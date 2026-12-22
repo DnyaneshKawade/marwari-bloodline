@@ -15,7 +15,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const s = await searchParams, f = readFilters(k => one(s[k])), page = Math.min(500, Math.max(1, Math.trunc(+one(s.page)) || 1)), t = await getT(), used = inUse(f, t)
   const plain = filterUrl(f, page) === '/', [{ rows, count, more }, sum, areas] = await Promise.all([searchHorses(f, page), plain ? totals() : null, horseAreas()])
   return <>{plain ? <section className="hero"><div className="w"><div className="herotext"><h1>{t('Trace any Marwari horse')}</h1><p>{t('See its bloodline, foals and owners, and what has been verified.')}</p><SearchBox />
-      <div className="row"><Link className="ghost" href="/near"><Icon name="pin" />{t('Near me')}</Link><Link className="ghost" href="/match"><Icon name="pair" />{t('Check a pairing')}</Link></div>
+      <div className="row"><Link className="ghost" href="/farms"><Icon name="farm" />{t('Stud farms')}</Link></div>
       {sum!.horses ? <dl><div><dt>{t('Horses')}</dt><dd>{sum!.horses.toLocaleString('en-IN')}</dd></div><div><dt>{t('Stud farms')}</dt><dd>{sum!.farms.toLocaleString('en-IN')}</dd></div><div><dt>{t('DNA verified')}</dt><dd>{sum!.dna.toLocaleString('en-IN')}</dd></div></dl> : null}</div>
       <div className="heroart" aria-hidden="true"><div className="arch">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={coatUrl('skewbald')} alt="" width={916} height={900} fetchPriority="high" /></div></div></div></section>
     : <div className="w listhead"><h1>{f.q ? t('Results for “{q}”', { q: f.q }) : t(f.type ? KINDS[f.type] : 'Horses')}</h1><SearchBox start={f.q} key={filterUrl(f)} filters={f} /></div>}

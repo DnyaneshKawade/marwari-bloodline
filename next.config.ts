@@ -4,6 +4,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['sharp'],
   experimental: { serverActions: { bodySizeLimit: '4mb' } },
+  // Near me and Check a pairing were removed on 22 Dec 2026; their old links still lead to the horses.
+  redirects: async () => ['/near', '/match'].map(source => ({ source, destination: '/', permanent: false })),
   headers: async () => [{
     source: '/:path*',
     headers: [

@@ -9,7 +9,7 @@ A breeder looks for "a Nukra stallion at stud in Jodhpur", and could only search
 ## Rules
 
 - The site says stallion, mare, colt, filly or gelding. Under four years a horse is a colt or a filly; the birth date decides.
-- The owner can mark a stallion or colt as a gelding. It leaves the stallions at stud, cannot be chosen for a covering or a pairing, and keeps its earlier foals.
+- The owner can mark a stallion or colt as a gelding. It leaves the stallions at stud, cannot be chosen for a covering, and keeps its earlier foals.
 - Horses can be narrowed by type, state, district, age, colour, at stud and DNA verified, together with a name.
 - The place of a horse is the place of its owner. Lists go down to the district only (DK, 22 Dec 2026), and only offer places that have horses.
 - Colours are chosen from the pictures of the model horse.
