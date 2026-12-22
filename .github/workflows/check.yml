@@ -50,3 +50,8 @@ jobs:
           npm start > site.log 2>&1 &
           curl --retry 20 --retry-connrefused --retry-delay 1 -so /dev/null http://localhost:3000
           npm run e2e || { cat site.log; exit 1; }
+      - name: A backup can be made and restored
+        run: |
+          docker run --rm --network host postgres:17 psql "$DATABASE_URL" -qc 'create database restored'
+          mkdir /tmp/out; run() { docker run --rm --network host -e DATABASE_URL -e RESTORE_URL="${DATABASE_URL%/*}/restored" -v "$PWD/scripts/backup:/backup:ro" -v /tmp/out:/out postgres:17 "$@"; }
+          run /backup/save.sh /out && run /backup/restore.sh /out

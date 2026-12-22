@@ -1,0 +1,43 @@
+name: Backup
+# Twice a week, which also keeps the free database from pausing. "Run workflow" makes one at once.
+on:
+  schedule:
+    - cron: '30 20 * * 0,3'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: backup
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # A throwaway database. Every backup is restored here before it counts.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+    steps:
+      - name: The two secrets are there
+        run: |
+          [ -n "$DATABASE_URL" ] || { echo '::error::Add the secret BACKUP_DATABASE_URL, the same address as DATABASE_URL in Vercel.'; exit 1; }
+          [ "${#BACKUP_PASSWORD}" -ge 12 ] || { echo '::error::Add the secret BACKUP_PASSWORD with at least 12 characters.'; exit 1; }
+      - uses: actions/checkout@v5
+      - name: Save
+        run: mkdir /tmp/out && docker run --rm --network host -e DATABASE_URL -v "$PWD/scripts/backup:/backup:ro" -v /tmp/out:/out postgres:17 /backup/save.sh /out
+      - name: Restore into the throwaway database and compare
+        run: docker run --rm --network host -e RESTORE_URL=postgres://postgres:test@localhost:5432/postgres -v "$PWD/scripts/backup:/backup:ro" -v /tmp/out:/out:ro postgres:17 /backup/restore.sh /out
+      - name: Lock with the password
+        run: sudo tar -C /tmp/out -c data.dump fingerprint.txt | gpg --batch --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 -o backup.tar.gpg 3<<<"$BACKUP_PASSWORD"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marwari-studbook-${{ github.run_id }}
+          path: backup.tar.gpg
+          if-no-files-found: error
+          # The free plan keeps 500 MB in all. About seven copies stay.
+          retention-days: 22

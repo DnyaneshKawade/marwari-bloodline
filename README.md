@@ -68,3 +68,16 @@ Set `R2_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`), `R2_BUCKET`
 In Google Cloud, make an OAuth client of type Web application. Its redirect address is the site address followed by `/auth/google/callback`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and the button appears. When the site moves to its own domain, add the new redirect address too.
 
 Photos and reports are stored in PostgreSQL, so one database backup covers everything.
+
+## Backup
+
+`.github/workflows/backup.yml` saves the whole database, photos included, every Monday and Thursday at 2 AM in India. Each copy is restored into a throwaway database and compared before it is kept for 22 days, locked with a password. GitHub sends an email when a run fails.
+
+It needs two secrets in the GitHub settings (Settings, Secrets and variables, Actions): `BACKUP_DATABASE_URL`, the same address as `DATABASE_URL` in Vercel, and `BACKUP_PASSWORD`, at least 12 characters. Without that password nobody can open a copy, so keep it somewhere safe.
+
+To bring a copy back, download it from the run under Actions and unzip it, then:
+
+```
+gpg -d backup.tar.gpg | tar x
+RESTORE_URL=<an empty database, port 5432> scripts/backup/restore.sh .
+```
