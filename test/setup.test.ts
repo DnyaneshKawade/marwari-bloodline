@@ -1,7 +1,12 @@
+import { pg } from '../server/pg.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { connectionProblem, googleProblem, setupProblems } from '../server/setup.ts'
 
+test('one query at a time on the pooler, which stops answering otherwise', () => {
+  assert.deepEqual(pg(good), { ssl: 'require', prepare: false, max_pipeline: 1 })
+  assert.deepEqual(pg('postgres://postgres@localhost:5432/x'), { prepare: true })
+})
 const good = 'postgresql://postgres.abc123:Secret99@aws-1-ap-south-1.pooler.supabase.com:6543/postgres'
 const env = (DATABASE_URL?: string) => ({ DATABASE_URL, ADMIN_PHONE: '9876543210', ADMIN_PASSWORD: 'long-enough' })
 
