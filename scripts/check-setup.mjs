@@ -10,3 +10,4 @@ const url = process.env.DATABASE_URL, sql = postgres(url, { ...pg(url), max: 1, 
 try { await sql`select 1` } catch (e) { stop([connectionProblem(e)]) }
 await sql.end()
 console.log('Setup is right, and the database answers')
+console.log(process.env.GOOGLE_CLIENT_ID ? 'Google login is on' : 'Google login is off: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are not set for this environment')

@@ -22,6 +22,7 @@ test('each wrong setting is named, without the password', () => {
 })
 test('Google login needs both values', () => {
   assert.match(setupProblems({ ...env(good), GOOGLE_CLIENT_ID: 'a.apps.googleusercontent.com' })[0], /both/)
+  assert.match(setupProblems({ ...env(good), GOOGLE_CLIENTID: 'a', client_secret: 'b' })[0], /Rename "GOOGLE_CLIENTID" and "client_secret"/)
   assert.match(setupProblems({ ...env(good), GOOGLE_CLIENT_ID: 'wrong', GOOGLE_CLIENT_SECRET: 'x' })[0], /must end/)
   assert.deepEqual(setupProblems({ ...env(good), GOOGLE_CLIENT_ID: '1-a.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'x' }), [])
 })
