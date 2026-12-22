@@ -20,7 +20,7 @@ async function person() {
   const u = {
     p, c, go: path => p.goto(site + path), main: () => p.innerText('main'),
     async send(button) { const at = p.url(); await p.getByRole('button', { name: button, exact: true }).click(); await Promise.race([p.waitForURL(x => x.href !== at), p.locator('main form .err, main form .ok').first().waitFor()]); await p.waitForLoadState() },
-    async where(...at) { for (const [i, k] of ['state', 'district', 'taluka', 'place_id'].entries()) await p.selectOption(`[name=${k}]`, { label: at[i] }) },
+    async where(...at) { for (const [i, k] of ['state', 'district', 'taluka'].entries()) await p.selectOption(`[name=${k}]`, { label: at[i] }); if (at[3]) await p.fill('[name=address]', at[3]) },
     async register(name, farm, phone) { await u.go('/register'); await u.where('Rajasthan', 'Pali', 'Pali', 'Pali'); for (const [k, v] of Object.entries({ name, farm, phone, password: 'password-1' })) await p.fill(`[name=${k}]`, v); await u.send('Register') },
     async login(phone, pw) { await u.go('/login'); await p.fill('[name=login]', phone); await p.fill('[name=password]', pw); await u.send('Log in') },
     async add(f) {
@@ -117,17 +117,15 @@ check('owner can be asked on WhatsApp', decodeURIComponent(ask).includes('/horse
 await guest.go('/horse/' + raja); check('a number is private until its owner shows it', !(await guest.p.content()).includes('90000000'))
 
 // Contact, place, covering charge, nearby, pairing, reports. Raja belongs to Virat by now.
-const place = async (u, q, first) => { await u.p.fill('[name=place]', q); await u.p.locator('.place li button', { hasText: first }).first().click() }
-await virat.go('/profile'); await virat.p.fill('[name=quick]', '306401'); await virat.p.locator('.place li button', { hasText: 'Rajasthan' }).first().click(); await virat.p.waitForFunction(() => document.querySelector('[name=place_id]').value)
-check('a PIN code fills in the taluka and village', await virat.p.inputValue('[name=district]') === 'Pali' && !!(await virat.p.inputValue('[name=taluka]')))
-await virat.where('Rajasthan', 'Jodhpur', 'Osian', 'Osian'); await virat.where('Rajasthan', 'Pali', 'Pali', 'Not in this list'); await virat.p.fill('[name=village]', 'Virat Ki Dhani')
+await virat.go('/profile'); await virat.p.waitForFunction(() => document.querySelector('[name=taluka]').value === 'Pali'); check('the saved place is filled in', await virat.p.inputValue('[name=address]') === 'Pali')
+await virat.where('Rajasthan', 'Jodhpur', 'Osian'); check('a new district empties the taluka', await virat.p.selectOption('[name=district]', 'Pali') && await virat.p.waitForFunction(() => document.querySelector('[name=taluka]').value === '').then(() => true)); await virat.where('Rajasthan', 'Pali', 'Pali', 'Virat Ki Dhani, near the lake')
 await virat.p.getByRole('button', { name: 'Our bloodlines' }).click(); await virat.p.keyboard.type('Raja, and we help new owners.'); await virat.p.fill('[name=founded]', '1998'); await virat.p.fill('[name=map_url]', 'https://evil.example/maps')
 await virat.p.check('[name=show]'); await virat.p.fill('[name=contact]', '98290 12345'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.getByText('Paste a Google Maps link').waitFor(); check('only a Google Maps link is taken', (await virat.main()).includes('Paste a Google Maps link') && (await virat.p.inputValue('[name=about]')).includes('Raja, and we'))
 await virat.p.fill('[name=map_url]', 'https://maps.app.goo.gl/AbC123'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main .ok').waitFor()
 await virat.p.setInputFiles('[name=file]', jpg); await virat.p.getByRole('button', { name: 'Save photo' }).click(); await virat.p.locator('img.farmpic').waitFor(); await virat.go('/profile')
-check('a typed village is kept', await virat.p.locator('[name=village]').inputValue() === 'Virat Ki Dhani' && await virat.p.inputValue('[name=taluka]') === 'Pali'); check('the page says what is ready', (await virat.main()).includes('is complete'))
+await virat.p.waitForFunction(() => document.querySelector('[name=taluka]').value); check('a typed address is kept', await virat.p.locator('[name=address]').inputValue() === 'Virat Ki Dhani, near the lake' && await virat.p.inputValue('[name=taluka]') === 'Pali'); check('the page says what is ready', (await virat.main()).includes('is complete'))
 const farmUrl = await virat.p.getByRole('link', { name: 'See my page' }).getAttribute('href'); await guest.go(farmUrl); t = await guest.main()
-check('farm page tells its story', ['Virat Stud', 'since 1998', 'Virat Ki Dhani, Pali, Rajasthan', 'Raja, and we help'].every(x => t.includes(x)) && await guest.p.evaluate(() => document.querySelector('img.farmpic').naturalWidth > 0) && await guest.p.getByRole('link', { name: 'Way to the farm' }).count() === 1)
+check('farm page tells its story', ['Virat Stud', 'since 1998', 'Virat Ki Dhani, near the lake, Pali, Rajasthan', 'Raja, and we help'].every(x => t.includes(x)) && await guest.p.evaluate(() => document.querySelector('img.farmpic').naturalWidth > 0) && await guest.p.getByRole('link', { name: 'Way to the farm' }).count() === 1)
 await guest.go('/farms'); await guest.p.selectOption('select', 'Rajasthan'); await guest.p.waitForURL('**/farms?state=Rajasthan'); check('farms by state', (await guest.main()).includes('Virat Stud'))
 await guest.go('/horse/' + raja); check('contact buttons show the chosen number only', (await guest.p.getByRole('link', { name: 'Call' }).getAttribute('href')) === 'tel:+919829012345' && !(await guest.p.content()).includes('90000000'))
 await virat.go(`/horse/${raja}/stud`); await virat.p.fill('[name=fee]', 'abc'); await virat.send('Save'); check('a wrong charge is refused', (await virat.main()).includes('in rupees'))
@@ -139,7 +137,7 @@ await guest.c.grantPermissions(['geolocation'], { origin: site }); await guest.c
 await guest.go('/near'); await guest.p.getByRole('button', { name: 'Near me' }).click(); await guest.p.waitForURL('**/near?*at=26.27*'); t = await guest.main()
 check('stallion near me, with distance and charge', /Raja[\s\S]*₹25,000[\s\S]*About \d+ km away, Pali/.test(t) && !guest.p.url().includes('26.268'))
 await guest.p.getByRole('button', { name: 'Show on a map' }).click(); await guest.p.locator('.mappin').click(); await guest.p.locator('.map a', { hasText: 'Raja' }).waitFor(); check('map opens with a pin', true)
-await guest.go('/near?show=farms'); await place(guest, '306401', 'Pali'); await guest.p.waitForURL('**/near?*place=*'); check('farms near a PIN code', (await guest.main()).includes('Virat Stud'))
+await guest.go('/near?show=farms'); await guest.p.selectOption('[name=state]', 'Rajasthan'); await guest.p.selectOption('[name=district]', 'Jodhpur'); await guest.p.waitForURL('**/near?*district=Jodhpur*'); check('farms near a district', (await guest.main()).includes('Virat Stud'))
 await guest.go('/near?show=stud&km=25&at=18.52,73.86'); check('far horses are left out', (await guest.main()).includes('No stallions at stud within 25 km'))
 await guest.go(`/match?sire=${raja}&dam=${prabhas}`); check('a male is not taken as the mare', !(await guest.main()).includes('inbreeding'))
 const filly = await virat.add({ name: 'Filly One', sex: 'female', born: '2020-02-02', sire: { id: raja } })

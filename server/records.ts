@@ -1,6 +1,7 @@
 import 'server-only'
 import { publicId } from '../domain/access'
 import { type Birth, type Owned, damApprover, nameKey, sireApprover, tooClose } from '../domain/breeding'
+import type { Whereabouts } from '../domain/places'
 import type { Horse, Me } from '../domain/types'
 import type { Tx } from './db'
 import { Say, num, parentColour, text, year } from './form'
@@ -27,11 +28,11 @@ export async function insertHorse(t: Tx, me: Me, h: NewHorse) {
 }
 
 /** An owner who is not a member: reuse the same name and place, else add one. No name = not known. */
-export async function outsider(t: Tx, name: string, place: string, placeId: number | null = null) {
+export async function outsider(t: Tx, name: string, at: { place: string } & Partial<Whereabouts>) {
   if (!name) return null
   const all = await t<{ id: number; name: string; place: string }[]>`select id, name, place from people where phone is null and lower(left(name, 1)) = lower(left(${name}, 1))`
-  const found = all.find(p => nameKey(p.name) === nameKey(name) && nameKey(p.place) === nameKey(place))
-  return found?.id ?? (await t<{ id: number }[]>`insert into people (name, place, place_id, status) values (${name}, ${place}, ${placeId}, 'active') returning id`)[0].id
+  const found = all.find(p => nameKey(p.name) === nameKey(name) && nameKey(p.place) === nameKey(at.place))
+  return found?.id ?? (await t<{ id: number }[]>`insert into people ${t({ ...at, name, status: 'active' })} returning id`)[0].id
 }
 
 export async function duplicateOf(t: Tx, name: string, sex: string, born: string | null) {
@@ -53,9 +54,9 @@ export async function readParent(t: Tx, me: Me, f: FormData, k: string, sex: 'ma
   }
   const name = text(f, k + '_name', 40)
   if (!nameKey(name)) throw new Say(`Enter the name of the ${sex === 'male' ? 'stallion' : 'mare'}.`)
-  const born = year(text(f, k + '_year')), owner = text(f, k + '_owner'), place = text(f, k + '_place')
+  const born = year(text(f, k + '_year')), owner = text(f, k + '_owner'), place = text(f, k + '_place', 160)
   return { id: 0, name, born, born_year_only: !!born, add: async () => insertHorse(t, me, {
-    name, sex, born, born_year_only: !!born, colour: parentColour(text(f, k + '_colour')), owner: await outsider(t, owner, place), from: null, hold: await duplicateOf(t, name, sex, born) }) }
+    name, sex, born, born_year_only: !!born, colour: parentColour(text(f, k + '_colour')), owner: await outsider(t, owner, { place, address: place }), from: null, hold: await duplicateOf(t, name, sex, born) }) }
 }
 
 export async function link(t: Tx, me: Me, foal: Birth & { id: number }, role: 'sire' | 'dam', p: Parent, covered: string | null, toAdmin = false) {

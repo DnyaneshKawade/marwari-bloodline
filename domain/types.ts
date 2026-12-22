@@ -5,11 +5,11 @@ export type Horse = {
   colour: string; colour_name: string; markings: string; microchip: string | null; dna: 'none' | 'sent' | 'verified' | 'mismatch'
   listed_by: number; hold: string | null; photo: string | null
   owner_id: number | null; owner_name: string | null; owner_farm: string | null; owner_place: string | null; owner_member: boolean | null
-  owner_contact: string | null; owner_place_id: number | null; at_stud: boolean; stud_fee: number | null; stud_note: string
+  owner_contact: string | null; at_stud: boolean; stud_fee: number | null; stud_note: string
   sire_name: string | null; sire_status: Status | null; dam_name: string | null; dam_status: Status | null
 }
 
-export type Person = { id: number; name: string; farm: string; place: string; member: boolean; contact: string | null; place_id: number | null; about: string; founded: number | null; map_url: string; photo: string | null; joined: string }
+export type Person = { id: number; name: string; farm: string; place: string; member: boolean; contact: string | null; address: string; state: string; district: string; taluka: string; lat: number | null; lng: number | null; about: string; founded: number | null; map_url: string; photo: string | null; joined: string }
 
 export type Status = 'pending' | 'verified' | 'rejected'
 

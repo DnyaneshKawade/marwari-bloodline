@@ -1,9 +1,9 @@
 'use client'
 import { useRouter } from 'next/navigation'
 
-/** Narrows the list of farms. Only places that have farms are offered. */
-export function AreaFilter({ state, district, states, districts }: { state: string; district: string; states: string[]; districts: string[] }) {
-  const router = useRouter(), go = (q: Record<string, string>) => router.push('/farms?' + new URLSearchParams(q), { scroll: false })
-  return <div className="two2 narrow"><label>State<select value={state} onChange={e => go(e.target.value ? { state: e.target.value } : {})}><option value="">All states</option>{states.map(s => <option key={s}>{s}</option>)}</select></label>
-    {state ? <label>District<select value={district} onChange={e => go(e.target.value ? { state, district: e.target.value } : { state })}><option value="">All districts</option>{districts.map(d => <option key={d}>{d}</option>)}</select></label> : null}</div>
+/** State, then district. path is the page, query is what else the page was asked for. */
+export function AreaFilter({ path, query = {}, state, district, states, districts, all = true }: { path: string; query?: Record<string, string>; state: string; district: string; states: string[]; districts: string[]; all?: boolean }) {
+  const router = useRouter(), go = (q: Record<string, string>) => router.push(path + '?' + new URLSearchParams({ ...query, ...q }), { scroll: false })
+  return <div className="two2 narrow"><label>State<select name="state" value={state} onChange={e => go(e.target.value ? { state: e.target.value } : {})}><option value="">{all ? 'All states' : 'Choose'}</option>{states.map(s => <option key={s}>{s}</option>)}</select></label>
+    {state ? <label>District<select name="district" value={district} onChange={e => go(e.target.value ? { state, district: e.target.value } : { state })}><option value="">{all ? 'All districts' : 'Choose'}</option>{districts.map(d => <option key={d}>{d}</option>)}</select></label> : null}</div>
 }

@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { endSession, ip, startSession, tooMany } from '../auth'
 import { readMapLink } from '../../domain/places'
 import { db } from '../db'
-import { Say, type State, admin, num, place, run, signedIn, text } from '../form'
+import { Say, type State, admin, location, num, run, signedIn, text } from '../form'
 import { freeEmail, getSignup } from '../google-login'
 import { checkPassword, cleanEmail, cleanPhone, hashPassword } from '../password'
 import { log } from '../records'
@@ -12,8 +12,8 @@ import { log } from '../records'
 type NewMember = { password: string; email: string | null } | { google_sub: string; email: string }
 /** One way in for every new member. They wait for admin, however they log in. */
 async function join(f: FormData, by: NewMember) {
-  const name = text(f, 'name'), farm = text(f, 'farm'), at = await place(f), phone = cleanPhone(text(f, 'phone'))
-  if (!name || !at.name) throw new Say('Enter your name and your village or city.')
+  const name = text(f, 'name'), farm = text(f, 'farm'), at = location(f), phone = cleanPhone(text(f, 'phone'))
+  if (!name || !at.place) throw new Say('Enter your name, and choose your state, district and taluka.')
   if (!phone) throw new Say('Enter a 10-digit Indian mobile number.')
   if (await tooMany('reg:' + await ip(), 10)) throw new Say('Too many tries. Please wait 15 minutes.')
   const google = 'google_sub' in by
@@ -21,7 +21,7 @@ async function join(f: FormData, by: NewMember) {
   const taken = google ? 'This mobile number already has an account. Log in with it and your password, then connect Google under My details.' : 'This mobile number or email already has an account. Log in instead.'
   const p = await db().begin(async t => {
     const email = google ? await freeEmail(t, by.email) : by.email
-    const row = { name, farm, place: at.name, place_id: at.id, phone, contact: f.get('show') ? phone : null, ...by, email, email_verified: google && !!email }
+    const row = { name, farm, ...at, phone, contact: f.get('show') ? phone : null, ...by, email, email_verified: google && !!email }
     const [made] = await t<{ id: number }[]>`insert into people ${t(row)} on conflict do nothing returning id`
     if (!made) throw new Say(taken)
     return made
@@ -74,15 +74,15 @@ export async function login(_: State, f: FormData) {
 /** What others see about a member. The number is shown only when the member asks for it. */
 export async function saveProfile(_: State, f: FormData) {
   return run(async () => {
-    const me = await signedIn(), farm = text(f, 'farm'), at = await place(f), show = !!f.get('show'), contact = show ? cleanPhone(text(f, 'contact')) : null
-    if (!at.name) throw new Say('Choose your village or city.')
+    const me = await signedIn(), farm = text(f, 'farm'), at = location(f), show = !!f.get('show'), contact = show ? cleanPhone(text(f, 'contact')) : null
+    if (!at.place) throw new Say('Choose your state, district and taluka.')
     if (show && !contact) throw new Say('Enter the 10-digit mobile number to show.')
     const about = String(f.get('about') ?? '').trim().replace(/\n{3,}/g, '\n\n').slice(0, 800), since = text(f, 'founded'), founded = since ? +since : null, link = text(f, 'map_url', 900), map_url = readMapLink(link)
     if (founded !== null && (!/^\d{4}$/.test(since) || founded < 1500 || founded > new Date().getFullYear())) throw new Say('Enter the year the farm began as four digits, such as 1998.')
     if (link && !map_url) throw new Say('Paste a Google Maps link. In Google Maps, open your farm, press Share and copy the link.')
     const email = typedEmail(f)
     if (email && (await db()`select 1 from people where lower(email) = ${email} and id <> ${me.id}`).length) throw new Say('Another member already uses this email address.')
-    await db()`update people set farm = ${farm}, about = ${about}, founded = ${founded}, map_url = ${map_url}, place = ${at.name}, place_id = ${at.id}, contact = ${contact}, email_verified = email_verified and lower(email) is not distinct from ${email}, email = ${email} where id = ${me.id}`
+    await db()`update people set farm = ${farm}, about = ${about}, founded = ${founded}, map_url = ${map_url}, ${db()(at)}, contact = ${contact}, email_verified = email_verified and lower(email) is not distinct from ${email}, email = ${email} where id = ${me.id}`
     return { ok: 'Saved.' }
   })
 }
