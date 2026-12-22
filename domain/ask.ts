@@ -2,7 +2,7 @@
 
 /** 's' is the sire, 'sd' the sire's dam. */
 export type Path = string
-export type End = { do: 'foals'; sex?: 'male' | 'female' } | { do: 'grandfoals' } | { do: 'siblings'; only?: 'full' | 'half' } | { do: 'tree' }
+export type End = { do: 'foals'; sex?: 'male' | 'female' } | { do: 'grandfoals'; sex?: 'male' | 'female'; via?: 'sire' | 'dam'; great?: boolean } | { do: 'siblings'; only?: 'full' | 'half'; sex?: 'male' | 'female' } | { do: 'tree' }
 export type Ask =
   | { do: 'family'; paths: Path[]; end?: End } // of one horse: these ancestors, or what the end asks of them
   | { do: 'related' } | { do: 'common' } // of two horses
@@ -21,11 +21,25 @@ for (const [words, paths] of [
   ['sire sires father dad papa baap bap baapu pita pitaji abba sired', 's'], ['dam dams mother mom mummy maa ma mata mataji ammi maata', 'd'], ['parents parent', 's d'],
   ['dada dadaji', 'ss'], ['dadi dadiji', 'sd'], ['nana nanaji damsire', 'ds'], ['nani naniji', 'dd'],
   ['grandsire grandsires grandfather grandfathers grandpa', 'ss ds'], ['granddam granddams grandmother grandmothers grandma', 'sd dd'], ['grandparents grandparent', 'ss sd ds dd'],
-  ['greatgrandsire greatgrandfather', 'sss sds dss dds'], ['greatgranddam greatgrandmother', 'ssd sdd dsd ddd'], ['pardada', 'sss'], ['pardadi', 'ssd'], ['parnana', 'dds'], ['parnani', 'ddd'],
+  ['greatgrandsire greatgrandsires greatgrandfather greatgrandfathers greatgrandpa', 'sss sds dss dds'], ['greatgranddam greatgranddams greatgrandmother greatgrandmothers greatgrandma', 'ssd sdd dsd ddd'], ['greatgrandparents greatgrandparent', 'sss ssd sds sdd dss dsd dds ddd'],
+  ['greatgreatgrandsire greatgreatgrandfather', 'ssss ssds sdss sdds dsss dsds ddss ddds'], ['greatgreatgranddam greatgreatgrandmother', 'sssd ssdd sdsd sddd dssd dsdd ddsd dddd'], ['pardada pardadaji', 'sss'], ['pardadi pardadiji', 'ssd'], ['parnana parnanaji', 'dds'], ['parnani parnaniji', 'ddd'],
 ]) for (const w of set(words)) PARENTS[w] = paths.split(' ')
 
 const FOALS = set('foal foals offspring progeny child children kid kids get produce bachcha bachche bachchi bachchiyan bachchon bachon bachcho aulad santan paida'), SONS = set('son sons colt colts beta bete beton ladka ladke'), DAUGHTERS = set('daughter daughters filly fillies beti betiyan betiyon betiya ladki ladkiyan')
-const GRANDFOALS = set('grandchild grandchildren grandfoal grandfoals grandson grandsons granddaughter granddaughters pota pote poti potiyan nati natin nawasa')
+type Grand = Omit<Extract<End, { do: 'grandfoals' }>, 'do'>
+const GRANDFOALS: Record<string, Grand> = {}
+for (const [words, what] of [
+  ['grandchild grandchildren grandfoal grandfoals', {}], ['grandson grandsons', { sex: 'male' }], ['granddaughter granddaughters', { sex: 'female' }],
+  ['pota pote poton', { sex: 'male', via: 'sire' }], ['poti potiyan potiyon', { sex: 'female', via: 'sire' }], ['nati nawasa nawase navasa navase', { sex: 'male', via: 'dam' }], ['natin nawasi navasi nawasiyan', { sex: 'female', via: 'dam' }],
+  ['greatgrandchild greatgrandchildren greatgrandfoal greatgrandfoals', { great: true }], ['greatgrandson greatgrandsons', { great: true, sex: 'male' }], ['greatgranddaughter greatgranddaughters', { great: true, sex: 'female' }],
+  ['parpota parpote padpota padpote', { great: true, sex: 'male', via: 'sire' }], ['parpoti parpotiyan padpoti', { great: true, sex: 'female', via: 'sire' }],
+] as [string, Grand][]) for (const w of set(words)) GRANDFOALS[w] = what
+/** Brothers and sisters of the sire or the dam: whose, and which. */
+const UNCLES: Record<string, [Path[], 'male' | 'female']> = {}
+for (const [words, paths, sex] of [
+  ['uncle uncles', 's d', 'male'], ['aunt aunts aunty aunties', 's d', 'female'], ['chacha chache chachaji kaka tau tauji taya', 's', 'male'], ['bua buaji bhua phupi fufi', 's', 'female'],
+  ['mama mamaji mame', 'd', 'male'], ['mausi mausiji masi maasi', 'd', 'female'],
+] as [string, string, 'male' | 'female'][]) for (const w of set(words)) UNCLES[w] = [paths.split(' '), sex]
 const SIBLINGS = set('sibling siblings brother brothers sister sisters behan behen bahan bahen behne behnen bhai'), FULL = set('full sage saga sagi'), HALF = set('half sautele sautela sauteli')
 const TREE = set('bloodline bloodlines pedigree pedigrees tree ancestor ancestors ancestry lineage line lines family khandan khandaan vansh vanshavali purvaj generation generations pidhi pidhiyan peedhi nasl chart')
 const RELATED = set('related common relation relationship rishta rishtedar rishtedari')
@@ -37,10 +51,10 @@ const MEANING = set('matlab mean means meaning define definition kehte kehta kah
 const SHOW = set('who whos what whats is are the a an me show tell give list about all please of for in s kaun kon kaunsa kya hai hain h he ho ka ke ki batao bata batao do de dena dikhao dikha dikhaiye bataiye bare mein me jankari info information details detail poori puri pura full horse ghoda ghode ghodi bhai yaar yar bro sir ji zara jara mujhe hame')
 const STOP = set('was were does do did has have had any many much how which whom whose that this these those to by from with same out name names naam sa si se kis kiska kiski kiske kisne kisi kise kitne kitna kitni kaunsi kaunse konsa konsi konse kahan where not nahi na ko ne tha the thi diye diya di hua hue hui hota hoti hote ek hi bhi verified verify confirmed check can could you your i my we us know want would like tum aap apna mera meri mere sakte sakta sakti chahiye karo kar raha register record recorded data mare mares stallion stallions horses animal other between their there on it its then than kaise each also both full half paternal maternal side first last hello hi namaste ok thanks kind type gen gens teen char tak until back whether actually really am be been could should let see find search get')
 
-const known = (w: string) => { const k = key(w); return /^\d+$/.test(w) || Object.hasOwn(PARENTS, k) || [FOALS, SONS, DAUGHTERS, GRANDFOALS, SIBLINGS, FULL, HALF, TREE, RELATED, OF, JOIN, OTHER, MEANING, SHOW, STOP].some(s => s.has(k)) }
+const known = (w: string) => { const k = key(w); return /^\d+$/.test(w) || Object.hasOwn(PARENTS, k) || Object.hasOwn(GRANDFOALS, k) || Object.hasOwn(UNCLES, k) || [FOALS, SONS, DAUGHTERS, SIBLINGS, FULL, HALF, TREE, RELATED, OF, JOIN, OTHER, MEANING, SHOW, STOP].some(s => s.has(k)) }
 
 /** Words that only Hinglish has. One is enough to answer in Hinglish. */
-const HINGLISH = set('ka ke ki kaun kon kaunsa kaunsi hai hain h kya baap bap maa ma pita mata dada dadi nana nani pardada bachcha bachche beta bete beti betiyan bhai behen behan aur batao bata dikhao naam rishta khandan pidhi vanshavali matlab kis kiska kiski kiske kitne kitni se uska uski uske iska iski iske aulad pota pote ghoda ghodi ghode mein tha thi aaj')
+const HINGLISH = set('ka ke ki kaun kon kaunsa kaunsi hai hain h kya baap bap maa ma pita mata dada dadi nana nani pardada pardadi parnana parnani poti potiyan nati natin nawasa nawase nawasi parpota parpoti chacha tau bua mama mausi bachcha bachche beta bete beti betiyan bhai behen behan aur batao bata dikhao naam rishta khandan pidhi vanshavali matlab kis kiska kiski kiske kitne kitni se uska uski uske iska iski iske aulad pota pote ghoda ghodi ghode mein tha thi aaj')
 export const inHinglish = (parts: Part[]) => parts.some(p => 'word' in p && HINGLISH.has(key(p.word)))
 
 /** Splits a question into words. about: the public ID of the horse that "uska" or "its" stands for. */
@@ -50,7 +64,7 @@ export function wordsOf(question: string, about = '') {
   for (const [from, to] of [
     // Without this, daam (price) and dam would be one word.
     [/\bdaam\b/g, 'price'], [/'s\b/g, " 's "], [/[^\p{L}\p{M}\p{N}']+/gu, ' '], [/ '(?!s )|'(?= )/g, ' '],
-    [/\bgrand (?=sire|dam|father|mother|parent|child|son|daughter|foal)/g, 'grand'], [/\bgreat grand/g, 'greatgrand'], [/\bpaternal grand(?:sire|father)\b/g, 'dada'], [/\bmaternal grand(?:sire|father)\b/g, 'damsire'], [/\bpaternal grand(?:dam|mother)\b/g, 'dadi'], [/\bmaternal grand(?:dam|mother)\b/g, 'nani'], [/\b(?:dam|broodmare) sire\b/g, 'damsire'],
+    [/\bgrand (?=sire|dam|father|mother|parent|child|son|daughter|foal)/g, 'grand'], [/\bgreat great grand/g, 'greatgreatgrand'], [/\bgreat grand/g, 'greatgrand'], [/\bpaternal grand(?:sire|father)\b/g, 'dada'], [/\bmaternal grand(?:sire|father)\b/g, 'damsire'], [/\bpaternal grand(?:dam|mother)\b/g, 'dadi'], [/\bmaternal grand(?:dam|mother)\b/g, 'nani'], [/\b(?:dam|broodmare) sire\b/g, 'damsire'],
     [/\bsired by (?=which|what|who|kis|kaun)/g, 'sire '], [/\bsired by\b/g, 'foals of'], [/\b(?:horses|horse|foals|by) by\b/g, 'foals of'], [/\b(did|does|has|have|ne) (.+?) sired?\b/g, '$1 $2 foals'], [/\bborn (?:to|of|from|by)\b/g, 'foals of'], [/\bsired (?=which|what|kis|kitne|how)/g, "'s foals "],
   ] as [RegExp, string][]) s = s.replace(from, to)
   return s.trim().split(/\s+/).filter(Boolean).slice(0, 40)
@@ -82,6 +96,9 @@ export function partsOf(words: string[], isName: (s: string) => boolean): Part[]
   return parts
 }
 
+/** "pota aur nawasa" asks for every grandson: only what both words say stays. */
+const both = (a: Extract<End, { do: 'grandfoals' }>, b: Extract<End, { do: 'grandfoals' }>): End => ({ do: 'grandfoals', ...(a.sex === b.sex && a.sex && { sex: a.sex }), ...(a.via === b.via && a.via && { via: a.via }), ...(a.great && b.great && { great: true }) })
+
 type Step = { paths?: Path[]; end?: End }
 /** The relation that these parts ask for. */
 export function understand(parts: Part[]): Ask {
@@ -91,7 +108,8 @@ export function understand(parts: Part[]): Ask {
   const step = (w: string, before: string): Step | null => {
     if (Object.hasOwn(PARENTS, w)) return whose && !has(FOALS) && !has(SONS) && !has(DAUGHTERS) && names === 1 ? { end: { do: 'foals' } } : { paths: PARENTS[w] }
     if (foalWord(w)) return whose ? { paths: ['s', 'd'] } : { end: { do: 'foals', ...(SONS.has(w) && { sex: 'male' as const }), ...(DAUGHTERS.has(w) && { sex: 'female' as const }) } }
-    if (GRANDFOALS.has(w)) return { end: { do: 'grandfoals' } }
+    if (Object.hasOwn(GRANDFOALS, w)) return { end: { do: 'grandfoals', ...GRANDFOALS[w] } }
+    if (Object.hasOwn(UNCLES, w)) return { paths: UNCLES[w][0], end: { do: 'siblings', only: pick, sex: UNCLES[w][1] } }
     // "bhai" is also how one speaks to a friend.
     if (SIBLINGS.has(w)) return w === 'bhai' && !OF.has(before) && !HALF.has(before) && !FULL.has(before) && !SIBLINGS.has(before) ? null : { end: { do: 'siblings', only: pick } }
     if (TREE.has(w)) return { end: { do: 'tree' } }
@@ -120,7 +138,7 @@ export function understand(parts: Part[]): Ask {
     list.forEach((p, i) => {
       if (!('word' in p)) return
       const w = key(p.word), before = list[i - 1], s = step(w, before && 'word' in before ? key(before.word) : i ? '' : start), last = out.at(-1)
-      if (s) { if (last && !apart && last.paths && s.paths) last.paths = [...new Set([...last.paths, ...s.paths])].sort().reverse(); else if (last?.end && s.end?.do === last.end.do && (!apart || s.end.do !== 'foals')) { if (last.end.do === 'foals') last.end = { do: 'foals' } } else out.push({ ...s }); apart = false }
+      if (s) { if (last && !apart && last.paths && s.paths && !last.end && !s.end) last.paths = [...new Set([...last.paths, ...s.paths])].sort().reverse(); else if (last?.end && s.end?.do === last.end.do && (!apart || s.end.do !== 'foals')) { if (last.end.do === 'foals') last.end = { do: 'foals' }; if (last.end.do === 'grandfoals') last.end = both(last.end, s.end as typeof last.end); if (last.end.do === 'siblings' && s.paths) { last.paths = [...new Set([...last.paths ?? [], ...s.paths])]; last.end = { do: 'siblings', only: pick, ...(last.end.sex === (s.end as typeof last.end).sex && { sex: last.end.sex }) } } } else out.push({ ...s }); apart = false }
       else if (!JOIN.has(w) && !FULL.has(w) && !HALF.has(w)) apart = true
     })
     return out
@@ -129,7 +147,7 @@ export function understand(parts: Part[]): Ask {
   if (!all.length) return words.every(w => SHOW.has(w)) ? { do: 'family', paths: [''], end: { do: 'tree' } } : { do: 'no' }
   let paths = ['']
   const ends: End[] = []
-  for (const s of all) { if (s.end) ends.push(s.end); else if (ends.length) return { do: 'no' }; else paths = paths.flatMap(p => s.paths!.map(q => p + q)) }
+  for (const s of all) { if (s.paths) { if (ends.length) return { do: 'no' }; paths = paths.flatMap(p => s.paths!.map(q => p + q)) } if (s.end) ends.push(s.end) }
   if (ends.length === 2 && ends[0].do === ends[1].do) {
     // "Sultan ke bachche ke bachche", but "ancestors of Heera for 3 generations" says one thing twice.
     if (after.filter(s => s.end?.do === 'foals').length === 2) return { do: 'family', paths, end: { do: 'grandfoals' } }

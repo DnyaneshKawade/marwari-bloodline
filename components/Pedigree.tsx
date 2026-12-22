@@ -5,6 +5,7 @@ import { Icon } from './Icon'
 import { useT } from './Language'
 import { Portrait } from './Portrait'
 import { MOST, usePinchZoom } from './usePinchZoom'
+import { ancestorName } from '@/domain/relation'
 import type { Node } from '@/domain/types'
 
 const STEP = 1.3
@@ -43,7 +44,7 @@ export function Pedigree({ id, name, nodes, edit, seeHeld }: { id: number; name:
       const n = by.get(p), role = p.at(-1) === 's' ? 'Sire' : 'Dam', cls = `node ${p.at(-1)} ${p.length === 1 ? 'first' : ''}`, at = { gridColumn: p.length, gridRow: `${row} / span ${span}` }
       if (!n) return <li key={p} className={cls} style={at}>{edit && p.length === 1 ? <Link className="empty add" href={`/horse/${id}/parent/${role.toLowerCase()}`}><Icon name="plus" size={18} />{t(role === 'Sire' ? 'Add sire' : 'Add dam')}</Link> : <span className="empty">{t(role === 'Sire' ? 'Sire not recorded' : 'Dam not recorded')}</span>}</li>
       const sure = n.status === 'verified', shut = n.held && !seeHeld, look = `kin ${shape(span)}`
-      const body = <><span className="kinpic"><Portrait h={n} thumb /></span><b>{n.name}</b><small>{t(role)}{n.year ? ', ' + n.year : ''}</small>
+      const body = <><span className="kinpic"><Portrait h={n} thumb /></span><b>{n.name}</b><small className="rel"><span>{ancestorName(t, p)}</span>{n.year ? <span className="yr">{n.year}</span> : null}</small>
         <small className={sure ? 'sure' : 'unsure'}>{t(n.status === 'rejected' ? 'Rejected' : n.held ? 'Admin is checking' : sure ? 'Verified' : 'Not verified')}</small>{shut ? null : <span className="kingo"><Icon name="next" size={18} /></span>}</>
       return <li key={p} className={cls} style={at}>{shut ? <span className={look}>{body}</span> : <Link className={look} href={`/horse/${n.id}`} prefetch={false}>{body}</Link>}</li>
     })}</ul></div></div>
