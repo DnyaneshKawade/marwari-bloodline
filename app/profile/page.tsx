@@ -2,6 +2,7 @@ import { getT } from '@/server/language'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AboutField } from '@/components/AboutField'
+import { Confirm } from '@/components/Confirm'
 import { Form } from '@/components/Form'
 import { Icon } from '@/components/Icon'
 import { LocationField } from '@/components/LocationField'
@@ -21,7 +22,7 @@ export default async function Profile() {
       {done < steps.length ? <p className="hint">{t('Still to add: {list}', { list: steps.filter(s => !s.done).map(s => t(s.name)).join(', ') })}</p> : null}<p><Link href={`/farm/${me.id}`}>{t('See my page as others see it')}</Link></p></section>
     {me.status === 'active' ? <section className="fields"><h2>{t('Photo of the farm')}</h2>{p.photo ? <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="farmpic" src={`/file/${p.photo}?small`} alt={t('Your farm')} /><Form action={removeFarmPhoto}><button className="quiet">{t('Remove photo')}</button></Form></> : null}
+      <img className="farmpic" src={`/file/${p.photo}?small`} alt={t('Your farm')} /><Confirm action={removeFarmPhoto} forGood text={t('Remove photo')} ask={t('Remove this photo?')}>{null}</Confirm></> : null}
       <Form action={setFarmPhoto} className="fields"><PhotoField name="file" label={t(p.photo ? 'Choose another photo' : 'You with a horse, or the farm itself')} required /><div><button>{t('Save photo')}</button></div></Form></section> : null}
     <Form action={saveProfile} className="fields"><h2>{t('About the farm')}</h2><label>{t('Stud farm name, if any')}<input name="farm" autoComplete="organization" maxLength={60} defaultValue={p.farm} /></label>
       <label>{t('Year it began, if you know')}<input name="founded" inputMode="numeric" maxLength={4} defaultValue={p.founded ?? ''} /></label><AboutField start={p.about} />
