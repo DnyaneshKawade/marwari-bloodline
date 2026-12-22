@@ -25,7 +25,7 @@ export function Form({ action, children, className }: { action: (s: State, f: Fo
     e.preventDefault()
     const f = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)
     startTransition(async () => {
-      for (const [k, v] of [...f]) if (v instanceof File) f.set(k, await shrink(v))
+      for (const [k, v] of Array.from(f)) if (v instanceof File) f.set(k, await shrink(v))
       startTransition(() => send(f))
     })
   }}>

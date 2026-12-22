@@ -93,6 +93,16 @@ footer{background:var(--plum);color:#f5e3c4;margin-top:56px;padding-block:32px c
 @media(min-width:860px){.cards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:36px 22px}.herotext{padding-block:76px 64px;max-width:620px}.hero .w{grid-template-columns:1.1fr 1fr;gap:4vw}.heroart{align-self:end}.arch{height:min(500px,42vw);max-width:none;margin-top:44px}.arch img{padding:64px 12% 22px 9%}.listhead{grid-template-columns:1fr minmax(320px,460px);align-items:end}}
 @media(hover:hover){.card:hover .pic>*{transform:scale(1.045)}button:hover,.btn:hover{filter:brightness(1.08)}}
 
+/* Near me, pairing, contact */
+.tick{display:flex!important;align-items:flex-start;gap:12px!important;font-weight:500!important;cursor:pointer}.tick input{width:26px;min-height:26px;flex:none;padding:0;accent-color:var(--btn)}
+.nearform{display:grid;gap:16px;max-width:620px;justify-items:start}.nearform .place{width:100%}.pick.place li small{color:var(--mute);font-weight:400}
+.page .filters{padding-block:0}.filters.small a{min-height:44px;padding:4px 14px;font-weight:500}
+.mapbox{position:relative}.map{height:min(62vh,460px);border-radius:var(--r);overflow:hidden;background:var(--soft);color:#231a18}.mapbox>p{position:absolute;inset:auto 14px 14px;background:var(--bg);border-radius:10px;padding:10px 14px}
+.mappin{min-height:44px;min-width:44px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #0005;transition:none}.mappin:active{transform:none}.here{width:18px;height:18px;border-radius:50%;background:#1d6fd8;border:3px solid #fff;box-shadow:0 0 0 2px #1d6fd855}
+.map .maplibregl-popup-content{font:inherit;font-size:16px;padding:14px 40px 14px 16px;border-radius:12px}.map .maplibregl-popup-content a{color:#9b1c2b;display:inline-block;padding:7px 0}
+.figure b{font-size:44px;line-height:1}h3{margin:0;font-size:19px}.plainlist{display:grid;gap:6px}
+.stud{display:grid;gap:2px;padding:14px 0 2px;border-top:1px solid var(--line);margin-top:6px}.stud b{font-size:32px;line-height:1.1}.stud span{color:var(--mute)}.report{margin-top:40px}
+
 /* Horse */
 .lead .pic>.model{padding:7% 8% 14%}.pair .model{padding:5%}@media(min-width:860px){.lead .pic>.model{padding:4% 8%}}
 .wins{display:grid;gap:12px}.wins li{display:flex;gap:16px;align-items:flex-start;background:var(--soft);border-radius:var(--r);padding:18px}.wins li>svg{color:var(--hot);flex:none}.wins div{display:grid;gap:3px;justify-items:start;flex:1;min-width:0}.wins b{font-size:21px;line-height:1.15}.wins span:not(.mark){color:var(--mute)}.wins .mark{margin-top:6px;background:var(--bg)}.wins .mark.yes{background:var(--yesbg)}

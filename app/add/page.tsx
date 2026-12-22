@@ -3,6 +3,7 @@ import { Colours } from '@/components/Colours'
 import { Form } from '@/components/Form'
 import { PhotoField } from '@/components/PhotoField'
 import { Picker } from '@/components/Picker'
+import { PlaceField } from '@/components/PlaceField'
 import { Steps } from '@/components/Steps'
 import { today } from '@/domain/breeding'
 import { addHorse } from '@/server/actions/horses'
@@ -16,7 +17,7 @@ export default async function Add() {
   const whose: [string, string][] = [['mine', 'Mine'], ['other', "Someone else's"]]
   return <div className="w page"><h1>Add a horse</h1><Form action={addHorse} className="fields"><Steps names={['Horse', 'Parents', 'Photo and proof']} done="Add horse">
     <div className="step"><Pick name="whose" legend="Whose horse is it?" options={admin ? [whose[1], whose[0]] : whose} />
-      <div className="panel fields more"><label>Owner&apos;s name<input name="owner" maxLength={60} /></label><label>Village or city<input name="place" maxLength={60} /></label><p className="hint">The profile will show this owner, and &quot;Listed by {me.farm || me.name}&quot;.</p></div>
+      <div className="panel fields more"><label>Owner&apos;s name<input name="owner" maxLength={60} /></label><PlaceField /><p className="hint">The profile will show this owner, and &quot;Listed by {me.farm || me.name}&quot;.</p></div>
       <label>Name<input name="name" required maxLength={40} autoComplete="off" /></label>
       <Pick name="sex" legend="Sex" options={[['male', 'Male'], ['female', 'Female']]} /><Colours />
       <label>Date of birth<input name="born" type="date" max={today()} /></label><label>Or only the birth year<input name="year" inputMode="numeric" maxLength={4} placeholder="2015" /></label></div>

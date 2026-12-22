@@ -2,6 +2,7 @@ import { canEdit, canSee } from '@/domain/access'
 import { getMe } from '@/server/auth'
 import { db } from '@/server/db'
 import { getHorse } from '@/server/queries/horses'
+import { openFile } from '@/server/uploads'
 
 export async function GET(r: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params, no = new Response('Not found', { status: 404 })
@@ -12,8 +13,8 @@ export async function GET(r: Request, { params }: { params: Promise<{ id: string
   const open = f.kind === 'photo' && !h.hold
   if (!open) { const me = await getMe(); if (!(f.kind === 'dna' ? canEdit(me, h) : canSee(me, h))) return no }
   const small = f.kind === 'photo' && new URL(r.url).searchParams.has('small')
-  const [d] = await db()<{ data: Buffer; thumb: boolean }[]>`select ${small ? db()`coalesce(thumb, data)` : db()`data`} as data, thumb is not null as thumb from files where id = ${id}`
+  const d = await openFile(id, small)
   if (!d) return no
-  return new Response(new Uint8Array(d.data), { headers: { 'Content-Type': small && d.thumb ? 'image/webp' : f.mime, 'Cache-Control': open ? 'public, max-age=2592000, immutable' : 'private, no-store', 'Content-Security-Policy': "default-src 'none'; sandbox",
+  return new Response(new Uint8Array(d.data), { headers: { 'Content-Type': d.small ? 'image/webp' : f.mime, 'Cache-Control': open ? 'public, max-age=2592000, immutable' : 'private, no-store', 'Content-Security-Policy': "default-src 'none'; sandbox",
     'Content-Disposition': f.mime === 'application/pdf' ? 'attachment; filename="dna-report.pdf"' : 'inline' } })
 }

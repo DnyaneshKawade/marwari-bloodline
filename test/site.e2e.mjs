@@ -113,7 +113,29 @@ await guest.go('/horse/' + raja); await guest.go('/'); await guest.p.locator('.s
 check('instant search opens the horse', (await guest.p.innerText('h1')) === 'Raja')
 await virat.go('/horse/' + prabhas); const ask = await virat.p.getByRole('link', { name: 'Ask the owner on WhatsApp' }).getAttribute('href')
 check('owner can be asked on WhatsApp', decodeURIComponent(ask).includes('/horse/' + prabhas))
-await guest.go('/horse/' + raja); check('phone numbers are never public', !(await guest.p.content()).includes('90000000'))
-for (const path of ['/', '/farms', '/horse/' + prabhas, '/login', '/?q=raja']) { await guest.p.setViewportSize({ width: 360, height: 800 }); await guest.go(path); check('fits a small phone ' + path, await guest.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) }
+await guest.go('/horse/' + raja); check('a number is private until its owner shows it', !(await guest.p.content()).includes('90000000'))
+
+// Contact, place, covering charge, nearby, pairing, reports. Raja belongs to Virat by now.
+const place = async (u, q, first) => { await u.p.fill('[name=place]', q); await u.p.locator('.place li button', { hasText: first }).first().click() }
+await virat.go('/profile'); await place(virat, 'Pali', 'Rajasthan'); await virat.p.check('[name=show]'); await virat.p.fill('[name=contact]', '98290 12345'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main .ok').waitFor()
+check('place is chosen from the list', await virat.p.inputValue('[name=place]') === 'Pali, Rajasthan')
+await guest.go('/horse/' + raja); check('contact buttons show the chosen number only', (await guest.p.getByRole('link', { name: 'Call' }).getAttribute('href')) === 'tel:+919829012345' && !(await guest.p.content()).includes('90000000'))
+await virat.go(`/horse/${raja}/stud`); await virat.p.fill('[name=fee]', 'abc'); await virat.send('Save'); check('a wrong charge is refused', (await virat.main()).includes('in rupees'))
+await virat.p.fill('[name=fee]', '₹ 25,000'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.waitForURL('**/horse/' + raja)
+await guest.go('/horse/' + raja); check('covering charge is public', (await guest.main()).includes('₹25,000')); await guest.go('/?stud=1'); check('at stud filter', await guest.p.locator('.card').count() === 1)
+await rohit.go(`/horse/${raja}/stud`); check('only the owner sets the charge', (await rohit.main()).includes('Not found'))
+await guest.c.route('https://tiles.openfreemap.org/**', r => r.fulfill({ json: { version: 8, sources: {}, layers: [{ id: 'land', type: 'background', paint: { 'background-color': '#eee3d2' } }] } }))
+await guest.c.grantPermissions(['geolocation'], { origin: site }); await guest.c.setGeolocation({ latitude: 26.268412, longitude: 73.005934 })
+await guest.go('/near'); await guest.p.getByRole('button', { name: 'Near me' }).click(); await guest.p.waitForURL('**/near?*at=26.27*'); t = await guest.main()
+check('stallion near me, with distance and charge', /Raja[\s\S]*₹25,000[\s\S]*About \d+ km away, Pali/.test(t) && !guest.p.url().includes('26.268'))
+await guest.p.getByRole('button', { name: 'Show on a map' }).click(); await guest.p.locator('.mappin').click(); await guest.p.locator('.map a', { hasText: 'Raja' }).waitFor(); check('map opens with a pin', true)
+await guest.go('/near?show=farms'); await place(guest, '306401', 'Pali'); await guest.p.waitForURL('**/near?*place=*'); check('farms near a PIN code', (await guest.main()).includes('Virat Stud'))
+await guest.go('/near?show=stud&km=25&at=18.52,73.86'); check('far horses are left out', (await guest.main()).includes('No stallions at stud within 25 km'))
+await guest.go(`/match?sire=${raja}&dam=${prabhas}`); check('a male is not taken as the mare', !(await guest.main()).includes('inbreeding'))
+const filly = await virat.add({ name: 'Filly One', sex: 'female', born: '2020-02-02', sire: { id: raja } })
+await guest.go(`/match?sire=${raja}&dam=${filly}`); check('pairing father and daughter gives 25%', (await guest.main()).includes('25% inbreeding'))
+await rohit.go('/horse/' + raja); await rohit.p.getByText('Report a mistake').click(); await rohit.p.selectOption('[name=reason]', 'Wrong photo'); await rohit.p.getByRole('button', { name: 'Send to admin' }).click(); await rohit.p.getByText('Admin will check this record').waitFor()
+await admin.answer('Wrong photo', 'Dealt with'); check('report reaches admin', true)
+for (const path of ['/', '/farms', '/horse/' + prabhas, '/login', '/?q=raja', '/near?at=26.27,73.01', '/match', '/farm/3']) { await guest.p.setViewportSize({ width: 360, height: 800 }); await guest.go(path); check('fits a small phone ' + path, await guest.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) }
 await browser.close()
 console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0)

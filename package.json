@@ -7,19 +7,21 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/map-files.mjs && next dev",
+    "build": "node scripts/map-files.mjs && next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit --noUnusedLocals",
+    "lint": "oxlint",
     "test": "node --test 'test/*.test.ts'",
     "migrate": "node scripts/migrate.mjs",
     "make-admin": "node scripts/make-admin.mjs",
     "e2e": "node test/site.e2e.mjs",
-    "build:hosted": "node scripts/migrate.mjs && node scripts/first-admin.mjs && next build",
+    "build:hosted": "node scripts/migrate.mjs && node scripts/first-admin.mjs && npm run build",
     "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
     "aws4fetch": "^1.0.20",
+    "maplibre-gl": "^6.23.1",
     "next": "^16.5.3",
     "postgres": "^4.3.0",
     "react": "^19.3.1",

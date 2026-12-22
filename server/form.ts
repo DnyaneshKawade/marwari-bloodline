@@ -4,7 +4,9 @@ import { redirect } from 'next/navigation'
 import { type Birth, today } from '../domain/breeding'
 import { COLOURS, UNKNOWN } from '../domain/colours'
 import type { Me } from '../domain/types'
+import { placeName } from '../domain/places'
 import { getMe } from './auth'
+import { getPlace } from './queries/places'
 
 export type State = { error?: string; ok?: string }
 
@@ -26,9 +28,15 @@ export async function run(work: () => Promise<Result>): Promise<State> {
   return { ok: r.ok }
 }
 
-export async function member(): Promise<Me> {
+export async function signedIn(): Promise<Me> {
   const me = await getMe()
   if (!me) throw new Say('Please log in first.')
+  return me
+}
+
+/** Someone whose account admin has approved. */
+export async function member(): Promise<Me> {
+  const me = await signedIn()
   if (me.status !== 'active') throw new Say('Admin has not approved your account yet. You can look around until then.')
   return me
 }
@@ -77,4 +85,10 @@ export const chip = (f: FormData) => {
   const c = text(f, 'chip', 30).replace(/[\s-]/g, '').toUpperCase()
   if (c && !/^[0-9A-Z]{9,20}$/.test(c)) throw new Say('Check the microchip number. It usually has 15 digits.')
   return c || null
+}
+
+/** A place as typed, with its id when it was chosen from the list. */
+export async function place(f: FormData, k = 'place') {
+  const name = text(f, k, 90), p = name ? await getPlace(num(f, k + '_id')) : null
+  return { name, id: p && placeName(p) === name ? p.id : null }
 }

@@ -3,18 +3,18 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { endSession, ip, startSession, tooMany } from '../auth'
 import { db } from '../db'
-import { Say, type State, admin, num, run, text } from '../form'
+import { Say, type State, admin, num, place, run, signedIn, text } from '../form'
 import { checkPassword, cleanPhone, hashPassword } from '../password'
 import { log } from '../records'
 
 export async function register(_: State, f: FormData) {
   return run(async () => {
-    const name = text(f, 'name'), farm = text(f, 'farm'), place = text(f, 'place'), phone = cleanPhone(text(f, 'phone')), pw = String(f.get('password') ?? '')
-    if (!name || !place) throw new Say('Enter your name and your village or city.')
+    const name = text(f, 'name'), farm = text(f, 'farm'), at = await place(f), phone = cleanPhone(text(f, 'phone')), pw = String(f.get('password') ?? '')
+    if (!name || !at.name) throw new Say('Enter your name and your village or city.')
     if (!phone) throw new Say('Enter a 10-digit Indian mobile number.')
     if (pw.length < 8 || pw.length > 200) throw new Say('Use a password of at least 8 characters.')
     if (await tooMany('reg:' + await ip(), 10)) throw new Say('Too many tries. Please wait 15 minutes.')
-    const [p] = await db()<{ id: number }[]>`insert into people (name, farm, place, phone, password) values (${name}, ${farm}, ${place}, ${phone}, ${await hashPassword(pw)}) on conflict (phone) do nothing returning id`
+    const [p] = await db()<{ id: number }[]>`insert into people (name, farm, place, place_id, phone, contact, password) values (${name}, ${farm}, ${at.name}, ${at.id}, ${phone}, ${f.get('show') ? phone : null}, ${await hashPassword(pw)}) on conflict (phone) do nothing returning id`
     if (!p) throw new Say('This mobile number already has an account. Log in instead.')
     await startSession(p.id)
     return { to: '/' }
@@ -31,6 +31,17 @@ export async function login(_: State, f: FormData) {
     await db()`delete from login_attempts where key = ${'in:' + phone}`
     await startSession(p.id)
     return { to: '/' }
+  })
+}
+
+/** What others see about a member. The number is shown only when the member asks for it. */
+export async function saveProfile(_: State, f: FormData) {
+  return run(async () => {
+    const me = await signedIn(), farm = text(f, 'farm'), at = await place(f), show = !!f.get('show'), contact = show ? cleanPhone(text(f, 'contact')) : null
+    if (!at.name) throw new Say('Enter your village or city.')
+    if (show && !contact) throw new Say('Enter the 10-digit mobile number to show.')
+    await db()`update people set farm = ${farm}, place = ${at.name}, place_id = ${at.id}, contact = ${contact} where id = ${me.id}`
+    return { ok: 'Saved.' }
   })
 }
 

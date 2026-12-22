@@ -1,4 +1,4 @@
-# Marwari Bloodline
+# Marwari Studbook
 
 A public register of Marwari horses: bloodline tree, foals, owners and DNA marks.
 
@@ -57,6 +57,14 @@ Supabase also offers the tables through its own web API. Row level security keep
 - Verified marks always use words and an icon as well as colour.
 - Dark mode, reduced motion, keyboard use and 360 px phones are supported. The site can be installed as an app.
 
-The rules are in `lib/rules.ts`, every change goes through `lib/actions.ts`, and the `history` table keeps who changed what.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for how the code is arranged.
+
+### Photos in Cloudflare R2 (optional)
+
+Set `R2_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`), `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`. New photos and reports then go to that bucket. Keep the bucket private: the site checks who may open a file.
+
+### Map
+
+The map comes from [OpenFreeMap](https://openfreemap.org), which is free and needs no key, but promises no uptime. To change it, edit `STYLE` in `components/PlaceMap.tsx`.
 
 Photos and reports are stored in PostgreSQL, so one database backup covers everything.

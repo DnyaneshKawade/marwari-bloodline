@@ -4,10 +4,12 @@ import type { Me } from '../domain/types'
 import type { Tx } from './db'
 import { Say, num, text } from './form'
 import { lockHorse, log } from './records'
+import { forgetFiles } from './uploads'
 
 /** What a handler gets. Everything runs in one transaction, so an answer is saved completely or not at all. */
 type Ask = { t: Tx; me: Me; id: number; yes: boolean; form: FormData }
-type Decision = { adminOnly: boolean; apply: (ask: Ask) => Promise<void> }
+/** apply may return work to do after the answer is saved. */
+type Decision = { adminOnly: boolean; apply: (ask: Ask) => Promise<void | (() => Promise<void>)> }
 
 const gone = () => new Say('This was already answered. Refresh the page.')
 
@@ -43,7 +45,11 @@ export const DECISIONS: Record<string, Decision> = {
       const h = await lockHorse(t, id)
       const [r] = await t<{ from_id: number }[]>`delete from transfers where horse_id = ${id} and to_id = ${me.id} returning from_id`
       if (!r || r.from_id !== h.owner_id) throw gone()
-      if (yes) await t`insert into ownerships (horse_id, person_id, from_date) values (${id}, ${me.id}, ${today()})`
+      if (yes) {
+        await t`insert into ownerships (horse_id, person_id, from_date) values (${id}, ${me.id}, ${today()})`
+        // The charge was set by the old owner, so the new one starts without it.
+        await t`update horses set at_stud = false, stud_fee = null, stud_note = '' where id = ${id}`
+      }
       await log(t, me, id, yes ? 'Accepted the transfer' : 'Declined the transfer')
     },
   },
@@ -60,9 +66,11 @@ export const DECISIONS: Record<string, Decision> = {
     async apply({ t, me, id, yes }) {
       const h = await lockHorse(t, id)
       if (!h.hold) throw gone()
+      const files = yes ? [] : await t<{ id: string; stored: boolean }[]>`select id, stored from files where horse_id = ${id}`
       if (yes) await t`update horses set hold = null where id = ${id}`
       else await t`delete from horses where id = ${id}`
       await log(t, me, id, yes ? 'Made public' : `Removed entry ${h.name}: ${h.hold}`)
+      return () => forgetFiles(files)
     },
   },
   claim: {
@@ -88,6 +96,14 @@ export const DECISIONS: Record<string, Decision> = {
       if (!to || h.dna !== 'sent' || !file || file.id !== text(form, 'file')) throw gone()
       await t`update horses set dna = ${to} where id = ${id}`
       await log(t, me, id, 'DNA report: ' + to)
+    },
+  },
+  report: {
+    adminOnly: true,
+    async apply({ t, me, id, yes }) {
+      const [r] = await t<{ horse_id: number; reason: string }[]>`update reports set open = false where id = ${id} and open returning horse_id, reason`
+      if (!r) throw gone()
+      await log(t, me, r.horse_id, `${yes ? 'Dealt with' : 'Dismissed'} a report: ${r.reason}`)
     },
   },
 }

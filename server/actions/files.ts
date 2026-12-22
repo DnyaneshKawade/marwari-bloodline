@@ -3,7 +3,7 @@ import { canEdit } from '../../domain/access'
 import { db } from '../db'
 import { Say, type State, member, num, run, text } from '../form'
 import { lockHorse, log } from '../records'
-import { readFile, saveFile } from '../uploads'
+import { forgetFiles, readFile, saveFile } from '../uploads'
 
 export async function addFile(_: State, f: FormData) {
   return run(async () => {
@@ -28,11 +28,13 @@ export async function removePhoto(_: State, f: FormData) {
   return run(async () => {
     const me = await member(), id = num(f, 'horse'), file = text(f, 'file')
     if (!/^[0-9a-f-]{36}$/.test(file)) throw new Say('This photo was not found.')
-    await db().begin(async t => {
+    const gone = await db().begin(async t => {
       if (!canEdit(me, await lockHorse(t, id))) throw new Say('Only the owner can do this.')
-      await t`delete from files where id = ${file} and horse_id = ${id} and kind = 'photo'`
+      const files = await t<{ id: string; stored: boolean }[]>`delete from files where id = ${file} and horse_id = ${id} and kind = 'photo' returning id, stored`
       await log(t, me, id, 'Removed a photo')
+      return files
     })
+    await forgetFiles(gone)
     return { ok: 'Photo removed.' }
   })
 }

@@ -6,8 +6,8 @@ import { COLOURS, UNKNOWN, colourName } from '@/domain/colours'
 import type { Hit } from '@/domain/types'
 
 /** Finds a listed horse by typing, or takes the details of one that is not listed. */
-export function Picker({ name, label, sex }: { name: string; label: string; sex: 'male' | 'female' }) {
-  const [q, setQ] = useState(''), [got, setGot] = useState<Hit | null>(null), [fresh, setFresh] = useState(false), found = useFound(got ? '' : q, sex), id = useId()
+export function Picker({ name, label, sex, start = null, listedOnly }: { name: string; label: string; sex: 'male' | 'female'; start?: Hit | null; listedOnly?: boolean }) {
+  const [q, setQ] = useState(''), [got, setGot] = useState<Hit | null>(start), [fresh, setFresh] = useState(false), found = useFound(got ? '' : q, sex), id = useId()
   const hits = found?.r.horses ?? [], list = hits.length ? <ul>{hits.map(h => <li key={h.id}><button type="button" onClick={() => { setGot(h); setFresh(false) }}><HitRow h={h} /></button></li>)}</ul> : null
   if (got) return <fieldset className="pick"><legend>{label}</legend><input type="hidden" name={name} value={got.id} />
     <div className="got"><HitRow h={got} /><button type="button" className="quiet" onClick={() => { setGot(null); setQ('') }}>Change</button></div></fieldset>
@@ -22,5 +22,5 @@ export function Picker({ name, label, sex }: { name: string; label: string; sex:
   return <fieldset className="pick"><legend><label htmlFor={id}>{label}</label></legend>
     <div className="searchbar"><Icon name="search" /><input id={id} type="search" autoComplete="off" placeholder="Type a name or ID" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }} /></div>
     {list}{found && !hits.length ? <p className="hint">No match for this name.</p> : null}
-    <div><button type="button" className="quiet" onClick={() => setFresh(true)}>Not in the list, add now</button></div></fieldset>
+    {listedOnly ? null : <div><button type="button" className="quiet" onClick={() => setFresh(true)}>Not in the list, add now</button></div>}</fieldset>
 }

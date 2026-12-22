@@ -24,5 +24,9 @@ for (const [n, sex, born, colour, o, dna, s, d, marks = 'vv'] of [
 for (const [n, show, place, year, cls, result, status] of [['Ranbanka', 'Marwari Horse Show', 'Jodhpur', 2019, 'Stallion', 'First', 'verified'], ['Ranbanka', 'Marwari Horse Show', 'Pune', 2021, 'Best animal of the show', 'Winner', 'pending'], ['Shamsher', 'Marwari Horse Show', 'Jodhpur', 2024, 'Colt, two teeth', 'Second', 'verified']])
   await sql`insert into shows (horse_id, show, place, year, class, result, status, added_by) values (${id[n]}, ${show}, ${place}, ${year}, ${cls}, ${result}, ${status}, ${who.d})`
 await sql`insert into pregnancies values (${id.Gulnaar}, ${id.Ranbanka}, '2026-06-10', 'verified', ${who.d})`
+for (const [k, place, district] of [['a', 'Pali', 'Pali'], ['b', 'Jhunjhunu', 'Jhunjhunu'], ['c', 'Nagaur', 'Nagaur'], ['d', 'Pune', 'Pune'], ['u', 'Barmer', 'Barmer']])
+  await sql`update people set contact = phone, place = ${`${place}, ${k === 'd' ? 'Maharashtra' : 'Rajasthan'}`}, place_id = (select id from places where name = ${place} and district = ${district} order by size desc limit 1) where id = ${who[k]}`
+for (const [n, fee, note] of [['Ranbanka', 31000, 'One free repeat covering in the same season'], ['Kohinoor', 21000, ''], ['Rangeela', null, '']])
+  await sql`update horses set at_stud = true, stud_fee = ${fee}, stud_note = ${note} where id = ${id[n]}`
 console.log('Demo horses added. Log in with 9000000101 to 9000000104 and demo-password.')
 await sql.end()

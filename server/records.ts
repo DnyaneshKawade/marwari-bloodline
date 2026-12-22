@@ -27,11 +27,11 @@ export async function insertHorse(t: Tx, me: Me, h: NewHorse) {
 }
 
 /** An owner who is not a member: reuse the same name and place, else add one. No name = not known. */
-export async function outsider(t: Tx, name: string, place: string) {
+export async function outsider(t: Tx, name: string, place: string, placeId: number | null = null) {
   if (!name) return null
   const all = await t<{ id: number; name: string; place: string }[]>`select id, name, place from people where phone is null and lower(left(name, 1)) = lower(left(${name}, 1))`
   const found = all.find(p => nameKey(p.name) === nameKey(name) && nameKey(p.place) === nameKey(place))
-  return found?.id ?? (await t<{ id: number }[]>`insert into people (name, place, status) values (${name}, ${place}, 'active') returning id`)[0].id
+  return found?.id ?? (await t<{ id: number }[]>`insert into people (name, place, place_id, status) values (${name}, ${place}, ${placeId}, 'active') returning id`)[0].id
 }
 
 export async function duplicateOf(t: Tx, name: string, sex: string, born: string | null) {

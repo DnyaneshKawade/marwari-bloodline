@@ -6,7 +6,7 @@ import { db } from '../db'
 export async function waitingFor(me: Me) {
   const sql = db(), admin = me.role === 'admin'
   const mine = admin ? sql`(g.approver_id = ${me.id} or g.approver_id is null)` : sql`g.approver_id = ${me.id}`
-  const [parents, foals, transfers, holds, claims, dna, members, shows] = await Promise.all([
+  const [parents, foals, transfers, holds, claims, dna, members, shows, reports] = await Promise.all([
     sql<{ foal_id: number; role: 'sire' | 'dam'; parent_id: number; foal: string; parent: string; born: string | null; born_year_only: boolean; covered_on: string | null; lister: string; approver_id: number | null; foal_photo: string | null; foal_colour: string; parent_photo: string | null; parent_colour: string }[]>`
       select g.*, f.colour as foal_colour, p.colour as parent_colour, (select id from files where horse_id = f.id and kind = 'photo' order by created_at desc limit 1) as foal_photo, (select id from files where horse_id = p.id and kind = 'photo' order by created_at desc limit 1) as parent_photo, f.name as foal, f.born, f.born_year_only, p.name as parent, l.name as lister from parentage g join horses f on f.id = g.foal_id join horses p on p.id = g.parent_id join people l on l.id = f.listed_by
       where g.status = 'pending' and f.hold is null and ${mine} order by f.id`,
@@ -21,8 +21,9 @@ export async function waitingFor(me: Me) {
       from horses h join lateral (select id, mime from files where horse_id = h.id and kind = 'dna' order by created_at desc limit 1) f on true where h.dna = 'sent' order by h.id` : [],
     admin ? sql<{ id: number; name: string; farm: string; place: string; phone: string }[]>`select id, name, farm, place, phone from people where status = 'new' and phone is not null order by id` : [],
     admin ? sql<(Show & { horse_id: number; name: string; who: string })[]>`select s.*, h.name, p.name as who from shows s join horses h on h.id = s.horse_id join people p on p.id = s.added_by where s.status = 'pending' and h.hold is null order by s.id` : [],
+    admin ? sql<{ id: number; horse_id: number; name: string; reason: string; note: string; who: string }[]>`select r.id, r.horse_id, h.name, r.reason, r.note, p.name as who from reports r join horses h on h.id = r.horse_id join people p on p.id = r.person_id where r.open order by r.id` : [],
   ])
-  return { parents, foals, transfers, holds, claims, dna, members, shows, count: shows.length +  parents.length + foals.length + transfers.length + holds.length + claims.length + dna.length + members.length }
+  return { parents, foals, transfers, holds, claims, dna, members, shows, reports, count: reports.length + shows.length + parents.length + foals.length + transfers.length + holds.length + claims.length + dna.length + members.length }
 }
 
 /** Number for the badge. One small query, because it runs on every page. */
@@ -30,6 +31,6 @@ export async function waitingCount(me: Me) {
   const sql = db(), admin = me.role === 'admin', mine = admin ? sql`(g.approver_id = ${me.id} or g.approver_id is null)` : sql`g.approver_id = ${me.id}`
   const [r] = await sql<{ n: number }[]>`select ((select count(*) from parentage g join horses f on f.id = g.foal_id where g.status = 'pending' and f.hold is null and ${mine})
     + (select count(*) from pregnancies g where status = 'pending' and ${mine}) + (select count(*) from transfers where to_id = ${me.id})
-    ${admin ? sql`+ (select count(*) from horses where hold is not null) + (select count(*) from claims) + (select count(*) from shows s join horses h on h.id = s.horse_id where s.status = 'pending' and h.hold is null) + (select count(*) from horses where dna = 'sent') + (select count(*) from people where status = 'new' and phone is not null)` : sql``})::int as n`
+    ${admin ? sql`+ (select count(*) from horses where hold is not null) + (select count(*) from claims) + (select count(*) from reports where open) + (select count(*) from shows s join horses h on h.id = s.horse_id where s.status = 'pending' and h.hold is null) + (select count(*) from horses where dna = 'sent') + (select count(*) from people where status = 'new' and phone is not null)` : sql``})::int as n`
   return r.n
 }
