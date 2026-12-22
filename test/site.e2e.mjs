@@ -245,6 +245,7 @@ await guest.go('/'); await guest.p.getByRole('link', { name: 'Ask about a bloodl
 t = await askIt('Prabhas ka baap kaun hai?'); check('the assistant names the sire in Hinglish, with its mark', t.includes('Prabhas ka baap Raja hai.') && /[Vv]erified/.test(t))
 check('and in English', (await askIt('Who is the dam of Prabhas?')).includes("Prabhas's dam is Rani."))
 await guest.p.locator('.ask .chip', { hasText: 'Its sire?' }).click(); await guest.p.locator('.say', { hasText: "Prabhas's sire is Raja." }).waitFor(); check('a next question knows the horse', true)
+t = await askIt('Prabhas aur Raja ka rishta'); check('and the relation both ways', t.includes('Prabhas, Raja ka beta hai'))
 check('a wrong name is not guessed', (await askIt('Zorawarkhan ka baap')).includes('nahi mila'))
 check('other subjects are refused', (await askIt('aaj mausam kaisa hai')).includes('sirf ghodon ki bloodline'))
 check('a question cannot carry code', (await askIt('<img src=x onerror=alert(1)> ka baap')).length > 0 && !(await guest.p.locator('.answer img[src=x]').count()))

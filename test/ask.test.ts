@@ -5,7 +5,7 @@ import { HORSES, QUESTIONS } from './questions.ts'
 
 const short = (a: Ask) => {
   if (a.do !== 'family') return a.do
-  const e = a.end, end = !e ? '' : e.do === 'foals' ? e.sex === 'male' ? 'sons' : e.sex === 'female' ? 'daughters' : 'foals' : e.do === 'siblings' ? e.only ?? 'siblings' : e.do
+  const e = a.end, end = !e ? '' : e.do === 'foals' ? e.sex === 'male' ? 'sons' : e.sex === 'female' ? 'daughters' : 'foals' : e.do === 'siblings' ? [e.only ?? 'siblings', e.sex].filter(Boolean).join(' ') : e.do === 'grandfoals' ? `${e.great ? 'great ' : ''}grand${e.sex === 'male' ? 'sons' : e.sex ? 'daughters' : 'foals'}${e.via ? ' via ' + e.via : ''}` : e.do
   return [a.paths.join('+'), end].filter(Boolean).join(' ')
 }
 const read = (q: string) => partsOf(wordsOf(q), s => HORSES.includes(s))
