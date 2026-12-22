@@ -1,0 +1,37 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+import { Form } from '@/components/Form'
+import { GoogleButton, GoogleProblem } from '@/components/GoogleButton'
+import { Icon, type IconName } from '@/components/Icon'
+import { LanguageChoice } from '@/components/Language'
+import { logout, savePassword } from '@/server/actions/accounts'
+import { googleOff, googleReady } from '@/server/google'
+import { getT, getWords } from '@/server/language'
+import { needMember } from '@/server/page'
+import { ownDetails } from '@/server/queries/people'
+
+export const metadata: Metadata = { title: 'Settings' }
+const Row = ({ href, icon, name, children }: { href: string; icon: IconName; name: string; children?: ReactNode }) => <li><Link href={href}><Icon name={icon} /><span><b>{name}</b>{children ? <small>{children}</small> : null}</span><Icon name="next" size={18} /></Link></li>
+
+/** Everything about the member in one place. Long forms have their own page; short ones open here. */
+export default async function Settings({ searchParams }: { searchParams: Promise<{ google?: string | string[] }> }) {
+  const { google } = await searchParams, me = await needMember(), [t, { language }, p] = await Promise.all([getT(), getWords(), ownDetails(me.id)])
+  return <div className="w page settings"><h1>{t('Settings')}</h1>
+    <Link className="me" href={`/farm/${me.id}`}><span className="shot">{p.photo ?
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={`/file/${p.photo}?small`} alt="" /> : <Icon name="farm" size={30} />}</span><span><b>{p.farm || p.name}</b><small>{t('See my page as others see it')}</small></span><Icon name="next" size={18} /></Link>
+    <section><h2>{t('My details')}</h2><ul className="rows">
+      <Row href="/profile" icon="edit" name={t('Photo, farm name and location')}>{p.place}</Row>
+      <Row href="/profile#contact" icon="phone" name={t('Contact number and email')}>{p.contact ? t('Everyone can see {number}', { number: p.contact }) : t('Your number is hidden')}</Row></ul></section>
+    <section><h2>{t('Language')}</h2><LanguageChoice now={language} /></section>
+    <section><h2>{t('Login and password')}</h2><GoogleProblem code={google} />
+      {googleOff && me.role === 'admin' ? <p className="note"><b>Google login is off.</b> {googleOff} Change it in Vercel under Settings, Environment Variables, then redeploy. Only admin sees this.</p> : null}
+      {p.google ? <p className="ok">{t('Connected. You can log in with Google.')}</p> : googleReady ? <><p>{t('Connect your Google account, and you can log in without a password.')}</p><div><GoogleButton>{t('Connect Google')}</GoogleButton></div></> : null}
+      <details><summary className="btn quiet"><Icon name="lock" />{t(p.password ? 'Change password' : 'Set a password')}</summary><Form action={savePassword} className="fields panel">
+        <input type="text" name="username" autoComplete="username" defaultValue={p.phone ?? ''} hidden readOnly />
+        {p.password ? <label>{t('Your present password')}<input name="old" type="password" autoComplete="current-password" required maxLength={200} /></label> : null}
+        <label>{t('New password, at least 8 characters')}<input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={200} /></label><div><button>{t('Save')}</button></div></Form></details></section>
+    <section><h2>{t('More')}</h2><ul className="rows"><Row href="/farms" icon="farm" name={t('Stud farms')} />{me.role === 'admin' ? <Row href="/members" icon="user" name={t('Members')} /> : null}<Row href="/privacy" icon="lock" name={t('Privacy')} /></ul></section>
+    <form action={logout}><button className="quiet">{t('Log out')}</button></form></div>
+}

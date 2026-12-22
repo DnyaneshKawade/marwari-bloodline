@@ -8,7 +8,6 @@ import { NavLink } from '@/components/NavLink'
 import { SearchButton, SearchDialog } from '@/components/Search'
 import './globals.css'
 import type { Me } from '@/domain/types'
-import { logout } from '@/server/actions/accounts'
 import { translator } from '@/domain/language'
 import { getMe } from '@/server/auth'
 import { getWords } from '@/server/language'
@@ -45,12 +44,12 @@ export default async function Layout({ children }: { children: ReactNode }) {
     <header className="top"><div className="w"><Link href="/" className="logo"><Logo />Marwari Studbook</Link>
       <nav className="wide" aria-label="Main"><NavLink href="/">{t('Horses')}</NavLink><NavLink href="/farms">{t('Stud farms')}</NavLink>{me ? <><NavLink href="/approvals">{t('Approvals')}{badge}</NavLink><NavLink href="/add">{t('Add horse')}</NavLink></> : null}{me?.role === 'admin' ? <NavLink href="/members">{t('Members')}</NavLink> : null}</nav>
       <SearchButton className="iconbtn wide"><Icon name="search" /><span className="sr">{t('Search')}</span></SearchButton>
-      {me ? <details className="account"><summary><Icon name="user" /><span>{me.name.split(' ')[0]}</span></summary><div><Link href={`/farm/${me.id}`}>{me.farm || t('My horses')}</Link><Link href="/profile">{t('My details')}</Link><Link href="/farms">{t('Stud farms')}</Link>{me.role === 'admin' ? <Link href="/members">{t('Members')}</Link> : null}<form action={logout}><button className="quiet">{t('Log out')}</button></form></div></details>
-        : <Link href="/login" className="login">{t('Log in')}</Link>}<LanguagePicker now={language} /></div></header>
+      {me ? <Link href="/settings" className="account" aria-label={t('Settings')}><Icon name="user" /><span>{me.name.split(' ')[0]}</span></Link>
+        : <Link href="/login" className="login">{t('Log in')}</Link>}{me ? null : <LanguagePicker now={language} />}</div></header>
     <main id="main">{me?.status === 'new' ? <div className="w"><p className="note">{t('Your account is waiting for admin. You can look around now, and add horses once it is approved.')}</p></div> : null}{children}</main>
     <footer><div className="w"><p>{t('Records are added by members. Check the verified marks, and see the papers before you buy.')}</p><p className="row"><Link href="/farms">{t('Stud farms')}</Link><Link href="/privacy">{t('Privacy')}</Link></p></div></footer>
     <nav className="tabs" aria-label="Quick menu"><NavLink href="/"><Icon name="home" />{t('Horses')}</NavLink><SearchButton><Icon name="search" />{t('Search')}</SearchButton><NavLink href={me ? '/add' : '/register'} className="main"><Icon name="plus" size={26} />{t(me ? 'Add' : 'Join')}</NavLink>
-      {me ? <NavLink href="/approvals"><Icon name="bell" />{t('Approvals')}{badge}</NavLink> : <NavLink href="/farms"><Icon name="farm" />{t('Farms')}</NavLink>}<NavLink href={me ? `/farm/${me.id}` : '/login'}><Icon name="user" />{t(me ? 'Mine' : 'Log in')}</NavLink></nav>
+      {me ? <NavLink href="/approvals"><Icon name="bell" />{t('Approvals')}{badge}</NavLink> : <NavLink href="/farms"><Icon name="farm" />{t('Farms')}</NavLink>}<NavLink href={me ? '/settings' : '/login'}><Icon name={me ? 'settings' : 'user'} />{t(me ? 'Settings' : 'Log in')}</NavLink></nav>
     <SearchDialog />
   </LanguageProvider></body></html>
 }

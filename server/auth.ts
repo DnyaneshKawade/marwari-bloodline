@@ -30,6 +30,10 @@ export async function endSession() {
   if (t) await db()`delete from sessions where token_hash = ${hashToken(t)}`
   jar.delete(COOKIE)
 }
+/** After a new password, whoever else was logged in to this account is out. */
+export async function endOtherSessions(id: number) {
+  await db()`delete from sessions where person_id = ${id} and token_hash <> ${hashToken((await cookies()).get(COOKIE)?.value ?? '')}`
+}
 /** Records one try and says whether this key has had too many in 15 minutes. */
 export async function tooMany(key: string, max: number) {
   await db()`delete from login_attempts where at < now() - interval '1 day'`
