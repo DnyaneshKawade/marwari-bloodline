@@ -1,0 +1,37 @@
+# Marwari Bloodline
+
+A public register of Marwari horses: bloodline tree, foals, owners and DNA marks.
+
+## Run it
+
+Needs Node 22.18 or newer and PostgreSQL 16 or newer.
+
+```sh
+npm install
+cp .env.example .env            # set DATABASE_URL and SITE_URL
+set -a; . ./.env; set +a
+npm run migrate
+ADMIN_PASSWORD='10+ characters' npm run make-admin -- 9876543210 "Full name"
+npm run dev                     # http://localhost:3000
+```
+
+`npm run build && npm start` runs the production version. It must be served over HTTPS, because the login cookie is secure-only.
+
+## Checks
+
+- `npm test`: bloodline rules, no database needed.
+- `npm run typecheck`
+- `npm run e2e`: main journeys in a browser, against a running site with an **empty test database**. Set `SITE_URL`, `ADMIN_PHONE`, `ADMIN_PASSWORD`, and `CHROME` (path to a browser).
+
+## Rules
+
+- Sire and dam names show at once. Each has its own mark: owner verified or not verified.
+- The sire is confirmed by the stallion's owner **on the covering day**, the dam by the mare's owner **on the day of birth**. With no covering date, the possible window (315 to 388 days before birth) is used, and admin decides if the owner changed inside it.
+- DNA verified needs a report. Admin checks it. Only the owner and admin can open the file.
+- A member can list someone else's horse. It shows the owner's name and "Listed by". The real owner can claim it later.
+- Likely duplicates stay private until admin checks them.
+- New members can add horses only after admin approves them.
+
+The rules are in `lib/rules.ts`, every change goes through `lib/actions.ts`, and the `history` table keeps who changed what.
+
+Photos and reports are stored in PostgreSQL, so one database backup covers everything.

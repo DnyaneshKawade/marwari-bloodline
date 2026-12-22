@@ -1,0 +1,15 @@
+import postgres from 'postgres'
+
+const g = globalThis as unknown as { sql?: ReturnType<typeof connect> }
+function connect() {
+  const url = process.env.DATABASE_URL
+  if (!url) throw new Error('DATABASE_URL is not set')
+  return postgres(url, {
+    max: 10,
+    // Keep dates as 'YYYY-MM-DD' text, so no time zone can move them.
+    types: { date: { to: 1082, from: [1082], serialize: (x: string) => x, parse: (x: string) => x } },
+  })
+}
+/** Connects on first use, so a build needs no database. */
+export const db = () => (g.sql ??= connect())
+export type Tx = postgres.TransactionSql<{ date: string }>

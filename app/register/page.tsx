@@ -1,0 +1,9 @@
+import type { Metadata } from 'next'
+import { Form } from '@/components/Form'
+import { register } from '@/lib/actions'
+
+export const metadata: Metadata = { title: 'Register' }
+export default function Register() {
+  return <><h1 style={{ margin: '22px 0 14px' }}>Register</h1><Form action={register}><label>Your name<input name="name" autoComplete="name" required maxLength={60} /></label><label>Stud farm name, if any<input name="farm" autoComplete="organization" maxLength={60} /></label><label>Village or city<input name="place" required maxLength={60} /></label>
+    <label>Mobile number<input name="phone" type="tel" autoComplete="username" required /></label><p className="m">Only admin can see your number.</p><label>Password, at least 8 characters<input name="password" type="password" autoComplete="new-password" minLength={8} required /></label><div><button>Register</button></div></Form></>
+}
