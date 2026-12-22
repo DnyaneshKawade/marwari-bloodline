@@ -68,6 +68,7 @@ export function tooClose(a: Birth, b: Birth) {
 const GROWN = 1461
 export const TYPES = { stallion: 'Stallion', colt: 'Colt', mare: 'Mare', filly: 'Filly', gelding: 'Gelding' } as const
 export type HorseType = keyof typeof TYPES
+export const sexOf = (t: HorseType) => t === 'mare' || t === 'filly' ? 'female' as const : 'male' as const
 /** Why the chosen type and the birth date cannot both be right. With only a year known, the whole year counts. */
 export function typeProblem(type: HorseType, b: Birth): string | null {
   if (type === 'gelding') return null

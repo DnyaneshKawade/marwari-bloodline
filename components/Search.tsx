@@ -8,7 +8,7 @@ import { Portrait } from './Portrait'
 import { NO_FILTERS, filterUrl, type Filters } from '@/domain/search'
 import type { Hit } from '@/domain/types'
 
-export type Found = { horses: Hit[]; farms: { id: number; name: string; place: string }[] }
+export type Found = { horses: Hit[]; farms: { id: number; name: string; place: string }[]; similar: boolean }
 /** Results while typing. Old answers never replace newer ones. */
 export function useFound(q: string, sex?: string) {
   const [found, setFound] = useState<{ q: string; r: Found } | null>(null)
@@ -33,7 +33,7 @@ export function SearchBox({ start = '', auto, onGo, filters = NO_FILTERS }: { st
       value={q} onChange={e => { setQ(e.target.value); setAt(-1); setOpen(true) }} onFocus={() => setOpen(true)} onKeyDown={e => {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt(a => { const n = items.length; return n ? (a + (e.key === 'ArrowDown' ? 1 : a < 0 ? 0 : -1) + n) % n : -1 }) }
         if (e.key === 'Escape' && show && !auto) { e.preventDefault(); setOpen(false) } }} /><button>{t('Search')}</button></div>
-    {show ? <div className="hits" id={id} role="listbox" aria-label={t('Results')}>{items.map((x, i) => <Link key={x.key} id={id + i} role="option" aria-selected={i === at} href={x.to} prefetch={false} onClick={() => { setOpen(false); onGo?.() }}>{x.body}</Link>)}
+    {show ? <div className="hits" id={id} role="listbox" aria-label={t('Results')}>{found!.r.similar ? <p role="presentation">{t('No exact match. Similar names:')}</p> : null}{items.map((x, i) => <Link key={x.key} id={id + i} role="option" aria-selected={i === at} href={x.to} prefetch={false} onClick={() => { setOpen(false); onGo?.() }}>{x.body}</Link>)}
       {items.length ? null : <p>{t('No horse or owner matches “{q}”. Try a shorter name.', { q: found!.q })}</p>}</div> : null}
   </form>
 }

@@ -14,4 +14,6 @@ function connect() {
 }
 /** Connects on first use, so a build needs no database. */
 export const db = () => (g.sql ??= connect())
+/** The database, or a transaction in it. */
+export type Sql = ReturnType<typeof db> | Tx
 export type Tx = postgres.TransactionSql<{ date: string }>

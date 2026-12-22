@@ -2,6 +2,7 @@ import 'server-only'
 import { today } from '../domain/breeding'
 import type { Me } from '../domain/types'
 import type { Tx } from './db'
+import { mayAnswer } from './approver'
 import { Say, num, text } from './form'
 import { lockHorse, log } from './records'
 import { forgetFiles } from './uploads'
@@ -13,13 +14,10 @@ type Decision = { adminOnly: boolean; apply: (ask: Ask) => Promise<void | (() =>
 
 const gone = () => new Say('This was already answered. Refresh the page.')
 
-/** Admin also answers for owners who are not members. */
-const mine = (t: Tx, me: Me) => me.role === 'admin' ? t`(approver_id = ${me.id} or approver_id is null or approver_id in (select id from people where phone is null))` : t`approver_id = ${me.id}`
-
 const parent = (role: 'sire' | 'dam'): Decision => ({
   adminOnly: false,
   async apply({ t, me, id, yes, form }) {
-    const [r] = await t`update parentage set status = ${yes ? 'verified' : 'rejected'}, approver_id = ${me.id}, decided_at = now() where foal_id = ${id} and role = ${role} and parent_id = ${num(form, 'parent')} and status = 'pending' and ${mine(t, me)} returning 1`
+    const [r] = await t`update parentage set status = ${yes ? 'verified' : 'rejected'}, approver_id = ${me.id}, decided_at = now() where foal_id = ${id} and role = ${role} and parent_id = ${num(form, 'parent')} and status = 'pending' and ${mayAnswer(t, me)} returning 1`
     if (!r) throw gone()
     await log(t, me, id, `${yes ? 'Verified' : 'Rejected'} the ${role}`)
   },
@@ -33,8 +31,8 @@ export const DECISIONS: Record<string, Decision> = {
     adminOnly: false,
     async apply({ t, me, id, yes, form }) {
       const stallion = num(form, 'parent'), covered = text(form, 'covered')
-      const [r] = yes ? await t`update pregnancies set status = 'verified', approver_id = ${me.id} where mare_id = ${id} and stallion_id = ${stallion} and covered_on = ${covered} and status = 'pending' and ${mine(t, me)} returning 1`
-        : await t`delete from pregnancies where mare_id = ${id} and stallion_id = ${stallion} and covered_on = ${covered} and status = 'pending' and ${mine(t, me)} returning 1`
+      const [r] = yes ? await t`update pregnancies set status = 'verified', approver_id = ${me.id} where mare_id = ${id} and stallion_id = ${stallion} and covered_on = ${covered} and status = 'pending' and ${mayAnswer(t, me)} returning 1`
+        : await t`delete from pregnancies where mare_id = ${id} and stallion_id = ${stallion} and covered_on = ${covered} and status = 'pending' and ${mayAnswer(t, me)} returning 1`
       if (!r) throw gone()
       await log(t, me, id, `${yes ? 'Verified' : 'Rejected'} in foal`)
     },

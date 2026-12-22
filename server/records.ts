@@ -44,7 +44,7 @@ export async function outsider(t: Tx, name: string, at: { place: string } & Part
 }
 
 export async function duplicateOf(t: Tx, name: string, sex: string, born: string | null) {
-  const [d] = await t<{ id: number; name: string }[]>`select id, name from horses where name_key = ${nameKey(name)} and sex = ${sex}
+  const [d] = await t<{ id: number; name: string }[]>`select id, name from horses where (name_key = ${nameKey(name)} or sound = sound_key(${name})) and sex = ${sex}
     ${born ? t`and (born is null or extract(year from born) = ${+born.slice(0, 4)})` : t``} order by id limit 1`
   return d ? `Possible duplicate of ${d.name} (${publicId(d.id)}).` : null
 }
