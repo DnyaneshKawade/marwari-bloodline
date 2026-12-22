@@ -1,7 +1,7 @@
 'use client'
 import { useId, useState } from 'react'
 import type { Hit } from '@/lib/data'
-import { COLOURS } from '@/lib/colours'
+import { COLOURS, colourName, UNKNOWN } from '@/lib/colours'
 import { Icon } from './Icon'
 import { HitRow, useFound } from './Search'
 
@@ -17,7 +17,7 @@ export function Picker({ name, label, sex }: { name: string; label: string; sex:
     <p className="hint">Fill in only what you know.</p>
     <label>Owner&apos;s name<input name={name + '_owner'} maxLength={60} /></label><label>Village or city<input name={name + '_place'} maxLength={60} /></label>
     <label>Birth year<input name={name + '_year'} inputMode="numeric" maxLength={4} /></label>
-    <label>Colour<select name={name + '_colour'}>{COLOURS.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <label>Colour<select name={name + '_colour'}><option value={UNKNOWN}>Not known</option>{COLOURS.filter(c => c.id !== 'other').map(c => <option key={c.id} value={c.id}>{colourName(c.id, '')}</option>)}</select></label>
     <div><button type="button" className="quiet" onClick={() => setFresh(false)}>Search again</button></div></div></fieldset>
   return <fieldset className="pick"><legend><label htmlFor={id}>{label}</label></legend>
     <div className="searchbar"><Icon name="search" /><input id={id} type="search" autoComplete="off" placeholder="Type a name or ID" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }} /></div>

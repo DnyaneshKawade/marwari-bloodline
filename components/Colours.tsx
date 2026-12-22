@@ -1,4 +1,6 @@
-import { COLOURS } from '@/lib/colours'
-/** Coat colours as pictures, so they can be chosen without knowing the English word. */
-export const Colours = ({ name = 'colour', value = 'bay' }: { name?: string; value?: string }) => <fieldset className="coats"><legend>Colour</legend>{COLOURS.map(({ id, name: n, c }) =>
-  <label key={id}><input type="radio" name={name} value={id} defaultChecked={id === value} /><span style={{ background: `linear-gradient(135deg, ${c[0]} 58%, ${c[2]} 58%)` }} />{n}</label>)}</fieldset>
+import { COLOURS, coatUrl } from '@/lib/colours'
+/** Coat colours shown on the model horse, so they can be chosen by eye. */
+export const Colours = ({ value, typed = '' }: { value?: string; typed?: string }) => <><fieldset className="coats"><legend>Colour</legend>{COLOURS.map(c =>
+  // eslint-disable-next-line @next/next/no-img-element
+  <label key={c.id}><input type="radio" name="colour" value={c.id} defaultChecked={c.id === value} required /><img src={coatUrl(c.id)} alt="" width={380} height={352} decoding="async" /><b>{c.name}</b>{c.en ? <small>{c.en}</small> : null}</label>)}</fieldset>
+  <label className="typed">Which colour?<input name="colour_name" maxLength={30} defaultValue={typed} autoComplete="off" /></label></>

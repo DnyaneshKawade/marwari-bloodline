@@ -6,8 +6,8 @@ import { db, type Tx } from './db'
 import { getMe, startSession, endSession, tooMany, ip, type Me } from './auth'
 import { hashPassword, checkPassword, cleanPhone } from './password'
 import { canEdit, isOwner, publicId, type Horse } from './data'
-import { ageOn, damApprover, MIN_MARE_DAYS, MIN_STALLION_DAYS, nameKey, days, ownerOn, parentProblem, PREGNANCY, sireApprover, today, tooClose, type Birth, type Owned } from './rules'
-import { COLOURS } from './colours'
+import { ageOn, SHOW_CLASSES, SHOW_RESULTS, damApprover, MIN_MARE_DAYS, MIN_STALLION_DAYS, nameKey, days, ownerOn, parentProblem, PREGNANCY, sireApprover, today, tooClose, type Birth, type Owned } from './rules'
+import { COLOURS, UNKNOWN } from './colours'
 
 export type State = { error?: string; ok?: string }
 /** A message meant for the person who sent the form. */
@@ -53,7 +53,13 @@ function year(v: string) {
   // The middle of the year, but never a day that has not come yet.
   return [v + '-07-01', today()].sort()[0]
 }
-const colour = (v: string) => COLOURS.some(c => c.id === v) ? v : 'bay'
+function colour(f: FormData) {
+  const id = text(f, 'colour'), typed = text(f, 'colour_name', 30)
+  if (!COLOURS.some(c => c.id === id)) throw new Say('Choose the colour.')
+  if (id === 'other' && !typed) throw new Say('Type the colour.')
+  return { colour: id, colour_name: id === 'other' ? typed : '' }
+}
+const parentColour = (v: string) => COLOURS.some(c => c.id === v && c.id !== 'other') ? v : UNKNOWN
 const log = (t: Tx, me: Me, horse: number | null, what: string) => t`insert into history (person_id, horse_id, what) values (${me.id}, ${horse}, ${what})`
 async function lockHorse(t: Tx, id: number) {
   await t`select 1 from horses where id = ${id} for update`
@@ -123,10 +129,10 @@ export async function resetPassword(_: State, f: FormData) {
 
 /* Horses */
 
-type NewHorse = Birth & { name: string; sex: 'male' | 'female'; colour: string; markings?: string; microchip?: string | null; owner: number | null; from: string | null; hold: string | null }
+type NewHorse = Birth & { name: string; sex: 'male' | 'female'; colour: string; colour_name?: string; markings?: string; microchip?: string | null; owner: number | null; from: string | null; hold: string | null }
 async function insertHorse(t: Tx, me: Me, h: NewHorse) {
-  const [r] = await t<{ id: number }[]>`insert into horses (name, name_key, sex, born, born_year_only, colour, markings, microchip, listed_by, hold)
-    values (${h.name}, ${nameKey(h.name)}, ${h.sex}, ${h.born}, ${h.born_year_only}, ${h.colour}, ${h.markings ?? ''}, ${h.microchip || null}, ${me.id}, ${h.hold}) returning id`
+  const [r] = await t<{ id: number }[]>`insert into horses (name, name_key, sex, born, born_year_only, colour, colour_name, markings, microchip, listed_by, hold)
+    values (${h.name}, ${nameKey(h.name)}, ${h.sex}, ${h.born}, ${h.born_year_only}, ${h.colour}, ${h.colour_name ?? ''}, ${h.markings ?? ''}, ${h.microchip || null}, ${me.id}, ${h.hold}) returning id`
   await t`insert into ownerships (horse_id, person_id, from_date) values (${r.id}, ${h.owner}, ${h.from})`
   await log(t, me, r.id, 'Added ' + h.name)
   return r.id
@@ -157,7 +163,7 @@ async function readParent(t: Tx, me: Me, f: FormData, k: string, sex: 'male' | '
   if (!nameKey(name)) throw new Say(`Enter the name of the ${sex === 'male' ? 'stallion' : 'mare'}.`)
   const born = year(text(f, k + '_year')), owner = text(f, k + '_owner'), place = text(f, k + '_place')
   return { id: 0, name, born, born_year_only: !!born, add: async () => insertHorse(t, me, {
-    name, sex, born, born_year_only: !!born, colour: colour(text(f, k + '_colour')), owner: await outsider(t, owner, place), from: null, hold: await duplicateOf(t, name, sex, born) }) }
+    name, sex, born, born_year_only: !!born, colour: parentColour(text(f, k + '_colour')), owner: await outsider(t, owner, place), from: null, hold: await duplicateOf(t, name, sex, born) }) }
 }
 async function link(t: Tx, me: Me, foal: Birth & { id: number }, role: 'sire' | 'dam', p: Parent, covered: string | null, toAdmin = false) {
   const parent = p.add ? await p.add() : p.id
@@ -195,7 +201,7 @@ export async function addHorse(_: State, f: FormData) {
   return run(async () => {
     const me = await member(), name = text(f, 'name', 40), sex = f.get('sex') === 'female' ? 'female' : 'male', other = f.get('whose') === 'other'
     if (!nameKey(name)) throw new Say('Enter the name of the horse.')
-    const b = birth(f), covered = date(f, 'covered'), microchip = chip(f), ownerName = text(f, 'owner'), place = text(f, 'place')
+    const coat = colour(f), b = birth(f), covered = date(f, 'covered'), microchip = chip(f), ownerName = text(f, 'owner'), place = text(f, 'place')
     if (other && !ownerName) throw new Say("Enter the owner's name.")
     if (!other && !b.born) throw new Say('Enter the date of birth or the birth year.')
     const hasReport = f.get('dna') === 'yes', report = hasReport ? await readFile(f, 'report', true) : null, photo = await readFile(f, 'photo', false)
@@ -207,7 +213,7 @@ export async function addHorse(_: State, f: FormData) {
       if (bad) throw new Say(bad)
       const [twin] = sire?.id && dam?.id && b.born && !b.born_year_only ? await t<{ id: number; name: string }[]>`select h.id, h.name from horses h join parentage s on s.foal_id = h.id and s.parent_id = ${sire.id} join parentage d on d.foal_id = h.id and d.parent_id = ${dam.id} where h.born = ${b.born}` : []
       const hold = twin ? `Possible duplicate of ${twin.name} (${publicId(twin.id)}).` : await duplicateOf(t, name, sex, b.born) ?? (dam && await crowded(t, dam, b))
-      const id = await insertHorse(t, me, { ...b, name, sex, colour: colour(text(f, 'colour')), markings: text(f, 'markings', 200), microchip, hold,
+      const id = await insertHorse(t, me, { ...b, name, sex, ...coat, markings: text(f, 'markings', 200), microchip, hold,
         owner: other ? await outsider(t, ownerName, place) : me.id, from: other || b.born_year_only ? null : b.born })
       const foal = { id, ...b }
       const s = sire && await link(t, me, foal, 'sire', sire, covered), d = dam && await link(t, me, foal, 'dam', dam, null)
@@ -251,7 +257,7 @@ export async function editHorse(_: State, f: FormData) {
   return run(async () => {
     const me = await member(), id = num(f, 'horse'), name = text(f, 'name', 40)
     if (!nameKey(name)) throw new Say('Enter the name of the horse.')
-    const b = birth(f), microchip = chip(f)
+    const coat = colour(f), b = birth(f), microchip = chip(f)
     await db().begin(async t => {
       const h = await lockHorse(t, id)
       if (!canEdit(me, h)) throw new Say('Only the owner can do this.')
@@ -268,7 +274,7 @@ export async function editHorse(_: State, f: FormData) {
         const no = parentProblem(k, k.role === 'sire' ? { name, ...b } : null, k.role === 'dam' ? { name, ...b } : null, null)
         if (no) throw new Say(`This birth date does not fit its foal ${k.name}. ${no}`)
       }
-      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${colour(text(f, 'colour'))}, markings = ${text(f, 'markings', 200)}, microchip = ${microchip} where id = ${id}`
+      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, microchip = ${microchip} where id = ${id}`
       // A new birth date can change who had to approve the parents.
       if (b.born !== h.born || b.born_year_only !== h.born_year_only) for (const p of parents) {
         const own = await owners(t, p.id), by = p.role === 'sire' ? sireApprover(own, b, p.covered_on) : damApprover(own, b)
@@ -312,6 +318,35 @@ export async function clearInFoal(_: State, f: FormData) {
       await log(t, me, id, 'Removed in foal')
     })
     return { to: '/horse/' + id }
+  })
+}
+
+export async function addShow(_: State, f: FormData) {
+  return run(async () => {
+    const me = await member(), id = num(f, 'horse'), show = text(f, 'show', 80), place = text(f, 'place'), cls = text(f, 'class'), result = text(f, 'result'), y = num(f, 'year')
+    if (!show) throw new Say('Enter the name of the show.')
+    if (y < 1950 || y > +today().slice(0, 4)) throw new Say('Enter the year of the show as four digits, such as 2023.')
+    if (!SHOW_CLASSES.includes(cls) || !SHOW_RESULTS.includes(result)) throw new Say('Choose the class and the result.')
+    await db().begin(async t => {
+      const h = await lockHorse(t, id)
+      if (!canEdit(me, h)) throw new Say('Only the owner can do this.')
+      if (h.born && y < +h.born.slice(0, 4)) throw new Say(`${h.name} was not born yet in ${y}.`)
+      const [r] = await t`insert into shows (horse_id, show, place, year, class, result, status, added_by) values (${id}, ${show}, ${place}, ${y}, ${cls}, ${result}, ${me.role === 'admin' ? 'verified' : 'pending'}, ${me.id}) on conflict do nothing returning 1`
+      if (!r) throw new Say('This show and class are already recorded for this horse.')
+      await log(t, me, id, `Added show record: ${result}, ${cls}, ${show} ${y}`)
+    })
+    return { ok: me.role === 'admin' ? 'Show record added.' : 'Show record added. It shows as not verified until admin checks it.' }
+  })
+}
+export async function removeShow(_: State, f: FormData) {
+  return run(async () => {
+    const me = await member(), id = num(f, 'horse')
+    await db().begin(async t => {
+      if (!canEdit(me, await lockHorse(t, id))) throw new Say('Only the owner can do this.')
+      const [r] = await t`delete from shows where id = ${num(f, 'show')} and horse_id = ${id} returning show, year, class, result`
+      if (r) await log(t, me, id, `Removed show record: ${r.result}, ${r.class}, ${r.show} ${r.year}`)
+    })
+    return { ok: 'Show record removed.' }
   })
 }
 
@@ -384,6 +419,11 @@ export async function decide(_: State, f: FormData) {
         return log(t, me, id, yes ? 'Accepted the transfer' : 'Declined the transfer')
       }
       if (!isAdmin) throw new Say('Only admin can do this.')
+      if (what === 'show') {
+        const [r] = yes ? await t`update shows set status = 'verified' where id = ${id} and status = 'pending' returning horse_id, show, year` : await t`delete from shows where id = ${id} and status = 'pending' returning horse_id, show, year`
+        if (!r) throw gone()
+        return log(t, me, r.horse_id, `${yes ? 'Verified' : 'Rejected'} show record: ${r.show} ${r.year}`)
+      }
       const h = await lockHorse(t, id)
       if (what === 'hold') {
         if (!h.hold) throw gone()

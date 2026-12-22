@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Ears, Icon } from '@/components/Icon'
-import { Portrait } from '@/components/Portrait'
+import { coatUrl } from '@/lib/colours'
 import { SearchBox } from '@/components/Search'
 import { Cards } from '@/components/ui'
 import { searchHorses, totals, TYPES } from '@/lib/data'
@@ -15,7 +15,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const to = (o: { type?: string; dna?: boolean; page?: number }) => { const n = { type, dna, page: 1, ...o }, p = new URLSearchParams({ ...(q && { q }), ...(n.type && { type: n.type }), ...(n.dna && { dna: '1' }), ...(n.page > 1 && { page: String(n.page) }) }).toString(); return p ? '/?' + p : '/' }
   return <>{plain ? <section className="hero"><div className="w"><div className="herotext"><h1>Trace any Marwari horse</h1><p>See its bloodline, foals and owners, and what has been verified.</p><SearchBox />
       {sum!.horses ? <dl><div><dt>Horses</dt><dd>{sum!.horses.toLocaleString('en-IN')}</dd></div><div><dt>Stud farms</dt><dd>{sum!.farms.toLocaleString('en-IN')}</dd></div><div><dt>DNA verified</dt><dd>{sum!.dna.toLocaleString('en-IN')}</dd></div></dl> : null}</div>
-      <div className="heroart" aria-hidden="true"><Portrait h={{ name: '', photo: null, colour: 'chestnut' }} /></div></div></section>
+      <div className="heroart" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={coatUrl('chestnut')} alt="" width={380} height={352} fetchPriority="high" /></div></div></section>
     : <div className="w listhead"><h1>{q ? `Results for “${q}”` : type in NAMES ? NAMES[type as keyof typeof NAMES] : 'Horses'}</h1><SearchBox start={q} key={q} /></div>}
     <div className="w"><nav className="filters" aria-label="Show"><Link href={to({ type: '' })} scroll={false} aria-current={!type ? 'true' : undefined}>All</Link>{TYPES.map(t => <Link key={t} href={to({ type: t })} scroll={false} aria-current={t === type ? 'true' : undefined}>{NAMES[t]}</Link>)}<Link href={to({ dna: !dna })} scroll={false} aria-current={dna ? 'true' : undefined}><Icon name="dna" size={18} />DNA verified</Link></nav>
       {rows.length ? <Cards rows={rows} /> : <div className="blank"><Ears size={54} /><h2>{plain ? 'The register is empty' : 'No horse matches this'}</h2><p>{plain ? 'Add the first horse to start its bloodline.' : 'Try a shorter name, or remove a filter.'}</p><Link className="btn" href={plain ? '/add' : '/'}>{plain ? 'Add a horse' : 'Show all horses'}</Link></div>}

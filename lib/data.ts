@@ -6,7 +6,7 @@ import type { Me } from './auth'
 
 export type Horse = {
   id: number; name: string; name_key: string; sex: 'male' | 'female'; born: string | null; born_year_only: boolean
-  colour: string; markings: string; microchip: string | null; dna: 'none' | 'sent' | 'verified' | 'mismatch'
+  colour: string; colour_name: string; markings: string; microchip: string | null; dna: 'none' | 'sent' | 'verified' | 'mismatch'
   listed_by: number; hold: string | null; photo: string | null
   owner_id: number | null; owner_name: string | null; owner_farm: string | null; owner_place: string | null; owner_member: boolean | null
   sire_name: string | null; sire_status: Status | null; dam_name: string | null; dam_status: Status | null
@@ -70,6 +70,8 @@ export const ownersOf = (id: number) => db()<{ person_id: number | null; from_da
   select o.person_id, o.from_date, p.name, p.farm, p.phone is not null as member from ownerships o left join people p on p.id = o.person_id where horse_id = ${id} order by seq`
 export const pregnancyOf = async (id: number) => (await db()<{ stallion_id: number; stallion: string; covered_on: string; status: Status; approver_name: string | null }[]>`
   select g.*, h.name as stallion, p.name as approver_name from pregnancies g join horses h on h.id = g.stallion_id left join people p on p.id = g.approver_id where mare_id = ${id}`)[0] ?? null
+export type Show = { id: number; show: string; place: string; year: number; class: string; result: string; status: 'pending' | 'verified' }
+export const showsOf = (id: number) => db()<Show[]>`select id, show, place, year, class, result, status from shows where horse_id = ${id} order by year desc, id desc`
 export const filesOf = (id: number, kind: string) => db()<{ id: string; mime: string }[]>`select id, mime from files where horse_id = ${id} and kind = ${kind} order by created_at desc`
 export const getPerson = async (id: number): Promise<Person | null> => Number.isInteger(id) && id > 0 && id <= 2147483647
   ? (await db()<Person[]>`select id, name, farm, place, phone is not null as member from people where id = ${id} and status <> 'blocked'`)[0] ?? null : null
@@ -78,7 +80,7 @@ export const getPerson = async (id: number): Promise<Person | null> => Number.is
 export async function waitingFor(me: Me) {
   const sql = db(), admin = me.role === 'admin'
   const mine = admin ? sql`(g.approver_id = ${me.id} or g.approver_id is null)` : sql`g.approver_id = ${me.id}`
-  const [parents, foals, transfers, holds, claims, dna, members] = await Promise.all([
+  const [parents, foals, transfers, holds, claims, dna, members, shows] = await Promise.all([
     sql<{ foal_id: number; role: 'sire' | 'dam'; parent_id: number; foal: string; parent: string; born: string | null; born_year_only: boolean; covered_on: string | null; lister: string; approver_id: number | null; foal_photo: string | null; foal_colour: string; parent_photo: string | null; parent_colour: string }[]>`
       select g.*, f.colour as foal_colour, p.colour as parent_colour, (select id from files where horse_id = f.id and kind = 'photo' order by created_at desc limit 1) as foal_photo, (select id from files where horse_id = p.id and kind = 'photo' order by created_at desc limit 1) as parent_photo, f.name as foal, f.born, f.born_year_only, p.name as parent, l.name as lister from parentage g join horses f on f.id = g.foal_id join horses p on p.id = g.parent_id join people l on l.id = f.listed_by
       where g.status = 'pending' and f.hold is null and ${mine} order by f.id`,
@@ -92,8 +94,9 @@ export async function waitingFor(me: Me) {
       (select p.name from parentage g join horses p on p.id = g.parent_id where g.foal_id = h.id and role = 'dam') as dam
       from horses h join lateral (select id, mime from files where horse_id = h.id and kind = 'dna' order by created_at desc limit 1) f on true where h.dna = 'sent' order by h.id` : [],
     admin ? sql<{ id: number; name: string; farm: string; place: string; phone: string }[]>`select id, name, farm, place, phone from people where status = 'new' and phone is not null order by id` : [],
+    admin ? sql<(Show & { horse_id: number; name: string; who: string })[]>`select s.*, h.name, p.name as who from shows s join horses h on h.id = s.horse_id join people p on p.id = s.added_by where s.status = 'pending' and h.hold is null order by s.id` : [],
   ])
-  return { parents, foals, transfers, holds, claims, dna, members, count: parents.length + foals.length + transfers.length + holds.length + claims.length + dna.length + members.length }
+  return { parents, foals, transfers, holds, claims, dna, members, shows, count: shows.length +  parents.length + foals.length + transfers.length + holds.length + claims.length + dna.length + members.length }
 }
 
 /** Number for the badge. One small query, because it runs on every page. */
@@ -101,7 +104,7 @@ export async function waitingCount(me: Me) {
   const sql = db(), admin = me.role === 'admin', mine = admin ? sql`(g.approver_id = ${me.id} or g.approver_id is null)` : sql`g.approver_id = ${me.id}`
   const [r] = await sql<{ n: number }[]>`select ((select count(*) from parentage g join horses f on f.id = g.foal_id where g.status = 'pending' and f.hold is null and ${mine})
     + (select count(*) from pregnancies g where status = 'pending' and ${mine}) + (select count(*) from transfers where to_id = ${me.id})
-    ${admin ? sql`+ (select count(*) from horses where hold is not null) + (select count(*) from claims) + (select count(*) from horses where dna = 'sent') + (select count(*) from people where status = 'new' and phone is not null)` : sql``})::int as n`
+    ${admin ? sql`+ (select count(*) from horses where hold is not null) + (select count(*) from claims) + (select count(*) from shows s join horses h on h.id = s.horse_id where s.status = 'pending' and h.hold is null) + (select count(*) from horses where dna = 'sent') + (select count(*) from people where status = 'new' and phone is not null)` : sql``})::int as n`
   return r.n
 }
 const g = globalThis as unknown as { totals?: { at: number; v: Promise<{ horses: number; farms: number; dna: number }> } }

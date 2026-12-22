@@ -1,8 +1,9 @@
 // Makes the first admin from ADMIN_NAME, ADMIN_PHONE and ADMIN_PASSWORD. Does nothing once an admin exists.
 import postgres from 'postgres'
+import { pg } from '../lib/pg.ts'
 import { hashPassword, cleanPhone } from '../lib/password.ts'
 
-const sql = postgres(process.env.DATABASE_URL, { max: 1 })
+const sql = postgres(process.env.DATABASE_URL, { ...pg(process.env.DATABASE_URL ?? ''), max: 1 })
 const [has] = await sql`select 1 from people where role = 'admin' limit 1`
 if (!has) {
   const phone = cleanPhone(process.env.ADMIN_PHONE ?? ''), pw = process.env.ADMIN_PASSWORD ?? '', name = process.env.ADMIN_NAME?.trim() || 'Admin'

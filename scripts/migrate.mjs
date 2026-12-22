@@ -1,7 +1,8 @@
 import postgres from 'postgres'
+import { pg } from '../lib/pg.ts'
 import { readdir, readFile } from 'node:fs/promises'
 
-const sql = postgres(process.env.DATABASE_URL, { max: 1, onnotice: () => {} })
+const sql = postgres(process.env.DATABASE_URL, { ...pg(process.env.DATABASE_URL ?? ''), max: 1, onnotice: () => {} })
 await sql`create table if not exists migrations (name text primary key)`
 const done = new Set((await sql`select name from migrations`).map(r => r.name))
 const dir = new URL('../db/', import.meta.url)

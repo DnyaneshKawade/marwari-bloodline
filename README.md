@@ -21,9 +21,15 @@ npm run dev                     # http://localhost:3000
 
 ## Put it online
 
-`render.yaml` sets up the website and database on Render. Open `https://render.com/deploy?repo=` followed by this repository's address, and enter the first admin's name, mobile number and a password of 10 or more characters. Every push to `main` then updates the site.
+1. In Supabase, make a new project for this site alone, in Singapore. Use a database password of letters and numbers only.
+2. Press Connect and copy the **Session pooler** address (port 5432). Put the password in place of `[YOUR-PASSWORD]`.
+3. Open `https://render.com/deploy?repo=` followed by this repository's address. Paste the address as `DATABASE_URL`, and enter the first admin's name, mobile number and a password of 10 or more characters.
 
-The free plan is for trials only: the site sleeps when unused, and the free database is deleted after 30 days (plus a 14-day grace period) and has no backups. Move both to paid plans before real records go in.
+The tables are made on the first start. Every push to `main` then updates the site.
+
+The free plans are for trials: the site sleeps when unused, Supabase pauses a project after a week without use, and there are no backups. Move to paid plans before real records go in.
+
+Supabase also offers the tables through its own web API. Row level security keeps that closed, so every new table needs `enable row level security` and every new view `security_invoker` (see `db/003_shows.sql`).
 
 ## Checks
 

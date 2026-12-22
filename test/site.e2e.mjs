@@ -25,7 +25,7 @@ async function person() {
     async add(f) {
       await u.go('/add')
       await p.locator('label', { has: p.locator(`[name=whose][value=${f.owner ? 'other' : 'mine'}]`) }).click(); if (f.owner) await p.fill('[name=owner]', f.owner)
-      await p.fill('[name=name]', f.name); await p.locator('label', { has: p.locator(`[name=sex][value=${f.sex ?? 'male'}]`) }).click()
+      await p.fill('[name=name]', f.name); await p.locator('label', { has: p.locator(`[name=sex][value=${f.sex ?? 'male'}]`) }).click(); await p.locator('label', { has: p.locator(`[name=colour][value=${f.colour ?? 'bay'}]`) }).click(); if (f.typed) await p.fill('[name=colour_name]', f.typed)
       for (const k of ['born', 'year']) if (f[k]) await p.fill(`[name=${k}]`, f[k])
       await p.getByRole('button', { name: 'Next: parents' }).click(); if (f.covered) await p.fill('[name=covered]', f.covered)
       if (f.sire) await u.pick('Sire (father)', f.sire)
@@ -60,7 +60,8 @@ let t = await rohit.main()
 check('own horse added; sire shows as not verified', t.includes('Rohit Stud') && t.includes('Old King') && t.includes('Stallion owner not verified'))
 const img = await rohit.p.locator('.lead img').getAttribute('src'), photo = await (await guest.c.request.get(site + img)).body(), meta = await sharp(photo).metadata()
 check('photo is public, small and without hidden details', meta.width <= 1600 && !meta.exif)
-const mohini = await rohit.add({ name: 'Mohini', sex: 'female', born: '2016-04-01' })
+const mohini = await rohit.add({ name: 'Mohini', sex: 'female', born: '2016-04-01', colour: 'other', typed: 'Smoky cream' })
+check('a colour can be typed', (await rohit.main()).includes('Smoky cream'))
 
 const prabhas = await virat.add({ name: 'Prabhas', born: '2025-03-05', sire: { id: raja }, dam: { new: 'Rani', owner: 'Rahul Rai' } })
 t = await virat.main()
@@ -70,6 +71,9 @@ check('foal is in the results, marked', t.includes('Results: 1 foal') && t.inclu
 await rohit.answer('Prabhas', 'Approve'); await guest.go('/horse/' + raja)
 check('stallion owner verifies', (await guest.main()).includes('1 verified'))
 
+await rohit.go('/horse/' + raja); await rohit.p.getByText('Add a show record').click(); await rohit.p.fill('[name=show]', 'Test Show'); await rohit.p.fill('[name=year]', '2020'); await rohit.p.selectOption('[name=class]', 'Stallion'); await rohit.p.selectOption('[name=result]', 'First'); await rohit.p.getByRole('button', { name: 'Add show record', exact: true }).click(); await rohit.p.locator('.wins li').waitFor()
+await guest.go('/horse/' + raja); check('show record starts as not verified', /First\s+Stallion[\s\S]*Not verified/.test(await guest.p.innerText('#shows')))
+await admin.answer('win this', 'Verify'); await guest.go('/horse/' + raja); check('admin verifies a show record', !(await guest.p.innerText('#shows')).includes('Not verified'))
 await virat.add({ name: 'No Report', born: '2024-01-01', dna: true })
 check('DNA needs a report', (await virat.main()).includes('Attach the DNA report'))
 check('typed values stay after a problem', await virat.p.inputValue('[name=name]') === 'No Report')

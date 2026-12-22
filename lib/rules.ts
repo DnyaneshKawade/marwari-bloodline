@@ -1,5 +1,9 @@
 // Bloodline rules with no database or framework, so they can be tested alone. Dates are 'YYYY-MM-DD'.
 
+/** Classes and results as Marwari shows announce them. */
+export const SHOW_CLASSES = ['Stallion', 'Brood mare', 'Colt, two teeth', 'Colt, milk teeth', 'Filly, two teeth', 'Filly, milk teeth', 'Best animal of the show', 'Chal (gait)', 'Horse dance', 'Other']
+export const SHOW_RESULTS = ['First', 'Second', 'Third', 'Fourth or consolation', 'Winner', 'Champion', 'Reserve champion']
+
 export type Owned = { person_id: number | null; from_date: string | null }
 export type Birth = { born: string | null; born_year_only: boolean }
 

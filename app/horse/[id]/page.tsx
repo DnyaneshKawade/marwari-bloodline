@@ -8,13 +8,13 @@ import { Pedigree } from '@/components/Pedigree'
 import { PhotoField } from '@/components/PhotoField'
 import { Portrait } from '@/components/Portrait'
 import { Share } from '@/components/Share'
-import { Cards, DNA, Owner, OwnerMark, showBorn, showDate } from '@/components/ui'
-import { addFile, cancelTransfer, claimHorse, clearInFoal, decide, removePhoto } from '@/lib/actions'
+import { Cards, DNA, Mark, Owner, OwnerMark, showBorn, showDate } from '@/components/ui'
+import { addFile, addShow, removeShow, cancelTransfer, claimHorse, clearInFoal, decide, removePhoto } from '@/lib/actions'
 import { getMe } from '@/lib/auth'
-import { COLOURS } from '@/lib/colours'
-import { ancestorsOf, canEdit, canSee, filesOf, foalsOf, getHorse, getPerson, isOwner, ownersOf, parentsOf, pregnancyOf, publicId } from '@/lib/data'
+import { colourName } from '@/lib/colours'
+import { ancestorsOf, canEdit, canSee, filesOf, foalsOf, getHorse, getPerson, isOwner, ownersOf, parentsOf, pregnancyOf, publicId, showsOf } from '@/lib/data'
 import { db } from '@/lib/db'
-import { ageOn, dueDate, kind, MIN_MARE_DAYS, today } from '@/lib/rules'
+import { ageOn, dueDate, kind, MIN_MARE_DAYS, SHOW_CLASSES, SHOW_RESULTS, today } from '@/lib/rules'
 import { siteUrl } from '@/lib/site'
 
 type P = { params: Promise<{ id: string }> }
@@ -29,8 +29,8 @@ export default async function HorsePage({ params }: P) {
   const [h, me] = await Promise.all([getHorse(+(await params).id), getMe()])
   if (!h || !canSee(me, h)) notFound()
   const active = me?.status === 'active', edit = active && canEdit(me, h), owner = active && isOwner(me, h), sql = db(), admin = active && me.role === 'admin'
-  const [parents, nodes, foals, history, foal, photos, reports, lister, [move], [claim]] = await Promise.all([parentsOf([h.id]), ancestorsOf(h.id), foalsOf(h.id), ownersOf(h.id), h.sex === 'female' ? pregnancyOf(h.id) : null, filesOf(h.id, 'photo'), edit ? filesOf(h.id, 'dna') : [],
-    h.listed_by !== h.owner_id ? getPerson(h.listed_by) : null, owner ? sql<{ name: string }[]>`select p.name from transfers t join people p on p.id = t.to_id where horse_id = ${h.id}` : [], sql`select 1 from claims where horse_id = ${h.id}`])
+  const [parents, nodes, foals, history, foal, photos, reports, lister, [move], [claim], shows] = await Promise.all([parentsOf([h.id]), ancestorsOf(h.id), foalsOf(h.id), ownersOf(h.id), h.sex === 'female' ? pregnancyOf(h.id) : null, filesOf(h.id, 'photo'), edit ? filesOf(h.id, 'dna') : [],
+    h.listed_by !== h.owner_id ? getPerson(h.listed_by) : null, owner ? sql<{ name: string }[]>`select p.name from transfers t join people p on p.id = t.to_id where horse_id = ${h.id}` : [], sql`select 1 from claims where horse_id = ${h.id}`, showsOf(h.id)])
   const id = <input type="hidden" name="horse" value={h.id} />, url = `${siteUrl}/horse/${h.id}`, age = ageOn(h, today()), verified = foals.filter(k => k.link === 'verified').length
 
   const proof = (role: 'sire' | 'dam'): ReactNode => {
@@ -49,7 +49,7 @@ export default async function HorsePage({ params }: P) {
   return <article className="horse">
     {h.hold ? <div className="w"><p className="note"><b>Not public yet.</b> {h.hold} Admin will check.</p></div> : null}
     <section className="lead"><ViewTransition name={`horse-${h.id}`} share="morph" default="none"><div className="pic"><Portrait h={h} big eager />{h.photo ? null : <span className="nophoto">Drawing. No photo yet</span>}</div></ViewTransition>
-      <div className="leadtext"><p className="code">{publicId(h.id)}</p><h1>{h.name}</h1><p className="what">{kind(h)}, {COLOURS.find(c => c.id === h.colour)?.name.toLowerCase()}, born {h.born ? showBorn(h) : 'date not known'}</p>
+      <div className="leadtext"><p className="code">{publicId(h.id)}</p><h1>{h.name}</h1><p className="what">{kind(h)}, {colourName(h.colour, h.colour_name)}, born {h.born ? showBorn(h) : 'date not known'}</p>
         <p className="own">Owner <Owner id={h.owner_id} name={h.owner_name} farm={h.owner_farm} member={h.owner_member} /></p>{lister ? <p className="own">Listed by <Owner {...lister} /></p> : null}
         <div className="row">{!h.hold ? <Share title={h.name} text={`${h.name}, ${publicId(h.id)}`} url={url} /> : null}{owner && !move ? <Link className="ghost" href={`/horse/${h.id}/transfer`}><Icon name="move" />Transfer</Link> : null}{edit ? <Link className="ghost" href={`/horse/${h.id}/edit`}><Icon name="edit" />Edit</Link> : null}</div></div></section>
     <section className="proofs" aria-label="What is verified"><ul className="w">{proof('sire')}{proof('dam')}<li className={DNA[h.dna][0] === 'wait' ? 'none' : DNA[h.dna][0]}><Icon name={h.dna === 'verified' ? 'check' : h.dna === 'mismatch' ? 'x' : 'dash'} /><div><b>{DNA[h.dna][1]}</b><span>{h.dna === 'verified' ? 'Admin has checked the report' : h.dna === 'sent' ? 'Admin will check it' : h.dna === 'mismatch' ? 'The report does not fit these parents' : 'No report has been checked'}</span>{edit && h.dna === 'none' ? <a href="#dna">Attach the report</a> : null}</div></li></ul></section>
@@ -62,6 +62,10 @@ export default async function HorsePage({ params }: P) {
         : !me && !h.owner_member && !h.hold ? <p className="note">Is this your horse? <Link href="/register">Register</Link> to claim it and confirm its foals.</p> : null}
       <section id="bloodline"><h2>Bloodline</h2><Pedigree id={h.id} name={h.name} nodes={[...nodes]} edit={edit} seeHeld={admin} /></section>
       {foals.length ? <section id="results"><h2>Results: {foals.length} {foals.length === 1 ? 'foal' : 'foals'}</h2><p className="hint">{verified} verified by the {h.sex === 'male' ? 'stallion' : 'mare'} owner</p><Cards rows={foals} mark={k => <OwnerMark role={h.sex === 'male' ? 'sire' : 'dam'} status={(k as (typeof foals)[number]).link} />} /></section> : null}
+      {shows.length || edit ? <section id="shows"><h2>Show records</h2>{shows.length ? <ul className="wins">{shows.map(s => <li key={s.id}><Icon name="award" size={30} /><div><b>{s.result}</b><span>{s.class}</span><span>{[s.show, s.place, s.year].filter(Boolean).join(', ')}</span>
+        <Mark look={s.status === 'verified' ? 'yes' : 'wait'}>{s.status === 'verified' ? 'Verified' : 'Not verified'}</Mark></div>{edit ? <Form action={removeShow}>{id}<input type="hidden" name="show" value={s.id} /><button className="quiet" aria-label={`Remove ${s.show} ${s.year}`}>Remove</button></Form> : null}</li>)}</ul> : null}
+        {edit ? <details><summary className="btn quiet"><Icon name="plus" />Add a show record</summary><Form action={addShow} className="fields panel">{id}<label>Name of the show<input name="show" required maxLength={80} placeholder="Marwari Horse Show" /></label><label>City<input name="place" maxLength={60} /></label><label>Year<input name="year" required inputMode="numeric" maxLength={4} /></label>
+          <label>Class<select name="class" required defaultValue=""><option value="" disabled>Choose</option>{SHOW_CLASSES.map(c => <option key={c}>{c}</option>)}</select></label><label>Result<select name="result" required defaultValue=""><option value="" disabled>Choose</option>{SHOW_RESULTS.map(c => <option key={c}>{c}</option>)}</select></label><button>Add show record</button></Form></details> : null}</section> : null}
       {photos.length > 1 || edit ? <section id="photos"><h2>Photos</h2><div className="shots">{photos.map((p, i) => <figure key={p.id}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <a href={`/file/${p.id}`}><img src={`/file/${p.id}?small`} alt={`${h.name}, photo ${i + 1}`} loading="lazy" decoding="async" /></a>{edit ? <Form action={removePhoto}>{id}<input type="hidden" name="file" value={p.id} /><button className="quiet">Remove</button></Form> : null}</figure>)}
@@ -69,6 +73,6 @@ export default async function HorsePage({ params }: P) {
       {edit ? <section id="dna"><h2>DNA report</h2><p className="hint">Only you and admin can open this file.</p>{reports.map((r, i) => <p key={r.id}><a href={`/file/${r.id}`}>Open report{reports.length > 1 ? ' ' + (reports.length - i) : ''}</a></p>)}
         {h.dna !== 'verified' ? <Form action={addFile} className="fields">{id}<input type="hidden" name="kind" value="dna" /><label>Attach a photo or PDF<input name="file" type="file" accept="image/*,application/pdf" required /></label><div><button className="quiet">Send report</button></div></Form> : null}</section> : null}
       <section className="two"><div><h2>Ownership history</h2><ol className="line">{history.map((o, i) => <li key={i}><b><Owner id={o.person_id} name={o.name} farm={o.farm} member={o.member} /></b><span>{showDate(o.from_date)} to {history[i + 1] ? showDate(history[i + 1].from_date) : 'now'}</span></li>).reverse()}</ol></div>
-        <div><h2>Details</h2><dl className="facts"><dt>Sex</dt><dd>{h.sex === 'male' ? 'Male' : 'Female'}</dd><dt>Colour</dt><dd>{COLOURS.find(c => c.id === h.colour)?.name}</dd><dt>Markings</dt><dd>{h.markings || 'Not recorded'}</dd>{h.microchip && edit ? <><dt>Microchip</dt><dd>{h.microchip} <small>Only you and admin see this</small></dd></> : null}</dl></div></section>
+        <div><h2>Details</h2><dl className="facts"><dt>Sex</dt><dd>{h.sex === 'male' ? 'Male' : 'Female'}</dd><dt>Colour</dt><dd>{colourName(h.colour, h.colour_name)}</dd><dt>Markings</dt><dd>{h.markings || 'Not recorded'}</dd>{h.microchip && edit ? <><dt>Microchip</dt><dd>{h.microchip} <small>Only you and admin see this</small></dd></> : null}</dl></div></section>
     </div></article>
 }

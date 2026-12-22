@@ -1,5 +1,4 @@
-# Hosting on Render: the website and its database, both in Singapore (nearest to India).
-# The free database is deleted 30 days after it is made (plus a 14-day grace period). Move to a paid plan before real data goes in.
+# The website runs on Render, in Singapore. Its database is a Supabase project in the same region.
 services:
   - type: web
     name: marwari-bloodline
@@ -11,21 +10,13 @@ services:
     healthCheckPath: /login
     autoDeployTrigger: commit
     envVars:
+      # Asked once, when the site is first set up. DATABASE_URL is Supabase's "Session pooler" address, with the password filled in.
       - key: DATABASE_URL
-        fromDatabase:
-          name: marwari-bloodline-db
-          property: connectionString
-      # Asked once, when the site is first set up. They make the first admin account.
+        sync: false
+      # These make the first admin account.
       - key: ADMIN_NAME
         sync: false
       - key: ADMIN_PHONE
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-
-databases:
-  - name: marwari-bloodline-db
-    plan: free
-    region: singapore
-    postgresMajorVersion: '17'
-    ipAllowList: [] # only the website can reach it
