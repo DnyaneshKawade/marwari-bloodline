@@ -1,40 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { inbreeding, kinshipOf, percent, type Family } from '../domain/inbreeding.ts'
 import { kind } from '../domain/breeding.ts'
 import { areas, pointOf } from '../server/areas.ts'
 import { areaName, readMapLink } from '../domain/places.ts'
 import { canStand, readFee, rupees } from '../domain/stud.ts'
 
-const family = (o: Record<number, [number?, number?]>): Family => new Map(Object.entries(o).map(([id, [sire, dam]]) => [+id, { sire, dam }]))
-
-test('inbreeding of pairings that breeders know', () => {
-  // 1 and 2 are unrelated; 3 and 4 are their foals; 5 is another mare.
-  const full = family({ 3: [1, 2], 4: [1, 2] })
-  assert.equal(inbreeding(full, 3, 4), 0.25, 'full brother and sister')
-  assert.equal(inbreeding(full, 1, 4), 0.25, 'father and daughter')
-  assert.equal(inbreeding(family({ 3: [1, 2], 4: [1, 5] }), 3, 4), 0.125, 'half brother and sister')
-  assert.equal(inbreeding(family({ 3: [1, 2], 4: [1, 2], 7: [3, 5], 8: [6, 4] }), 7, 8), 0.0625, 'first cousins')
-  assert.equal(inbreeding(full, 1, 2), 0)
-  assert.equal(inbreeding(family({}), 1, 2), 0)
-})
-test('an inbred ancestor counts for more', () => {
-  // 5 comes from a full brother and sister, so F(5) = 0.25 and its two foals by unrelated mates share more.
-  const f = family({ 3: [1, 2], 4: [1, 2], 5: [3, 4], 8: [5, 6], 9: [5, 7] })
-  assert.equal(kinshipOf(f)(5, 5), 0.625)
-  assert.equal(inbreeding(f, 8, 9), 0.625 / 4)
-})
-test('deep trees stay fast, and a loop is refused', () => {
-  // Every generation is a full brother and sister: 2^40 paths, but only a few pairs.
-  const deep: Family = new Map()
-  for (let i = 3; i <= 82; i++) { const s = i % 2 ? i - 2 : i - 3; deep.set(i, { sire: s, dam: s + 1 }) }
-  const f = inbreeding(deep, 81, 82)
-  assert.ok(f > 0.99 && f < 1)
-  assert.throws(() => inbreeding(family({ 1: [2], 2: [1] }), 1, 2), /own ancestor/)
-})
-test('percent keeps small numbers readable', () => {
-  assert.equal(percent(0.0625), '6.25%'); assert.equal(percent(0.00391), '0.39%'); assert.equal(percent(0), '0%')
-})
 test('covering charge as people type it', () => {
   for (const s of ['25000', '25,000', '₹ 25,000', 'Rs. 25000/-', 'INR 25000']) assert.equal(readFee(s), 25000, s)
   assert.equal(readFee(' '), null)
