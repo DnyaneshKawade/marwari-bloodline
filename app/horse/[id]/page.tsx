@@ -17,6 +17,7 @@ import { canEdit, canSee, isOwner, publicId } from '@/domain/access'
 import { MIN_MARE_DAYS, ageOn, dueDate, kind, today } from '@/domain/breeding'
 import { colourIn, later } from '@/domain/language'
 import { inbreeding, inbreedingLevel, percent } from '@/domain/inbreeding'
+import { MAX_PHOTOS } from '@/domain/photos'
 import { REPORT_REASONS } from '@/domain/reports'
 import { SHOW_CLASSES, SHOW_RESULTS } from '@/domain/shows'
 import { canStand, rupees } from '@/domain/stud'
@@ -97,10 +98,10 @@ export default async function HorsePage({ params, searchParams }: P) {
         <Mark look={s.status === 'verified' ? 'yes' : 'wait'}>{t(s.status === 'verified' ? 'Verified' : 'Not verified')}</Mark></div>{edit ? <Form action={removeShow}>{id}<input type="hidden" name="show" value={s.id} /><button className="quiet" aria-label={t('Remove {name}', { name: `${s.show} ${s.year}` })}>{t('Remove')}</button></Form> : null}</li>)}</ul> : null}
         {edit ? <details><summary className="btn quiet"><Icon name="plus" />{t('Add a show record')}</summary><Form action={addShow} className="fields panel">{id}<label>{t('Name of the show')}<input name="show" required maxLength={80} placeholder="Marwari Horse Show" /></label><label>{t('City')}<input name="place" maxLength={60} /></label><label>{t('Year')}<input name="year" required inputMode="numeric" maxLength={4} /></label>
           <label>{t('Class')}<select name="class" required defaultValue=""><option value="" disabled>{t('Choose')}</option>{SHOW_CLASSES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label><label>{t('Result')}<select name="result" required defaultValue=""><option value="" disabled>{t('Choose')}</option>{SHOW_RESULTS.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label><button>{t('Add show record')}</button></Form></details> : null}</section> : null}
-      {edit ? <section id="photos"><h2>{t('Photos')}</h2><div className="shots">{photos.map((p, i) => <figure key={p.id}>
+      {edit ? <section id="photos"><h2>{t('Photos')} <small className="hint">{photos.length} / {MAX_PHOTOS}</small></h2><div className="shots">{photos.map((p, i) => <figure key={p.id}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <a href={`/file/${p.id}`}><img src={`/file/${p.id}?small`} alt={`${h.name}, ${i + 1}`} loading="lazy" decoding="async" /></a><Form action={removePhoto}>{id}<input type="hidden" name="file" value={p.id} /><button className="quiet">{t('Remove')}</button></Form></figure>)}
-        {photos.length < 12 ? <Form action={addFile} className="fields">{id}<input type="hidden" name="kind" value="photo" /><PhotoField name="file" label={t('Add a photo')} required /><button>{t('Add photo')}</button></Form> : null}</div></section> : null}
+        {photos.length < MAX_PHOTOS ? <Form action={addFile} className="fields">{id}<input type="hidden" name="kind" value="photo" /><PhotoField name="file" label={t('Add a photo')} required /><button>{t('Add photo')}</button></Form> : null}</div></section> : null}
       {edit ? <section id="dna"><h2>{t('DNA report')}</h2><p className="hint">{t('Only you and admin can open this file.')}</p>{reports.map((r, i) => <p key={r.id}><a href={`/file/${r.id}`}>{t('Open report')}{reports.length > 1 ? ' ' + (reports.length - i) : ''}</a></p>)}
         {h.dna !== 'verified' ? <Form action={addFile} className="fields">{id}<input type="hidden" name="kind" value="dna" /><label>{t('Attach a photo or PDF')}<input name="file" type="file" accept="image/*,application/pdf" required /></label><div><button className="quiet">{t('Send report')}</button></div></Form> : null}</section> : null}
       <section className="two" id="details"><div><h2>{t('Ownership history')}</h2><ol className="line">{history.map((o, i) => <li key={i}><b><Owner id={o.person_id} name={o.name} farm={o.farm} member={o.member} /></b><span>{t('{from} to {to}', { from: showDate(o.from_date, t), to: history[i + 1] ? showDate(history[i + 1].from_date, t) : t('now') })}</span></li>).reverse()}</ol></div>
