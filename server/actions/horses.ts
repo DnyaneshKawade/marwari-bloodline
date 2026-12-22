@@ -3,8 +3,8 @@ import { canEdit, publicId } from '../../domain/access'
 import { PREGNANCY, TYPES, type HorseType, damApprover, days, nameKey, parentProblem, sireApprover, typeProblem } from '../../domain/breeding'
 import type { Horse } from '../../domain/types'
 import { db } from '../db'
-import { Say, type State, birth, chip, colour, date, member, location, num, run, text } from '../form'
-import { crowded, duplicateOf, insertHorse, link, lockHorse, log, outsider, owners, readParent } from '../records'
+import { Say, type State, birth, chip, colour, date, member, lines, location, num, run, stud, text } from '../form'
+import { crowded, duplicateOf, insertHorse, link, lockHorse, log, outsider, owners, readParent, setStud } from '../records'
 import { readFile, saveFile } from '../uploads'
 
 export async function addHorse(_: State, f: FormData) {
@@ -17,6 +17,7 @@ export async function addHorse(_: State, f: FormData) {
     if (!other && !b.born) throw new Say('Enter the date of birth or the birth year.')
     const unfit = typeProblem(type, b)
     if (unfit) throw new Say(unfit)
+    const terms = !other && (type === 'stallion' || type === 'colt') ? stud(f) : null
     const hasReport = f.get('dna') === 'yes', report = hasReport ? await readFile(f, 'report', true) : null, photo = await readFile(f, 'photo', false)
     if (hasReport && !report) throw new Say('Attach the DNA report, or choose No.')
     const id = await db().begin(async t => {
@@ -26,8 +27,9 @@ export async function addHorse(_: State, f: FormData) {
       if (bad) throw new Say(...bad)
       const [twin] = sire?.id && dam?.id && b.born && !b.born_year_only ? await t<{ id: number; name: string }[]>`select h.id, h.name from horses h join parentage s on s.foal_id = h.id and s.parent_id = ${sire.id} join parentage d on d.foal_id = h.id and d.parent_id = ${dam.id} where h.born = ${b.born}` : []
       const hold = twin ? `Possible duplicate of ${twin.name} (${publicId(twin.id)}).` : await duplicateOf(t, name, sex, b.born) ?? (dam && await crowded(t, dam, b))
-      const id = await insertHorse(t, me, { ...b, name, sex, gelding, ...coat, markings: text(f, 'markings', 200), microchip, hold,
+      const id = await insertHorse(t, me, { ...b, name, sex, gelding, ...coat, markings: text(f, 'markings', 200), about: lines(f, 'about', 2000), microchip, hold,
         owner: other ? await outsider(t, ownerName, at) : me.id, from: other || b.born_year_only ? null : b.born })
+      if (terms?.at_stud) await setStud(t, me, { id, name, sex, gelding, ...b }, terms)
       const foal = { id, ...b }
       const s = sire && await link(t, me, foal, 'sire', sire, covered), d = dam && await link(t, me, foal, 'dam', dam, null)
       // The stallion owner already confirmed this covering, so the foal needs no second approval.
@@ -68,7 +70,7 @@ export async function editHorse(_: State, f: FormData) {
         if (no) throw new Say('This birth date does not fit its foal {name}.', { name: k.name })
       }
       const gelding = h.sex === 'male' && !!f.get('gelding')
-      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, microchip = ${microchip}, gelding = ${gelding}, at_stud = at_stud and not ${gelding}::boolean where id = ${id}`
+      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, about = ${lines(f, 'about', 2000)}, microchip = ${microchip}, gelding = ${gelding}, at_stud = at_stud and not ${gelding}::boolean where id = ${id}`
       // A new birth date can change who had to approve the parents.
       if (b.born !== h.born || b.born_year_only !== h.born_year_only) for (const p of parents) {
         const own = await owners(t, p.id), by = p.role === 'sire' ? sireApprover(own, b, p.covered_on) : damApprover(own, b)

@@ -33,6 +33,7 @@ async function person() {
       if (f.sire) await u.pick('Sire (father)', f.sire)
       if (f.dam) await u.pick('Dam (mother)', f.dam)
       await p.getByRole('button', { name: 'Next: photo' }).click(); if (f.chip) await p.fill('[name=chip]', f.chip)
+      if (f.about) await p.fill('[name=about]', f.about); if (f.stud) await p.locator('label', { has: p.locator('[name=at_stud][value=yes]') }).click()
       if (f.photo) await p.setInputFiles('[name=photo]', f.photo)
       if (f.dna) { await p.locator('label', { has: p.locator('[name=dna][value=yes]') }).click(); if (f.dna !== true) await p.setInputFiles('[name=report]', f.dna) }
       await u.send('Add horse')
@@ -134,13 +135,21 @@ await virat.p.fill('[name=fee]', '₹ 25,000'); await virat.p.getByRole('button'
 await guest.go('/horse/' + raja); check('covering charge is public', (await guest.main()).includes('₹25,000')); await guest.go('/?stud=1'); check('at stud filter', await guest.p.locator('.card').count() === 1)
 await rohit.go(`/horse/${raja}/stud`); check('only the owner sets the charge', (await rohit.main()).includes('Not found'))
 // Filters and geldings.
-await guest.go('/'); await guest.p.getByRole('button', { name: 'Filters' }).click(); await guest.p.selectOption('.sheet [name=state]', 'Rajasthan'); await guest.p.selectOption('.sheet [name=district]', 'Pali'); await guest.p.locator('.sheet label', { hasText: 'At stud' }).click(); await guest.p.getByRole('button', { name: 'Show horses' }).click(); await guest.p.waitForURL('**/?state=Rajasthan&district=Pali&stud=1'); t = await guest.main()
+await guest.go('/'); await guest.p.getByRole('button', { name: 'Filters' }).click(); const tap = text => guest.p.locator('.sheet label', { hasText: text }).first().click(), shown = () => guest.p.locator('.card').count()
+for (const x of ['Rajasthan', 'Pali', 'Available for stud service', 'Stallions', 'Colts']) await tap(x); await guest.p.getByRole('button', { name: 'Show horses' }).click(); await guest.p.waitForURL('**/?type=stallion&type=colt&state=Rajasthan&district=Pali%2C+Rajasthan&stud=1'); t = await guest.main()
 check('filters combine and show a count', t.includes('1 horse') && await guest.p.locator('.card').count() === 1 && t.includes('Pali, Rajasthan'))
-await guest.p.getByRole('link', { name: 'Remove filter At stud' }).click(); await guest.p.waitForURL('**/?state=Rajasthan&district=Pali'); check('filters can be taken away', await guest.p.locator('.card').count() > 1)
+await guest.p.getByRole('link', { name: 'Remove filter Available for stud service' }).click(); await guest.p.waitForURL(u => !u.search.includes('stud')); await guest.p.getByRole('link', { name: 'All', exact: true }).click(); await guest.p.waitForURL(u => !u.search.includes('type')); check('filters can be taken away', await shown() > 1)
+{ const n = async q => { await guest.go('/?' + q); return shown() }, one = [await n('type=stallion'), await n('type=mare'), await n('type=filly')]; check('several types add up', await n('type=stallion&type=mare&type=filly') === one[0] + one[1] + one[2] && one.filter(Boolean).length > 1)
+  const ages = [await n('age=4-10'), await n('age=10-16')]; check('several ages add up', await n('age=4-10&age=10-16') === ages[0] + ages[1] && ages[0] > 0)
+  await guest.go('/?type=stallion'); await guest.p.locator('.filters a', { hasText: 'Mares' }).click(); await guest.p.waitForURL('**/?type=stallion&type=mare'); check('the type buttons add up too', await guest.p.locator('.filters [aria-current]').count() === 2) }
 await guest.go('/?state=Gujarat'); check('filters with no horse say so', (await guest.main()).includes('No horse matches this'))
 const gelding = await virat.add({ name: 'Quiet One', sex: 'gelding', born: '2016-03-03' }); await guest.go('/?type=gelding'); check('gelding has its own list', await guest.p.locator('.card').count() === 1 && (await guest.main()).includes('Gelding'))
-await virat.go('/horse/' + gelding); t = await virat.main(); check('gelding cannot be put at stud', t.includes('Gelding') && !t.includes('Put at stud') && !/\bmale\b/i.test(t))
+await virat.go('/horse/' + gelding); t = await virat.main(); check('gelding cannot be put at stud', t.includes('Gelding') && !t.includes('Offer stud service') && !/\bmale\b/i.test(t))
 await virat.go('/add'); check('five types, none chosen in advance', await virat.p.locator('[name=type]').count() === 5 && await virat.p.locator('[name=type]:checked').count() === 0)
+// Stud service and a description, given while adding.
+await virat.go('/add'); await virat.p.locator('label', { has: virat.p.locator('[value=mare]') }).first().click(); check('stud service is not asked for a mare', await virat.p.locator('.forstud').evaluate(e => getComputedStyle(e).display) === 'none')
+const story = 'Calm to handle.\n' + 'x'.repeat(1983), colt = await virat.add({ name: 'Bold One', sex: 'male', born: new Date(Date.now() - 1000 * 864e5).toISOString().slice(0, 10), about: story, stud: true }); await guest.go('/horse/' + colt); t = await guest.main()
+check('a colt can be offered with no charge, and has a description', t.includes('Colt') && t.includes('Available for stud service') && t.includes('Ask the owner') && t.includes('Calm to handle.') && t.includes('x'.repeat(1983)))
 const filly = await virat.add({ name: 'Young One', sex: 'female', born: '2020-02-02', sire: { id: raja } })
 await rohit.go('/horse/' + raja); await rohit.p.getByText('Report a mistake').click(); await rohit.p.selectOption('[name=reason]', 'Wrong photo'); await rohit.p.getByRole('button', { name: 'Send to admin' }).click(); await rohit.p.getByText('Admin will check this record').waitFor()
 await admin.answer('Wrong photo', 'Dealt with'); check('report reaches admin', true)
