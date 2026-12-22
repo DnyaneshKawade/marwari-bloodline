@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHash, randomBytes } from 'node:crypto'
 import { cleanEmail } from './password'
+import { googleProblem } from './setup'
 import { siteUrl } from './site'
 
 /** Sign in with Google: the OpenID Connect code flow, with state, nonce and PKCE. */
@@ -9,8 +10,9 @@ const AUTH_URL = GOOGLE_TEST_URL ? GOOGLE_TEST_URL + '/auth' : 'https://accounts
 const TOKEN_URL = GOOGLE_TEST_URL ? GOOGLE_TEST_URL + '/token' : 'https://oauth2.googleapis.com/token'
 const redirect_uri = siteUrl + '/auth/google/callback'
 
-/** The buttons are shown only when both values are set. */
-export const googleReady = !!(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET)
+/** Why the buttons are not shown; null when they are. Only admin is told. */
+export const googleOff = googleProblem(process.env)
+export const googleReady = !googleOff
 
 export type Attempt = { state: string; nonce: string; verifier: string; link: boolean }
 export type GooglePerson = { sub: string; email: string; name: string }

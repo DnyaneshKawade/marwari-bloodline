@@ -17,12 +17,19 @@ export function setupProblems(env: Env): string[] {
   else if (/pooler\.supabase\.com/.test(url) && !/^postgres(ql)?:\/\/postgres\.[a-z0-9]+:[^@]+@/.test(url)) out.push('The user in DATABASE_URL must be postgres.<project id>, followed by : and the password.')
   if (!cleanPhone(env.ADMIN_PHONE ?? '')) out.push('ADMIN_PHONE must be a 10-digit Indian mobile number.')
   if ((env.ADMIN_PASSWORD ?? '').length < 10) out.push('ADMIN_PASSWORD must have at least 10 characters.')
-  // A name with a small mistake would otherwise only make the button stay away, with no reason given.
-  const odd = Object.keys(env).filter(k => /google|client_?(id|secret)/i.test(k) && env[k] && !GOOGLE_NAMES.includes(k))
-  if (odd.length && !(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)) out.push(`Rename ${odd.map(k => JSON.stringify(k)).join(' and ')}: the names must be exactly GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.`)
-  else if (!env.GOOGLE_CLIENT_ID !== !env.GOOGLE_CLIENT_SECRET) out.push('Google login needs both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Add the missing one, or remove the other.')
-  else if (env.GOOGLE_CLIENT_ID && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(env.GOOGLE_CLIENT_ID)) out.push('GOOGLE_CLIENT_ID must end with .apps.googleusercontent.com, with no space around it.')
   return out
+}
+/** Why the Google button is not shown, or null when it can be. Google login is optional, so this never stops the site. */
+export function googleProblem(env: Env): string | null {
+  const id = env.GOOGLE_CLIENT_ID ?? '', secret = env.GOOGLE_CLIENT_SECRET ?? ''
+  if (!id || !secret) {
+    const odd = Object.keys(env).filter(k => /google|client_?(id|secret)/i.test(k) && env[k] && !GOOGLE_NAMES.includes(k))
+    if (odd.length) return `Rename ${odd.map(k => JSON.stringify(k)).join(' and ')}: the names must be exactly GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.`
+    return id ? 'GOOGLE_CLIENT_SECRET is missing.' : secret ? 'GOOGLE_CLIENT_ID is missing.' : 'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are not set for Production.'
+  }
+  if (id.startsWith('GOCSPX-') || /\.apps\.googleusercontent\.com\s*$/.test(secret)) return 'The client ID and the client secret are swapped.'
+  if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)) return 'GOOGLE_CLIENT_ID must end with .apps.googleusercontent.com, with nothing before or after it, not even a space.'
+  return /\s/.test(secret) ? 'GOOGLE_CLIENT_SECRET has a space or a line break in it.' : null
 }
 /** Why the database refused, for the reasons that a wrong setting causes. */
 export function connectionProblem(e: { code?: string; message?: string }) {

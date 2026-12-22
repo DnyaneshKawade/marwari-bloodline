@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { connectionProblem, setupProblems } from '../server/setup.ts'
+import { connectionProblem, googleProblem, setupProblems } from '../server/setup.ts'
 
 const good = 'postgresql://postgres.abc123:Secret99@aws-1-ap-south-1.pooler.supabase.com:6543/postgres'
 const env = (DATABASE_URL?: string) => ({ DATABASE_URL, ADMIN_PHONE: '9876543210', ADMIN_PASSWORD: 'long-enough' })
@@ -20,11 +20,15 @@ test('each wrong setting is named, without the password', () => {
   }
   assert.equal(setupProblems({ ...env(good), ADMIN_PHONE: '12', ADMIN_PASSWORD: 'short' }).length, 2)
 })
-test('Google login needs both values', () => {
-  assert.match(setupProblems({ ...env(good), GOOGLE_CLIENT_ID: 'a.apps.googleusercontent.com' })[0], /both/)
-  assert.match(setupProblems({ ...env(good), GOOGLE_CLIENTID: 'a', client_secret: 'b' })[0], /Rename "GOOGLE_CLIENTID" and "client_secret"/)
-  assert.match(setupProblems({ ...env(good), GOOGLE_CLIENT_ID: 'wrong', GOOGLE_CLIENT_SECRET: 'x' })[0], /must end/)
-  assert.deepEqual(setupProblems({ ...env(good), GOOGLE_CLIENT_ID: '1-a.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'x' }), [])
+test('Google login says why it is off, and never stops the site', () => {
+  const id = '1-a.apps.googleusercontent.com', g = (o: Record<string, string>) => googleProblem({ ...env(good), ...o })
+  assert.equal(g({ GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: 'x' }), null)
+  assert.match(g({})!, /not set/)
+  assert.match(g({ GOOGLE_CLIENT_ID: id })!, /SECRET is missing/)
+  assert.match(g({ GOOGLE_CLIENTID: id, client_secret: 'b' })!, /Rename "GOOGLE_CLIENTID" and "client_secret"/)
+  assert.match(g({ GOOGLE_CLIENT_ID: 'GOCSPX-abc', GOOGLE_CLIENT_SECRET: id })!, /swapped/)
+  assert.match(g({ GOOGLE_CLIENT_ID: id + ' ', GOOGLE_CLIENT_SECRET: 'x' })!, /must end/)
+  assert.deepEqual(setupProblems({ ...env(good), GOOGLE_CLIENT_ID: 'wrong' }), [])
 })
 test('a refused connection is explained', () => {
   assert.match(connectionProblem({ code: '28P01' }), /password is wrong/)
