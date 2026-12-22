@@ -31,7 +31,7 @@ export default async function Farm({ params }: P) {
   const name = p.farm || p.name, stallions = now.filter(h => h.at_stud), rest = now.filter(h => !h.at_stud), mine = me?.id === p.id, left = farmSteps(p).filter(s => !s.done)
   const where = p.state && p.address ? `${p.address}, ${p.place}` : p.place
   // Only numbers that say something: an empty shelf convinces nobody.
-  const counts = ([[t('Horses'), now.length], [t('At stud'), stallions.length], [t('Verified show results'), won.n]] as const).filter(([, n]) => n)
+  const counts = ([[t('Horses'), now.length], [t('For stud service'), stallions.length], [t('Verified show results'), won.n]] as const).filter(([, n]) => n)
   return <div className="w page"><div className="farm">{p.photo ?
     // eslint-disable-next-line @next/next/no-img-element
     <img className="farmpic" src={`/file/${p.photo}`} alt={name} fetchPriority="high" /> : null}
@@ -42,7 +42,7 @@ export default async function Farm({ params }: P) {
       <div className={p.contact && !mine ? 'row reach' : 'row'}>{p.contact ? <Contact phone={p.contact} text={`${t('Hello, I saw {name} on Marwari Studbook.', { name })} ${siteUrl}/farm/${p.id}`} /> : null}{p.member ? <Share title={name} text={`${name} on Marwari Studbook`} url={`${siteUrl}/farm/${p.id}`} /> : null}</div></div></div>
     {mine ? <div className="panel narrow">{left.length ? <><b>{t('Farms with a photo and a few lines are easier to trust')}</b><p className="hint">{t('Still to add: {list}', { list: left.map(s => t(s.name)).join(', ') })}</p></> : null}<div><Link className="btn quiet" href="/profile">{t(left.length ? 'Finish my page' : 'Change my details')}</Link></div></div> : null}
     {p.about ? <section className="fields"><h2>{t('About')}</h2><p className="about">{p.about}</p></section> : null}
-    {stallions.length ? <><h2>{t('Stallions at stud')}</h2><Cards rows={stallions} /></> : null}
+    {stallions.length ? <><h2>{t('Available for stud service')}</h2><Cards rows={stallions} /></> : null}
     {rest.length || !stallions.length ? <><h2>{t(stallions.length ? 'More horses here' : 'Horses here now')}</h2>{rest.length ? <Cards rows={rest} /> : <p>{t('None yet.')}</p>}</> : null}
     {past.length ? <><h2>{t('Owned earlier')}</h2><Cards rows={past} /></> : null}
     {p.map_url ? <p><a className="btn quiet" href={p.map_url} target="_blank" rel="noopener noreferrer nofollow"><Icon name="pin" />{t('Way to the farm on Google Maps')}</a></p>

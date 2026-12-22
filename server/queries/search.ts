@@ -1,7 +1,7 @@
 import 'server-only'
 import { publicId } from '../../domain/access'
 import { nameKey } from '../../domain/breeding'
-import { AGES, type Filters, type Kind } from '../../domain/search'
+import { AGES, stateOf, type Filters, type Kind } from '../../domain/search'
 import type { Hit, Horse } from '../../domain/types'
 import { db } from '../db'
 
@@ -22,11 +22,13 @@ export const PAGE = 24
 /** One page of horses, and how many there are in all. */
 export async function searchHorses(f: Filters, page = 1) {
   const sql = db(), young = sql`born > current_date - 1461`, all = sql``
-  const types: Record<Kind, ReturnType<typeof sql>> = { stallion: sql`and sex = 'male' and not gelding and (${young}) is not true`, mare: sql`and sex = 'female' and (${young}) is not true`, colt: sql`and sex = 'male' and not gelding and ${young}`, filly: sql`and sex = 'female' and ${young}`, gelding: sql`and gelding` }
-  const [, from, to] = f.age ? AGES[f.age] : ['', 0, 0]
-  const where = sql`hold is null ${f.q ? sql`and id in ${matches(f.q)}` : all} ${f.type ? types[f.type] : all}
-    ${f.state ? sql`and owner_id in (select id from people where state = ${f.state} ${f.district ? sql`and district = ${f.district}` : all})` : all}
-    ${f.colour ? sql`and colour = ${f.colour}` : all} ${f.age ? sql`and born <= current_date - make_interval(years => ${from}) and born > current_date - make_interval(years => ${to})` : all}
+  const types: Record<Kind, ReturnType<typeof sql>> = { stallion: sql`sex = 'male' and not gelding and (${young}) is not true`, mare: sql`sex = 'female' and (${young}) is not true`, colt: sql`sex = 'male' and not gelding and ${young}`, filly: sql`sex = 'female' and ${young}`, gelding: sql`gelding` }
+  const any = (parts: ReturnType<typeof sql>[]) => parts.length ? sql`and (${parts.reduce((a, b) => sql`${a} or ${b}`)})` : all
+  // A state counts as a whole until one of its districts is chosen.
+  const whole = f.state.filter(s => !f.district.some(d => stateOf(d) === s))
+  const where = sql`hold is null ${f.q ? sql`and id in ${matches(f.q)}` : all} ${any(f.type.map(k => types[k]))}
+    ${f.state.length ? sql`and owner_id in (select id from people where state = any(${whole}) or district || ', ' || state = any(${f.district}))` : all}
+    ${f.colour.length ? sql`and colour = any(${f.colour})` : all} ${any(f.age.map(a => sql`born <= current_date - make_interval(years => ${AGES[a][1]}) and born > current_date - make_interval(years => ${AGES[a][2]})`))}
     ${f.dna ? sql`and dna = 'verified'` : all} ${f.stud ? sql`and at_stud` : all}`
   const [picked, [{ n }]] = await Promise.all([
     sql<{ id: number }[]>`select id from horses where ${where} order by born desc nulls last, id desc limit ${PAGE} offset ${(page - 1) * PAGE}`,

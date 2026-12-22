@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { endSession, ip, startSession, tooMany } from '../auth'
 import { readMapLink } from '../../domain/places'
 import { db } from '../db'
-import { Say, type State, admin, location, num, run, signedIn, text } from '../form'
+import { Say, type State, admin, lines, location, num, run, signedIn, text } from '../form'
 import { freeEmail, getSignup } from '../google-login'
 import { checkPassword, cleanEmail, cleanPhone, hashPassword } from '../password'
 import { log } from '../records'
@@ -77,7 +77,7 @@ export async function saveProfile(_: State, f: FormData) {
     const me = await signedIn(), farm = text(f, 'farm'), at = location(f), show = !!f.get('show'), contact = show ? cleanPhone(text(f, 'contact')) : null
     if (!at.place) throw new Say('Choose your state, district and taluka.')
     if (show && !contact) throw new Say('Enter the 10-digit mobile number to show.')
-    const about = String(f.get('about') ?? '').trim().replace(/\n{3,}/g, '\n\n').slice(0, 800), since = text(f, 'founded'), founded = since ? +since : null, link = text(f, 'map_url', 900), map_url = readMapLink(link)
+    const about = lines(f, 'about', 800), since = text(f, 'founded'), founded = since ? +since : null, link = text(f, 'map_url', 900), map_url = readMapLink(link)
     if (founded !== null && (!/^\d{4}$/.test(since) || founded < 1500 || founded > new Date().getFullYear())) throw new Say('Enter the year the farm began as four digits, such as 1998.')
     if (link && !map_url) throw new Say('Paste a Google Maps link. In Google Maps, open your farm, press Share and copy the link.')
     const email = typedEmail(f)

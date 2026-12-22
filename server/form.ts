@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { type Birth, today } from '../domain/breeding'
 import { COLOURS, UNKNOWN } from '../domain/colours'
+import { MAX_FEE, readFee, rupees } from '../domain/stud'
 import type { Me } from '../domain/types'
 import { areaName, type Whereabouts } from '../domain/places'
 import { getMe } from './auth'
@@ -54,6 +55,15 @@ export async function admin(): Promise<Me> {
 }
 
 export const text = (f: FormData, k: string, max = 60) => String(f.get(k) ?? '').trim().replace(/\s+/g, ' ').slice(0, max)
+/** Text of several lines. Browsers send a line end as two characters, which would not fit the limit shown. */
+export const lines = (f: FormData, k: string, max: number) => String(f.get(k) ?? '').replace(/\r\n?/g, '\n').trim().replace(/\n{3,}/g, '\n\n').slice(0, max)
+/** Available for stud service or not, with the charge and terms. The charge may stay empty. */
+export function stud(f: FormData) {
+  if (f.get('at_stud') !== 'yes') return { at_stud: false, stud_fee: null, stud_note: '' }
+  const fee = readFee(text(f, 'fee', 20))
+  if (Number.isNaN(fee)) throw new Say('Enter the charge in rupees, such as 25,000. The most is {most}.', { most: rupees(MAX_FEE) })
+  return { at_stud: true, stud_fee: fee, stud_note: text(f, 'note', 160) }
+}
 
 export const num = (f: FormData, k: string) => { const n = Number(f.get(k)); return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : 0 }
 
