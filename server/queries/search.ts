@@ -1,7 +1,7 @@
 import 'server-only'
 import { publicId } from '../../domain/access'
 import { nameKey } from '../../domain/breeding'
-import { AGES, stateOf, type Filters, type Kind } from '../../domain/search'
+import { AGES, HEIGHTS, stateOf, type Filters, type Kind } from '../../domain/search'
 import type { Hit, Horse } from '../../domain/types'
 import { db } from '../db'
 
@@ -29,6 +29,7 @@ export async function searchHorses(f: Filters, page = 1) {
   const where = sql`hold is null ${f.q ? sql`and id in ${matches(f.q)}` : all} ${any(f.type.map(k => types[k]))}
     ${f.state.length ? sql`and owner_id in (select id from people where state = any(${whole}) or district || ', ' || state = any(${f.district}))` : all}
     ${f.colour.length ? sql`and colour = any(${f.colour})` : all} ${any(f.age.map(a => sql`born <= current_date - make_interval(years => ${AGES[a][1]}) and born > current_date - make_interval(years => ${AGES[a][2]})`))}
+    ${any(f.height.map(a => sql`height >= ${HEIGHTS[a][1]} and height < ${HEIGHTS[a][2]}`))}
     ${f.dna ? sql`and dna = 'verified'` : all} ${f.stud ? sql`and at_stud` : all}`
   const [picked, [{ n }]] = await Promise.all([
     sql<{ id: number }[]>`select id from horses where ${where} order by born desc nulls last, id desc limit ${PAGE} offset ${(page - 1) * PAGE}`,
