@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Point } from '@/domain/places'
 
-export type Pin = Point & { id: number; name: string; items: { href: string; label: string }[] }
+export type Pin = Point & { name: string; items: { href: string; label: string }[] }
 type Library = typeof import('maplibre-gl')
 const STYLE = 'https://tiles.openfreemap.org/styles/positron', FILES = '/map/maplibre-gl'
 

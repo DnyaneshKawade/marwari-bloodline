@@ -11,7 +11,7 @@ export default async function Farms({ searchParams }: Q) {
   const state = known.some(a => a.state === one('state')) ? one('state') : '', inState = known.filter(a => a.state === state), district = inState.some(a => a.district === one('district')) ? one('district') : ''
   const rows = await farms(state, district)
   return <div className="w page"><h1>Stud farms</h1><p><Link className="btn quiet" href="/near?show=farms"><Icon name="pin" />Find farms near me</Link></p>
-    {known.length ? <AreaFilter state={state} district={district} states={[...new Set(known.map(a => a.state))]} districts={inState.map(a => a.district)} /> : null}
+    {known.length ? <AreaFilter path="/farms" state={state} district={district} states={[...new Set(known.map(a => a.state))]} districts={inState.map(a => a.district)} /> : null}
     {rows.length ? <ul className="farmlist">{rows.map(p => <li key={p.id}><Link href={`/farm/${p.id}`} prefetch={false}><span className="shot">{p.photo ?
       // eslint-disable-next-line @next/next/no-img-element
       <img src={`/file/${p.photo}?small`} alt="" loading="lazy" decoding="async" /> : <Icon name="home" size={32} />}</span><span><b>{p.farm || p.name}</b><small>{p.farm ? p.name + ', ' : ''}{p.place}</small><small>{p.n} {p.n === 1 ? 'horse' : 'horses'}{p.stallions ? `, ${p.stallions} at stud` : ''}</small></span></Link></li>)}</ul> : <p>No stud farms have joined yet.</p>}</div>

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { inbreeding, kinshipOf, percent, type Family } from '../domain/inbreeding.ts'
-import { boxAround, fullPlace, placeName, readMapLink, readPoint } from '../domain/places.ts'
+import { areas, pointOf } from '../server/areas.ts'
+import { areaName, boxAround, readMapLink, readPoint } from '../domain/places.ts'
 import { canStand, readFee, rupees } from '../domain/stud.ts'
 
 const family = (o: Record<number, [number?, number?]>): Family => new Map(Object.entries(o).map(([id, [sire, dam]]) => [+id, { sire, dam }]))
@@ -48,7 +49,7 @@ test('only grown males stand at stud', () => {
 test('points and places', () => {
   assert.deepEqual(readPoint('26.268401,73.005899'), { lat: 26.27, lng: 73.01 })
   for (const s of ['', '26', '51.5,-0.1', '26.2,abc', '1e9,73']) assert.equal(readPoint(s), null, s)
-  assert.equal(placeName({ name: 'Pali', district: 'Pali', state: 'Rajasthan' }), 'Pali, Rajasthan')
+  assert.equal(areaName({ taluka: 'Pali', district: 'Pali', state: 'Rajasthan' }), 'Pali, Rajasthan')
   const b = boxAround({ lat: 26, lng: 73 }, 100)
   assert.ok(b.north - 26 > 0.9 && b.north - 26 < 0.92 && b.east - 73 > b.north - 26)
 })
@@ -57,5 +58,14 @@ test('only a Google Maps link is accepted', () => {
   assert.equal(readMapLink('My farm https://maps.app.goo.gl/AbC123?g_st=ic'), 'https://maps.app.goo.gl/AbC123?g_st=ic')
   assert.ok(readMapLink('https://www.google.com/maps/place/Pali/@25.77,73.32,12z'))
   for (const s of ['', 'my farm', 'http://maps.app.goo.gl/x', 'https://maps.app.goo.gl.evil.com/x', 'https://evil.com/maps', 'https://www.google.com/url?q=https://evil.com', 'https://goo.gl/abc', 'https://a@maps.google.com/x', 'javascript:alert(1)']) assert.equal(readMapLink(s), '', s)
-  assert.equal(fullPlace({ name: 'Dhani', taluka: 'Pali', district: 'Pali', state: 'Rajasthan' }), 'Dhani, Pali, Rajasthan')
+})
+
+test('state, district and taluka', () => {
+  const a = areas({ state: 'Rajasthan', district: 'Pali', taluka: 'Nowhere' })
+  assert.ok(a.states.includes('Gujarat') && a.districts.includes('Jodhpur') && a.talukas.includes('Sojat')); assert.equal(a.taluka, '')
+  assert.deepEqual(areas({ state: 'constructor', district: 'x', taluka: '' }).districts, [])
+  for (const state of a.states) for (const district of areas({ state, district: '', taluka: '' }).districts) for (const taluka of ['', ...areas({ state, district, taluka: '' }).talukas]) {
+    const p = pointOf({ state, district, taluka }); assert.ok(p && p.lat > 6 && p.lat < 38 && p.lng > 67 && p.lng < 98, [state, district, taluka].join())
+  }
+  assert.equal(pointOf({ state: 'Rajasthan', district: 'Pune', taluka: '' }), null)
 })

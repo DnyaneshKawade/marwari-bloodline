@@ -4,9 +4,9 @@ import { redirect } from 'next/navigation'
 import { type Birth, today } from '../domain/breeding'
 import { COLOURS, UNKNOWN } from '../domain/colours'
 import type { Me } from '../domain/types'
-import { fullPlace, placeName } from '../domain/places'
+import { areaName, type Whereabouts } from '../domain/places'
 import { getMe } from './auth'
-import { getPlace, mainTown } from './queries/places'
+import { pointOf } from './areas'
 
 export type State = { error?: string; ok?: string }
 
@@ -87,17 +87,11 @@ export const chip = (f: FormData) => {
   return c || null
 }
 
-/** A place chosen step by step. A village that is not in our list is placed at the main town of its taluka. */
-async function chosen(f: FormData) {
-  const village = text(f, 'village')
-  if (!village) { const p = await getPlace(num(f, 'place_id')); return p ? { name: placeName(p), id: p.id } : { name: '', id: null } }
-  const p = await mainTown({ state: text(f, 'state'), district: text(f, 'district'), taluka: text(f, 'taluka') })
-  return p ? { name: fullPlace({ ...p, name: village }), id: p.id } : { name: '', id: null }
-}
-
-/** A place as typed, with its id when it was chosen from the list. */
-export async function place(f: FormData, k = 'place') {
-  if (f.has('taluka')) return chosen(f)
-  const name = text(f, k, 90), p = name ? await getPlace(num(f, k + '_id')) : null
-  return { name, id: p && placeName(p) === name ? p.id : null }
+/** State, district and taluka from our list, and an address as typed. All empty when no state is chosen. */
+export function location(f: FormData): Whereabouts {
+  const q = { state: text(f, 'state'), district: text(f, 'district'), taluka: text(f, 'taluka') }, address = text(f, 'address', 160)
+  if (!q.state) return { ...q, district: '', taluka: '', lat: null, lng: null, address, place: address }
+  const at = q.taluka ? pointOf(q) : null
+  if (!at) throw new Say('Choose the state, district and taluka.')
+  return { ...q, ...at, address, place: areaName(q) }
 }

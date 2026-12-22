@@ -3,7 +3,7 @@ import { canEdit, publicId } from '../../domain/access'
 import { PREGNANCY, damApprover, days, nameKey, parentProblem, sireApprover } from '../../domain/breeding'
 import type { Horse } from '../../domain/types'
 import { db } from '../db'
-import { Say, type State, birth, chip, colour, date, member, num, place, run, text } from '../form'
+import { Say, type State, birth, chip, colour, date, member, location, num, run, text } from '../form'
 import { crowded, duplicateOf, insertHorse, link, lockHorse, log, outsider, owners, readParent } from '../records'
 import { readFile, saveFile } from '../uploads'
 
@@ -11,7 +11,7 @@ export async function addHorse(_: State, f: FormData) {
   return run(async () => {
     const me = await member(), name = text(f, 'name', 40), sex = f.get('sex') === 'female' ? 'female' : 'male', other = f.get('whose') === 'other'
     if (!nameKey(name)) throw new Say('Enter the name of the horse.')
-    const coat = colour(f), b = birth(f), covered = date(f, 'covered'), microchip = chip(f), ownerName = text(f, 'owner'), at = await place(f)
+    const coat = colour(f), b = birth(f), covered = date(f, 'covered'), microchip = chip(f), ownerName = text(f, 'owner'), at = location(f)
     if (other && !ownerName) throw new Say("Enter the owner's name.")
     if (!other && !b.born) throw new Say('Enter the date of birth or the birth year.')
     const hasReport = f.get('dna') === 'yes', report = hasReport ? await readFile(f, 'report', true) : null, photo = await readFile(f, 'photo', false)
@@ -24,7 +24,7 @@ export async function addHorse(_: State, f: FormData) {
       const [twin] = sire?.id && dam?.id && b.born && !b.born_year_only ? await t<{ id: number; name: string }[]>`select h.id, h.name from horses h join parentage s on s.foal_id = h.id and s.parent_id = ${sire.id} join parentage d on d.foal_id = h.id and d.parent_id = ${dam.id} where h.born = ${b.born}` : []
       const hold = twin ? `Possible duplicate of ${twin.name} (${publicId(twin.id)}).` : await duplicateOf(t, name, sex, b.born) ?? (dam && await crowded(t, dam, b))
       const id = await insertHorse(t, me, { ...b, name, sex, ...coat, markings: text(f, 'markings', 200), microchip, hold,
-        owner: other ? await outsider(t, ownerName, at.name, at.id) : me.id, from: other || b.born_year_only ? null : b.born })
+        owner: other ? await outsider(t, ownerName, at) : me.id, from: other || b.born_year_only ? null : b.born })
       const foal = { id, ...b }
       const s = sire && await link(t, me, foal, 'sire', sire, covered), d = dam && await link(t, me, foal, 'dam', dam, null)
       // The stallion owner already confirmed this covering, so the foal needs no second approval.

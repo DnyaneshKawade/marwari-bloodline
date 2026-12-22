@@ -1,7 +1,3 @@
--- Each village or town with its taluka (tehsil). Filled by scripts/migrate.mjs, which also brings older rows up to date.
-alter table places add column taluka text not null default '';
-create index places_area on places (state, district, taluka);
-
 -- What a stud farm tells about itself. map_url is a Google Maps link the member chose to share; the site never works one out.
 alter table people add column about text not null default '', add column founded int check (founded between 1500 and 2200), add column map_url text not null default '';
 

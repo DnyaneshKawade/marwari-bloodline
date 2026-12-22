@@ -1,14 +1,13 @@
-export type Place = { id: number; name: string; taluka: string; district: string; state: string; pin: string; lat: number; lng: number }
 export type Area = { state: string; district: string; taluka: string }
 /** What is chosen so far, and what can be chosen next. */
-export type Areas = Area & { states: string[]; districts: string[]; talukas: string[]; villages: { id: number; name: string }[] }
+export type Areas = Area & { states: string[]; districts: string[]; talukas: string[] }
 export type Point = { lat: number; lng: number }
+/** Where somebody is: the point is their taluka's main town, the address is their own words, and place is the short form for lists. */
+export type Whereabouts = Area & { lat: number | null; lng: number | null; address: string; place: string }
 
 export const RADII = [25, 50, 100, 250, 500]
-export const placeName = (p: Pick<Place, 'name' | 'district' | 'state'>) => [p.name, p.district === p.name ? '' : p.district, p.state].filter(Boolean).join(', ')
-
-/** The same with the taluka, for a village that is not in our list and for the page of a farm. */
-export const fullPlace = (p: Pick<Place, 'name' | 'taluka' | 'district' | 'state'>) => [...new Set([p.name, p.taluka, p.district, p.state])].filter(Boolean).join(', ')
+/** "Osian, Jodhpur, Rajasthan", without saying Pali twice for Pali in Pali. */
+export const areaName = (a: Area) => [...new Set([a.taluka, a.district, a.state])].filter(Boolean).join(', ')
 
 /** The Google Maps link inside what somebody pasted. Empty when there is none, so that no other site can be linked. */
 export function readMapLink(s: string) {
@@ -31,4 +30,4 @@ export function boxAround({ lat, lng }: Point, km: number) {
   const dLat = km / 110.5, dLng = km / (111.3 * Math.cos((Math.min(80, Math.abs(lat) + dLat) * Math.PI) / 180))
   return { south: lat - dLat, north: lat + dLat, west: lng - dLng, east: lng + dLng }
 }
-export const distance = (km: number) => km < 2 ? 'In the same place' : `About ${Math.round(km)} km away`
+export const distance = (km: number) => km < 2 ? 'In the same area' : `About ${Math.round(km)} km away`
