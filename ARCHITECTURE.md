@@ -35,3 +35,7 @@ One Next.js application and one PostgreSQL database. A small team can run it, an
 ## Places
 
 `data/areas.json` lists the states, districts and talukas of India (5,568) with the point of each main town. It is part of the code, not of the database. Made from India Post's directory, GeoNames (CC BY 4.0) and an older India Post list of talukas (npm `india-pincode-lookup`, MIT); Rajasthan has today's 41 districts. The address is typed by the member. The tables and columns `places` and `place_id` are no longer used.
+
+## Languages
+
+`languages/xx.json` holds one sentence per line, with the English sentence as the key. A page asks for `t('English sentence')`: `getT()` on the server, `useT()` in the browser. A sentence with no translation is shown in English. `test/language.test.ts` reads every `t(...)` in the code and fails when a language misses one, so a new sentence needs all seven translations. Only English uses horse words such as stallion and mare; the others use everyday words.

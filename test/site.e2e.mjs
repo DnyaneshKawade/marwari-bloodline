@@ -98,7 +98,7 @@ check('in foal shows a due date', (await rohit.main()).includes('Due about'))
 
 await rohit.go(`/horse/${raja}/transfer`); await rohit.p.fill('[name=phone]', '9000000012'); await rohit.send('Send transfer')
 await virat.answer('Accept Raja', 'Accept horse'); await guest.go('/horse/' + raja); t = await guest.main()
-check('horse moves after acceptance, history stays', /Owner Virat Stud/.test(t) && /Ownership history[\s\S]*Rohit Stud/.test(t))
+check('horse moves after acceptance, history stays', /Owner: Virat Stud/.test(t) && /Ownership history[\s\S]*Rohit Stud/.test(t))
 await virat.add({ name: 'Early', born: '2023-02-01', sire: { id: raja }, covered: '2022-02-20' })
 await rohit.go('/approvals')
 check('old owner still approves an earlier covering', (await rohit.main()).includes('Early'))
@@ -126,7 +126,7 @@ await virat.p.setInputFiles('[name=file]', jpg); await virat.p.getByRole('button
 await virat.p.waitForFunction(() => document.querySelector('[name=taluka]').value); check('a typed address is kept', await virat.p.locator('[name=address]').inputValue() === 'Virat Ki Dhani, near the lake' && await virat.p.inputValue('[name=taluka]') === 'Pali'); check('the page says what is ready', (await virat.main()).includes('is complete'))
 const farmUrl = await virat.p.getByRole('link', { name: 'See my page' }).getAttribute('href'); await guest.go(farmUrl); t = await guest.main()
 check('farm page tells its story', ['Virat Stud', 'since 1998', 'Virat Ki Dhani, near the lake, Pali, Rajasthan', 'Raja, and we help'].every(x => t.includes(x)) && await guest.p.evaluate(() => document.querySelector('img.farmpic').naturalWidth > 0) && await guest.p.getByRole('link', { name: 'Way to the farm' }).count() === 1)
-await guest.go('/farms'); await guest.p.selectOption('select', 'Rajasthan'); await guest.p.waitForURL('**/farms?state=Rajasthan'); check('farms by state', (await guest.main()).includes('Virat Stud'))
+await guest.go('/farms'); await guest.p.selectOption('main select', 'Rajasthan'); await guest.p.waitForURL('**/farms?state=Rajasthan'); check('farms by state', (await guest.main()).includes('Virat Stud'))
 await guest.go('/horse/' + raja); check('contact buttons show the chosen number only', (await guest.p.getByRole('link', { name: 'Call' }).getAttribute('href')) === 'tel:+919829012345' && !(await guest.p.content()).includes('90000000'))
 await virat.go(`/horse/${raja}/stud`); await virat.p.fill('[name=fee]', 'abc'); await virat.send('Save'); check('a wrong charge is refused', (await virat.main()).includes('in rupees'))
 await virat.p.fill('[name=fee]', '₹ 25,000'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.waitForURL('**/horse/' + raja)
@@ -169,5 +169,11 @@ if (process.env.GOOGLE_TEST_URL) { // a stand-in for Google, started next to the
   const at = site + '/auth/google/callback?code=x&state='; await guest.p.goto(at + 'made-up'); check('a login nobody started is refused', guest.p.url().includes('google=failed'))
 }
 for (const path of ['/', '/farms', '/horse/' + prabhas, '/login', '/?q=raja', '/near?at=26.27,73.01', '/match', '/farm/3']) { await guest.p.setViewportSize({ width: 360, height: 800 }); await guest.go(path); check('fits a small phone ' + path, await guest.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) }
+// Languages
+const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1)).map(e => e.textContent.trim()).join('; ')
+await guest.go('/'); await guest.p.selectOption('.language select', 'hi'); await guest.p.waitForFunction(() => document.documentElement.lang === 'hi'); check('language changes the page', (await guest.main()).includes('घोड़े'))
+await guest.go('/horse/' + prabhas); t = await guest.main(); check('language stays, in everyday words', t.includes('पिता') && !/\b(sire|dam|stallion|mare|colt|filly)\b/i.test(t))
+for (const l of ['hi', 'pa', 'gu', 'ta', 'te', 'kn', 'ml']) { await guest.go('/'); await guest.p.selectOption('.language select', l); await guest.p.waitForFunction(l => document.documentElement.lang === l, l)
+  for (const path of ['/', '/horse/' + prabhas, '/farms', '/login', '/register']) { await guest.go(path); check(`fits a small phone in ${l} ${path}`, await guest.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); const cut = await guest.p.evaluate(tooWide); if (cut) console.log(l, path, cut); check(`no words are cut in ${l} ${path}`, !cut) } }
 await browser.close()
 console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0)
