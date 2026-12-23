@@ -112,7 +112,7 @@ export async function setMember(_: State, f: FormData) {
       const [p] = await t`update people set status = ${status} where id = ${id} and phone is not null returning name`
       if (!p) throw new Say('This member was not found.')
       if (status === 'blocked') await t`delete from sessions where person_id = ${id}`
-      await log(t, me, null, `${status === 'active' ? 'Approved' : 'Blocked'} member ${p.name}`)
+      await log(t, me, null, `${status === 'active' ? 'Approved' : 'Blocked'} member ${p.name}`, id)
     })
     return { ok: status === 'active' ? 'Member approved.' : 'Member blocked.' }
   })
@@ -127,7 +127,7 @@ export async function resetPassword(_: State, f: FormData) {
       const [p] = await t`update people set password = ${hashed} where id = ${id} and phone is not null returning name`
       if (!p) throw new Say('This member was not found.')
       await t`delete from sessions where person_id = ${id}`
-      await log(t, me, null, `Set a new password for ${p.name}`)
+      await log(t, me, null, `Set a new password for ${p.name}`, id)
     })
     return { ok: 'New password set. Tell it to the member yourself.' }
   })

@@ -7,7 +7,8 @@ import type { Horse, Me } from '../domain/types'
 import type { Tx } from './db'
 import { Say, num, parentColour, type stud, text, year } from './form'
 
-export const log = (t: Tx, me: Me, horse: number | null, what: string) => t`insert into history (person_id, horse_id, what) values (${me.id}, ${horse}, ${what})`
+/** about: the member an admin did something with. */
+export const log = (t: Tx, me: Pick<Me, 'id'>, horse: number | null, what: string, about: number | null = null) => t`insert into history (person_id, horse_id, what, about_id) values (${me.id}, ${horse}, ${what}, ${about})`
 
 export async function lockHorse(t: Tx, id: number) {
   await t`select 1 from horses where id = ${id} for update`
