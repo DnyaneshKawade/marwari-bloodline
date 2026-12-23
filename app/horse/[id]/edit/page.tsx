@@ -15,6 +15,8 @@ import { MAX_PHOTOS, SIDES, emptySides } from '@/domain/photos'
 import { horseSteps } from '@/domain/steps'
 import { Outline } from '@/components/Outline'
 import { SideChoice } from '@/components/SideChoice'
+import { VideoFields } from '@/components/VideoFields'
+import { videosOf } from '@/server/queries/videos'
 import { StudFields } from '@/components/StudFields'
 import { addFile, makeCover, removePhoto, setSide } from '@/server/actions/files'
 import { breederOfHorse, filesOf, parentsOf, pregnancyOf } from '@/server/queries/horses'
@@ -24,8 +26,8 @@ import { needHorse } from '@/server/page'
 
 export default async function Edit({ params }: { params: Promise<{ id: string }> }) {
   const { me, h } = await needHorse((await params).id), admin = me.role === 'admin', stands = admin || isOwner(me, h), age = ageOn(h, today())
-  const [t, photos, bred, reports, parents, foal, [busy]] = await Promise.all([getT(), filesOf(h.id, 'photo'), breederOfHorse(h.id), filesOf(h.id, 'dna'), parentsOf([h.id]), h.sex === 'female' ? pregnancyOf(h.id) : null,
-    db()`select 1 from transfers where horse_id = ${h.id} union all select 1 from claims where horse_id = ${h.id} union all select 1 from sales where horse_id = ${h.id} and to_id = ${h.owner_id}`])
+  const [t, photos, bred, reports, parents, foal, [busy], videos] = await Promise.all([getT(), filesOf(h.id, 'photo'), breederOfHorse(h.id), filesOf(h.id, 'dna'), parentsOf([h.id]), h.sex === 'female' ? pregnancyOf(h.id) : null,
+    db()`select 1 from transfers where horse_id = ${h.id} union all select 1 from claims where horse_id = ${h.id} union all select 1 from sales where horse_id = ${h.id} and to_id = ${h.owner_id}`, videosOf({ horse: h.id })])
   const has = (r: string) => parents.some(p => p.role === r && p.status !== 'rejected'), steps = horseSteps(h, { photo: !!photos.length, sire: has('sire'), dam: has('dam') }), left = steps.filter(x => !x.done)
   const breeds = !h.gelding && (age === null || age >= (h.sex === 'male' ? MIN_STALLION_DAYS : MIN_MARE_DAYS)), path = `/horse/${h.id}`, empty = emptySides(photos), id = <input type="hidden" name="horse" value={h.id} />
   return <div className="w page"><h1>{t('Edit {name}', { name: h.name })}</h1>
@@ -40,6 +42,7 @@ export default async function Edit({ params }: { params: Promise<{ id: string }>
       <Confirm action={removePhoto} forGood ask={t('Remove this photo?')}>{id}<input type="hidden" name="file" value={p.id} /></Confirm></figure>)}
       {empty.map(s => <Form key={s + photos.length} action={addFile} className="fields slot">{id}<input type="hidden" name="kind" value="photo" /><input type="hidden" name="side" value={s} /><PhotoField name="file" label={t(SIDES[s])} required now><Outline side={s} /></PhotoField></Form>)}
       {photos.length < MAX_PHOTOS ? <Form key={photos.length} action={addFile} className="fields addany">{id}<input type="hidden" name="kind" value="photo" /><PhotoField name="file" label={t('Add a photo')} required /><button>{t('Add photo')}</button></Form> : null}</div></section>
+    <VideoFields videos={videos} horse={h.id} />
     <h2 id="details">{t('Details')}</h2><Form action={editHorse} className="fields editing"><input type="hidden" name="horse" value={h.id} />
     <label>{t('Name')}<input name="name" required maxLength={40} defaultValue={h.name} /></label>
     <fieldset className="seg"><legend>{t('Which is it?')}</legend>{Object.entries(TYPES).map(([k, n]) => <label key={k}><input type="radio" name="type" value={k} defaultChecked={n === kind(h)} />{t(n)}</label>)}</fieldset><Colours value={h.colour} typed={h.colour_name} />

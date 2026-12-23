@@ -666,6 +666,19 @@ for (const x of ['Fair in Pushkar', 'Only Gujarat', 'Only Rajasthan', 'Next week
 check('a removed notice is gone', (await shown(rohit)).length === 0); await admin.go('/log'); t = await admin.main(); check('notices are in the log', t.includes('Wrote a notice for Rajasthan') && t.includes('Removed a notice: Fair in Pushkar'))
 }
 
+// Videos from other sites
+{
+  const asked = []; await virat.c.route(/instagram\.com|youtube|facebook\.com/, r => { asked.push(r.request().url()); return r.fulfill({ contentType: 'text/html', body: 'player' }) })
+  const add = async link => { const f = virat.p.locator('#videos form', { has: virat.p.locator('[name=link]') }); await f.locator('[name=link]').fill(link); await f.getByRole('button', { name: 'Add video' }).click() }
+  await virat.go('/horse/' + raja + '/edit'); await add('https://example.com/reel/C1a2b3'); await virat.p.getByText('Paste the link of one public video').waitFor(); check('a link to another site is refused', await virat.p.locator('#videos .cliprow').count() === 0)
+  await add('https://www.instagram.com/reel/C1a2b3xyz/?igsh=secret'); await virat.p.locator('#videos .cliprow').first().waitFor(); await add('https://www.instagram.com/reel/C1a2b3xyz/'); await virat.p.getByText('already here').waitFor(); await add('https://fb.watch/abcDEF12/'); await virat.p.locator('#videos .cliprow').nth(1).waitFor()
+  check('a link is kept without the part about the sharer', !(await virat.p.locator('#videos').innerText()).includes('secret') && await virat.p.locator('#videos .cliprow').count() === 2)
+  await virat.go('/horse/' + raja); const play = virat.p.getByRole('button', { name: 'Play video' }); await play.waitFor(); check('nothing is loaded from the other site before the tap', asked.length === 0 && await virat.p.locator('iframe').count() === 0); check('a short link opens on its own site', await virat.p.locator('a.clip[href="https://fb.watch/abcDEF12/"][rel~="noopener"]').count() === 1)
+  await play.click(); await virat.p.locator('.clipbox iframe').waitFor(); await virat.p.waitForTimeout(300); check('the tap loads it', asked.length === 1 && asked[0] === 'https://www.instagram.com/reel/C1a2b3xyz/embed/'); check('and says what to do when nothing plays', (await virat.p.locator('.clipbox').innerText()).includes('removed or is private')); check('the player fits the phone', await virat.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await out.go('/horse/' + raja); check('a visitor gets no video', !(await out.p.content()).includes('C1a2b3xyz')); await rohit.go('/horse/' + raja); check('another member sees it', await rohit.p.getByRole('button', { name: 'Play video' }).count() === 1)
+  await virat.go('/profile'); await add('https://youtu.be/dQw4w9WgXcQ?si=x'); await virat.p.locator('#videos .cliprow').waitFor(); const page = await virat.p.locator('a[href^="/farm/"]').first().getAttribute('href'); await rohit.go(page); check('the farm shows its video', await rohit.p.getByRole('button', { name: 'Play video' }).count() === 1)
+  await virat.go('/horse/' + raja + '/edit'); for (const n of [1, 0]) { await virat.p.locator('#videos .cliprow').first().getByRole('button', { name: 'Remove' }).click(); await virat.p.getByRole('button', { name: 'Yes, remove' }).last().click(); await virat.p.waitForFunction(n => document.querySelectorAll('#videos .cliprow').length === n, n) } check('and videos can be removed', true)
+}
 // Bulk copying is slowed, stopped and told to admin
 {
   const robot = await person(), many = async (u, n, path) => { const out = []; for (let i = 0; i < n; i += 10) out.push(...await Promise.all(Array.from({ length: Math.min(10, n - i) }, (_, k) => u.c.request.get(site + path(i + k)).then(r => r.text())))); return out }

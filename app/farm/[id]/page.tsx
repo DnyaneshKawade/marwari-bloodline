@@ -1,3 +1,5 @@
+import { Videos } from '@/components/Videos'
+import { videosOf } from '@/server/queries/videos'
 import { mayOpen } from '@/server/limits'
 import { getT } from '@/server/language'
 import type { Metadata } from 'next'
@@ -49,7 +51,7 @@ export default async function Farm({ params, searchParams }: P) {
   const n = await farmCounts(p.id, me.id), path = `/farm/${p.id}`, name = p.farm || p.name, mine = me.id === p.id, left = farmSteps(p).filter(x => !x.done)
   // An empty tab is not shown. "All" stays, so that a farm without horses says so.
   const tabs = (['all', ...Object.keys(KINDS) as Kind[], 'bred', 'earlier'] as Shelf[]).filter(x => x === 'all' || n[x]).map(x => ({ id: x, n: n[x], name: t(x === 'all' ? 'All' : x === 'bred' ? 'Bred here' : x === 'earlier' ? 'Owned earlier' : KINDS[x]), to: x === 'all' ? path : `${path}?show=${x}` }))
-  const now = n[asked] ? asked : 'all', rows = await farmHorses(p.id, now, s.all ? MOST : FIRST)
+  const now = n[asked] ? asked : 'all', [rows, videos] = await Promise.all([farmHorses(p.id, now, s.all ? MOST : FIRST), videosOf({ farm: p.id })])
   const where = p.state && p.address ? `${p.address}, ${p.place}` : p.place, hello = `${t('Hello, I saw {name} on Marwari Studbook.', { name })} ${siteUrl}${path}`
   const share = { title: name, text: `${name} on Marwari Studbook`, url: siteUrl + path }
   return <div className="w page farmpage"><FollowState farm={p.id} on={n.followed} count={n.followers}>
@@ -68,5 +70,5 @@ export default async function Farm({ params, searchParams }: P) {
       : p.lat !== null ? <p><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`} target="_blank" rel="noopener noreferrer">{t('See {place} on Google Maps', { place: p.taluka || p.district })}</a> <span className="hint">{t('Shows the town, not the farm.')}</span></p> : null}
     <Shelves now={now} tabs={tabs} label={t('Horses')} grid="horses" />
     <section id="horses">{rows.length ? <Tiles rows={rows} /> : <p>{t('None yet.')}</p>}
-      {n[now] > rows.length && !s.all ? <p><Link className="btn quiet" href={`${path}?${new URLSearchParams({ ...(now !== 'all' && { show: now }), all: '1' })}`} scroll={false} replace>{t('See all {n}', { n: n[now] })}</Link></p> : null}</section></div>
+      {n[now] > rows.length && !s.all ? <p><Link className="btn quiet" href={`${path}?${new URLSearchParams({ ...(now !== 'all' && { show: now }), all: '1' })}`} scroll={false} replace>{t('See all {n}', { n: n[now] })}</Link></p> : null}</section><Videos urls={videos.map(v => v.url)} /></div>
 }

@@ -14,7 +14,7 @@ type Undo = {
   owners: { gone: Row[]; kept: Row[]; now: number[] }
   parents: { gone: Row[]; kept: Row[]; now: Row[] }
   dropped: Record<string, Row[]>
-  moved: { foals: [number, string][]; files: string[]; covers: string[]; /** Missing in joins made before photos had sides. */ sides?: [string, string][]; shows: number[]; reports: number[]; mares: number[]; asMare: number[]; asStallion: number[]; inFoal: boolean; open: string[] }
+  moved: { foals: [number, string][]; files: string[]; covers: string[]; /** Missing in joins made before photos had sides. */ sides?: [string, string][]; shows: number[]; reports: number[]; mares: number[]; asMare: number[]; asStallion: number[]; inFoal: boolean; open: string[]; /** Missing in older joins. */ videos?: number[] }
 }
 const OPEN = ['transfers', 'sales', 'claims']
 
@@ -104,6 +104,8 @@ export async function join(t: Tx, me: Me, kept: number, gone: number, picks: Rec
   if (moved.sides.length) await t`update files set side = null where id in ${t(moved.sides.map(x => x[0]))}`
   moved.files = (await t<{ id: string }[]>`update files set horse_id = ${kept} where horse_id = ${gone} returning id`).map(r => r.id)
 
+  moved.videos = await ids(t`update videos v set horse_id = ${kept} where horse_id = ${gone} and not exists (select 1 from videos where horse_id = ${kept} and url = v.url) returning id`)
+
   // Whoever saved the one that goes has the other from now on. Undoing a join leaves it that way.
   await t`insert into saved_horses (person_id, horse_id, at) select person_id, ${kept}, at from saved_horses where horse_id = ${gone} on conflict do nothing`
   await t`insert into list_horses (list_id, person_id, horse_id) select list_id, person_id, ${kept} from list_horses where horse_id = ${gone} on conflict do nothing`
@@ -180,6 +182,7 @@ export async function unjoin(t: Tx, me: Me, id: number) {
     await t`update files set horse_id = ${gone} where id in ${t(m.files)} and horse_id = ${kept}`
     for (const [file, side] of m.sides ?? []) await t`update files f set side = ${side} where id = ${file} and horse_id = ${gone} and side is null and not exists (select 1 from files where horse_id = ${gone} and side = ${side})`
   }
+  if (m.videos?.length) await t`update videos set horse_id = ${gone} where id in ${t(m.videos)} and horse_id = ${kept}`
   if (m.covers.length) await t`update files f set cover = true where id in ${t(m.covers)} and not cover and not exists (select 1 from files where horse_id = f.horse_id and cover)`
   await reask(t, kept); await reask(t, gone)
   await t`update joins set undone_at = now(), undo = null where id = ${id}`
