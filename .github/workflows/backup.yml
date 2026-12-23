@@ -41,3 +41,6 @@ jobs:
           if-no-files-found: error
           # The free plan keeps 500 MB in all. About seven copies stay.
           retention-days: 22
+      # The copy is safe by now, so a problem here is only a warning.
+      - name: Note the time for the admin page
+        run: docker run --rm --network host -e DATABASE_URL postgres:17 sh -c 'psql "$DATABASE_URL" -Xq -v ON_ERROR_STOP=1 -c "insert into backup_done (at) values (now()) on conflict (one) do update set at = now()"' || echo '::warning::The time of this backup could not be noted.'
