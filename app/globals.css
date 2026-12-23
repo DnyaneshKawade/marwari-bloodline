@@ -230,3 +230,4 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 @media(min-width:860px){#photos .cover{margin-inline:0;aspect-ratio:1.3;width:min(100%,820px)}}
 .tile>span>small.good{color:#b4f0c4}.tile>span>small.open{color:#ffc9c4}
 .tools{gap:10px}#details,#dna,#stud,#photos{scroll-margin-top:90px}
+.helps{padding-block:8px}.helps input[type=radio]{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--hot)}.helps b,.helps small{display:block;line-height:1.35}.helps small{font-size:15.5px;font-weight:400;color:var(--mute)}
