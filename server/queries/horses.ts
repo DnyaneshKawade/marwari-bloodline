@@ -1,5 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
+import type { Side } from '../../domain/photos'
 import type { Horse, Link, Node, Show, Status } from '../../domain/types'
 import { PREGNANCY } from '../../domain/breeding'
 import { KINDS, type Kind } from '../../domain/search'
@@ -48,7 +49,7 @@ export const pregnancyOf = async (id: number) => (await db()<{ stallion_id: numb
 
 export const showsOf = (id: number) => db()<Show[]>`select id, show, place, year, class, result, status from shows where horse_id = ${id} order by year desc, id desc`
 
-export const filesOf = (id: number, kind: string) => db()<{ id: string; mime: string; cover: boolean }[]>`select id, mime, cover from files where horse_id = ${id} and kind = ${kind} order by cover desc, created_at desc`
+export const filesOf = (id: number, kind: string) => db()<{ id: string; mime: string; cover: boolean; side: Side | null }[]>`select id, mime, cover, side from files where horse_id = ${id} and kind = ${kind} order by cover desc, array_position(array['left', 'right', 'front', 'back'], side), created_at desc`
 
 /** The breeder of a horse, or null when not known. A blocked member's page is closed, so they are not linked. */
 export const breederOfHorse = async (id: number) => (await db()<{ id: number; name: string; farm: string; member: boolean }[]>`

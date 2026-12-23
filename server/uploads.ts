@@ -32,6 +32,7 @@ export async function saveFile(t: Tx, me: Me, of: { horse: number } | { person: 
   await t`insert into files (id, horse_id, person_id, kind, mime, data, thumb, width, height, stored, added_by, cover)
     values (${id}, ${'horse' in of ? of.horse : null}, ${'person' in of ? of.person : null}, ${kind}, ${u.mime}, ${s ? null : u.data}, ${s ? null : u.thumb ?? null}, ${u.width ?? null}, ${u.height ?? null}, ${!!s}, ${me.id},
       ${kind === 'photo'} and not exists (select 1 from files where horse_id = ${'horse' in of ? of.horse : null} and cover))`
+  return id
 }
 
 type Kept = { id: string; stored: boolean }
