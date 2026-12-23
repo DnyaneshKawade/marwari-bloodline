@@ -500,6 +500,17 @@ await admin.go('/admin'); check('the admin page tells it', (await admin.main()).
 await admin.go('/duplicates'); await pair.getByRole('button', { name: 'This is fine' }).click(); await pair.waitFor({ state: 'detached' }); await admin.go('/duplicates'); check('and it can be put away', await pair.count() === 0)
 }
 
+// A sentence in the search
+{
+await virat.add({ name: 'Vakya Wala', born: '2016-05-05', colour: 'black', height: '64', measured: '2024-01-01' }); const type = async q => { await guest.go('/'); await guest.p.locator('.hero [name=q]').fill(q); await guest.p.locator('.hero .searchbar button').click(); await guest.p.waitForURL(x => x.search.length > 1 && !x.searchParams.get('q')); return new URL(guest.p.url()).searchParams }
+let at = await type('black stallions from 60 to 66 inches'); check('a sentence becomes filters', at.get('colour') === 'black' && at.get('type') === 'stallion' && at.get('inches') === '60..66' && (await guest.main()).includes('Vakya Wala'))
+check('each can be seen and taken away', await guest.p.locator('.found .chip').count() === 2); await guest.p.locator('.found .chip', { hasText: '60 to 66 inches' }).click(); await guest.p.waitForURL(x => !x.searchParams.get('inches')); check('and the others stay', new URL(guest.p.url()).searchParams.get('colour') === 'black')
+at = await type('राजस्थान में काला घोड़ा 70 इंच से ऊपर'); check('in Hindi too', at.get('state') === 'Rajasthan' && at.get('colour') === 'black' && at.get('inches') === '70..' && (await guest.main()).includes('No horse matches this'))
+await guest.p.getByRole('button', { name: /^Filters/ }).click(); await guest.p.locator('.sheet [name=type][value=mare]').check({ force: true }); await guest.p.locator('.sheet footer button').last().click(); await guest.p.waitForURL('**type=mare**'); check('the sheet of filters keeps the limits', new URL(guest.p.url()).searchParams.get('inches') === '70..')
+await guest.go('/?q=raja'); check('a name stays a name', new URL(guest.p.url()).searchParams.get('q') === 'raja'); await guest.go('/?q=' + encodeURIComponent('tallest stallion here')); check('what the filters cannot say goes to the assistant', await guest.p.locator('main a[href^="/ask?q="]').count() === 1)
+for (const bad of ['fee=..99999999&months=99999999..&inches=0.5..&born=0..99999999', "fee=1'..2", 'months=5..1']) check('odd limits are no error ' + bad, (await guest.c.request.get(site + '/?' + bad)).status() === 200)
+}
+
 // Terms and the complaints contact
 {
 await guest.go('/terms'); t = await guest.main(); check('the terms say that the dummy address does not work yet', t.includes('complaints@example.com') && t.includes('does not work yet'))

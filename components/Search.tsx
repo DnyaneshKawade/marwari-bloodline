@@ -35,7 +35,8 @@ export function SearchBox({ start = '', auto, onGo, filters = NO_FILTERS }: { st
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt(a => { const n = items.length; return n ? (a + (e.key === 'ArrowDown' ? 1 : a < 0 ? 0 : -1) + n) % n : -1 }) }
         if (e.key === 'Escape' && show && !auto) { e.preventDefault(); setOpen(false) } }} /><button>{t('Search')}</button></div>
     {show ? <div className="hits" id={id} role="listbox" aria-label={t('Results')}>{found!.r.similar ? <p role="presentation">{t('No exact match. Similar names:')}</p> : null}{items.map((x, i) => <Link key={x.key} id={id + i} role="option" aria-selected={i === at} href={x.to} prefetch={false} onClick={() => { setOpen(false); onGo?.() }}>{x.body}</Link>)}
-      {items.length ? null : <p>{t('No horse or owner matches “{q}”. Try a shorter name.', { q: found!.q })}</p>}</div> : null}
+      {items.length ? null : <p>{q.trim().split(/\s+/).length > 2 ? t('Press Search to look for this.') : t('No horse or owner matches “{q}”. Try a shorter name.', { q: found!.q })}</p>}</div> : null}
+    {open && !q ? <p className="hint">{t('You can also write a sentence, such as: black stallion in Rajasthan under 25,000')}</p> : null}
   </form>
 }
 /** Search from any page: the search button, or the / key. */

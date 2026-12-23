@@ -419,6 +419,7 @@
  "Photos": "ഫോട്ടോകൾ",
  "Please log in first.": "ആദ്യം ലോഗിൻ ചെയ്യുക.",
  "Please wait.": "ദയവായി കാത്തിരിക്കൂ.",
+ "Press Search to look for this.": "ഇത് തിരയാൻ തിരയുക അമർത്തുക.",
  "Previous": "മുമ്പത്തേത്",
  "Previous photo": "മുമ്പത്തെ ഫോട്ടോ",
  "Privacy": "സ്വകാര്യത",
@@ -612,8 +613,10 @@
  "Type the colour.": "നിറം എഴുതുക.",
  "Under 2 years": "2 വയസ്സിൽ താഴെ",
  "Under 58 inches": "58 ഇഞ്ചിൽ താഴെ",
+ "Under {n}": "{n}-ൽ താഴെ",
  "Undo the sale": "വിൽപ്പന പിൻവലിക്കുക",
  "Undo the sale to {name}?": "{name} എന്ന പേരിലേക്കുള്ള വിൽപ്പന പിൻവലിക്കണോ?",
+ "Up to {n}": "{n} വരെ",
  "Update": "പുതുക്കുക",
  "Use a password of at least 8 characters.": "കുറഞ്ഞത് 8 അക്ഷരങ്ങളുള്ള പാസ്‌വേഡ് ഉപയോഗിക്കുക.",
  "Verified": "സ്ഥിരീകരിച്ചു",
@@ -656,6 +659,7 @@
  "Yes, undo": "അതെ, പിൻവലിക്കുക",
  "You already have a list with this name.": "ഈ പേരിൽ ഒരു പട്ടിക ഇതിനകം ഉണ്ട്.",
  "You are welcome to visit us. Please call before coming, best between": "ഞങ്ങളെ സന്ദർശിക്കാം. വരുന്നതിന് മുമ്പ് വിളിക്കുക, നല്ല സമയം:",
+ "You can also write a sentence, such as: black stallion in Rajasthan under 25,000": "ഇംഗ്ലീഷിൽ വാക്യമായും എഴുതാം, ഉദാ: black stallion in Rajasthan under 25,000",
  "You can choose more than one in each group.": "ഓരോ കൂട്ടത്തിലും ഒന്നിൽ കൂടുതൽ തിരഞ്ഞെടുക്കാം.",
  "You can have {n} lists at most.": "പരമാവധി {n} പട്ടികകൾ ഉണ്ടാക്കാം.",
  "You can save {n} horses at most.": "പരമാവധി {n} കുതിരകളെ സേവ് ചെയ്യാം.",
@@ -716,6 +720,8 @@
  "{n} inches ({cm} cm)": "{n} ഇഞ്ച് ({cm} സെ.മീ.)",
  "{n} of {all} details added": "{all} വിവരങ്ങളിൽ {n} ചേർത്തു",
  "{n} of {all} parts of your farm page are ready": "നിങ്ങളുടെ ഫാം പേജിന്റെ {all} ഭാഗങ്ങളിൽ {n} തയ്യാർ",
+ "{n} or more": "{n} അല്ലെങ്കിൽ കൂടുതൽ",
  "{n} verified by the mare owner": "പെൺകുതിരയുടെ ഉടമ {n} സ്ഥിരീകരിച്ചു",
- "{n} verified by the stallion owner": "ആൺകുതിരയുടെ ഉടമ {n} സ്ഥിരീകരിച്ചു"
+ "{n} verified by the stallion owner": "ആൺകുതിരയുടെ ഉടമ {n} സ്ഥിരീകരിച്ചു",
+ "{n} years": "{n} വർഷം"
 }
