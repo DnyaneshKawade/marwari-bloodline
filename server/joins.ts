@@ -107,6 +107,12 @@ export async function join(t: Tx, me: Me, kept: number, gone: number, picks: Rec
   // Whoever saved the one that goes has the other from now on. Undoing a join leaves it that way.
   await t`insert into saved_horses (person_id, horse_id, at) select person_id, ${kept}, at from saved_horses where horse_id = ${gone} on conflict do nothing`
   await t`insert into list_horses (list_id, person_id, horse_id) select list_id, person_id, ${kept} from list_horses where horse_id = ${gone} on conflict do nothing`
+  // Requests for a covering move too, one open for each pair, and only while the mare is still with whoever asked. Undoing a join leaves them.
+  for (const [mine, other] of [['mare_id', 'stallion_id'], ['stallion_id', 'mare_id']]) {
+    await t`delete from covering_requests r where ${t(mine)} = ${gone} and status = 'pending' and exists (select 1 from covering_requests k where k.${t(mine)} = ${kept} and k.${t(other)} = r.${t(other)} and k.status = 'pending')`
+    await t`update covering_requests set ${t(mine)} = ${kept} where ${t(mine)} = ${gone}`
+  }
+  await t`delete from covering_requests r using horses m where r.mare_id = ${kept} and m.id = r.mare_id and m.owner_id is distinct from r.by_id`
   await t`update joins set kept_id = ${kept} where kept_id = ${gone}`
   await t`delete from horses where id = ${gone}`
   // Admin has looked at both, so nothing is held back any more.

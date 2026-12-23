@@ -500,6 +500,26 @@ await admin.go('/admin'); check('the admin page tells it', (await admin.main()).
 await admin.go('/duplicates'); await pair.getByRole('button', { name: 'This is fine' }).click(); await pair.waitFor({ state: 'detached' }); await admin.go('/duplicates'); check('and it can be put away', await pair.count() === 0)
 }
 
+// Asking for a covering
+{
+const king = await virat.add({ name: 'Arzi King', born: '2015-01-01', stud: true }), rani = await rohit.add({ name: 'Arzi Rani', sex: 'female', born: '2016-01-01' }), dusri = await rohit.add({ name: 'Arzi Dusri', sex: 'female', born: '2016-02-01' }); await rohit.add({ name: 'Arzi Bachchi', sex: 'female', born: ago(300) })
+const wish = async (mare, note) => { await rohit.go(`/horse/${king}/request`); await rohit.p.selectOption('[name=mare]', String(mare)); await rohit.p.fill('[name=wanted]', ago(-30)); await rohit.p.fill('[name=note]', note); await rohit.send('Send request'); return rohit.main() }
+await guest.go('/horse/' + king); await guest.p.getByRole('link', { name: 'Request a covering' }).click(); await guest.p.waitForURL('**/login**'); check('a visitor logs in before asking for a covering', true)
+await virat.go('/horse/' + king); check('an owner is not offered their own stallion', !(await virat.main()).includes('Request a covering'))
+await rohit.go(`/horse/${king}/request`); check('a filly that is too young cannot be chosen', !(await rohit.p.locator('[name=mare]').innerText()).includes('Arzi Bachchi') && (await rohit.p.locator('[name=mare]').innerText()).includes('Arzi Rani'))
+let r = await wish(rani, 'Can she come in January?'); check('the request is sent and its state shows', r.includes('Request sent') && r.includes('Waiting for the stallion owner') && r.includes('Can she come in January?'))
+check('the same mare cannot be asked for twice', (await wish(rani, 'Again')).includes('already asked for this mare')); await rohit.p.screenshot({ path: '/tmp/look/ask-cover.png' })
+await virat.go('/approvals'); let card = virat.p.locator('.ask', { hasText: 'Can she come in January?' }); check('the stallion owner is asked, without a number', await card.count() === 1 && !(await card.locator('a[href^="tel:"]').count()))
+await admin.go('/approvals'); check('admin is not asked', !(await admin.main()).includes('Arzi Rani'))
+await card.locator('[name=reply]').fill('Bring her on Monday'); await card.locator('[name=phone]').check(); await card.getByRole('button', { name: 'Accept', exact: true }).click(); await card.waitFor({ state: 'detached' })
+await rohit.go('/requests'); r = await rohit.main(); check('the mare owner sees the yes, the words and the number', r.includes('Accepted') && r.includes('Bring her on Monday') && await rohit.p.locator('.ask a[href^="tel:"]').count() === 1)
+await virat.go(`/horse/${king}/coverings`); check('the register waits for the date', (await virat.main()).includes('Agreed, not covered yet')); const due = virat.p.locator('.covers li', { hasText: 'Arzi Rani' }); await due.locator('[name=covered]').fill(ago(0)); await due.getByRole('button', { name: 'Save' }).click(); await virat.p.waitForFunction(() => !document.querySelector('main').innerText.includes('Agreed, not covered yet')); check('and becomes a covering', (await virat.main()).includes('Mare owner not verified'))
+await rohit.answer('Was Arzi Rani covered', 'Yes, it is right'); await rohit.go('/requests'); check('which the request shows', (await rohit.main()).includes('Covered '))
+await wish(dusri, 'Second one'); await virat.go('/approvals'); card = virat.p.locator('.ask', { hasText: 'Second one' }); await card.getByRole('button', { name: 'Decline', exact: true }).click(); await card.waitFor({ state: 'detached' }); await rohit.go('/requests'); check('a no shows too', (await rohit.main()).includes('Declined')); check('and cannot be asked again at once', (await wish(dusri, 'Please')).includes('30 days'))
+const teesri = await rohit.add({ name: 'Arzi Teesri', sex: 'female', born: '2016-03-01' }); await wish(teesri, 'Third one'); await rohit.p.locator('.ask', { hasText: 'Third one' }).getByRole('button', { name: 'Take back' }).click(); await rohit.p.locator('dialog[open]').getByRole('button', { name: 'Yes, take back' }).click(); await rohit.p.waitForFunction(() => !document.querySelector('main').innerText.includes('Third one')); await virat.go('/approvals'); check('a request can be taken back', !(await virat.main()).includes('Third one'))
+await wish(teesri, 'Fourth one'); await virat.go(`/horse/${king}/edit`); check('requests are only for stallions at stud', (await guest.go(`/horse/${kingId}/request`), !(await guest.main()).includes('Send request')))
+}
+
 // A sentence in the search
 {
 await virat.add({ name: 'Vakya Wala', born: '2016-05-05', colour: 'black', height: '64', measured: '2024-01-01' }); const type = async q => { await guest.go('/'); await guest.p.locator('.hero [name=q]').fill(q); await guest.p.locator('.hero .searchbar button').click(); await guest.p.waitForURL(x => x.search.length > 1 && !x.searchParams.get('q')); return new URL(guest.p.url()).searchParams }
@@ -611,9 +631,9 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
 const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, .seg label, .account, .language, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1 || e.matches('.language') && e.getBoundingClientRect().left < (document.querySelector('.top summary')?.getBoundingClientRect().right ?? 0))).map(e => e.textContent.trim()).join('; ')
 await guest.go('/'); await guest.p.selectOption('.language select', 'hi'); await guest.p.waitForFunction(() => document.documentElement.lang === 'hi'); check('language changes the page', (await guest.main()).includes('घोड़े'))
 await guest.go('/horse/' + prabhas); t = await guest.main(); check('language stays, in everyday words', t.includes('पिता') && !/\b(sire|dam|stallion|mare|colt|filly)\b/i.test(t))
-const open = ['/', '/ask', '/ask?h=' + prabhas, '/horse/' + prabhas, '/farms', farmPage, '/login', '/register'], own = [farmPage, '/add', '/profile', '/settings', '/saved', '/saved/' + raja, '/approvals', `/horse/${gelding}/edit`, `/horse/${raja}/edit`, `/horse/${kingId}/coverings`, `/horse/${raja}/transfer`]
-await virat.p.setViewportSize({ width: 360, height: 740 })
-await Promise.all([[guest, open], [virat, own]].map(async ([u, paths]) => {
+const open = ['/', '/ask', '/ask?h=' + prabhas, '/horse/' + prabhas, '/farms', farmPage, '/login', '/register'], own = [farmPage, '/saved', '/saved/' + raja, '/approvals', `/horse/${gelding}/edit`, `/horse/${raja}/edit`, `/horse/${kingId}/coverings`, `/horse/${raja}/transfer`], third = ['/add', '/profile', '/settings', '/requests', `/horse/${raja}/request`]
+for (const u of [virat, rohit]) await u.p.setViewportSize({ width: 360, height: 740 })
+await Promise.all([[guest, open], [virat, own], [rohit, third]].map(async ([u, paths]) => {
   for (const l of ['hi', 'mr', 'pa', 'gu', 'ta', 'te', 'kn', 'ml']) { if (u === guest) { await u.go('/'); await u.p.selectOption('.language select', l) } else { await u.go('/settings'); await u.p.locator(`.langs [value=${l}]`).evaluate(e => e.click()) } await u.p.waitForFunction(l => document.documentElement.lang === l, l)
     for (const path of paths) { await u.go(path); await u.p.evaluate(() => document.querySelectorAll('[data-step], .tabpart').forEach(e => { e.hidden = false }))
       check(`fits a small phone in ${l} ${path}`, await u.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); const cut = await u.p.evaluate(tooWide); if (cut) console.log(l, path, cut); check(`no words are cut in ${l} ${path}`, !cut)

@@ -24,8 +24,8 @@ async function resend(t: Tx, horse: number, from: number | null) {
   }
 }
 
-/** Requests about an owner who is no longer the owner. */
-const settle = async (t: Tx, horse: number) => { await t`delete from transfers where horse_id = ${horse}`; await t`delete from sales where horse_id = ${horse}`; await t`delete from claims where horse_id = ${horse}` }
+/** Requests to or from an owner who is no longer the owner. */
+const settle = async (t: Tx, horse: number) => { await t`delete from transfers where horse_id = ${horse}`; await t`delete from sales where horse_id = ${horse}`; await t`delete from claims where horse_id = ${horse}`; await t`delete from covering_requests where ${horse} in (mare_id, stallion_id)` }
 
 /** The horse has a new owner from this day on. The earlier ones stay in the history. */
 export async function moveOwner(t: Tx, h: Horse, to: number, on: string) {

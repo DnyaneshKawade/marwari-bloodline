@@ -2,7 +2,7 @@
 import { later, type T } from './language.ts'
 
 /** Something a member should hear about. ask is a sentence, and values fill its blanks. */
-export type Matter = { kind: 'approval' | 'transfer' | 'foal'; ask: string; values: Record<string, string>; horse: number | null }
+export type Matter = { kind: 'approval' | 'transfer' | 'foal' | 'answer'; ask: string; values: Record<string, string>; horse: number | null }
 export type Note = { title: string; body: string; url: string; tag: string }
 
 /** How many days before the expected day the owner of the mare is reminded. */
@@ -15,14 +15,19 @@ export const ASKS: Record<string, string> = {
   sire: later('Is {parent} the sire of {foal}?'), dam: later('Is {parent} the dam of {foal}?'),
   infoal: later('Is {mare} in foal to {stallion}?'), covering: later('Was {mare} covered by {stallion}?'),
   transfer: later('Accept {horse} into your stud?'), sale: later('Accept {horse} into your stud?'),
+  request: later('Can {mare} be covered by {stallion}?'),
   member: 'New member: {name}', hold: 'Check new entry: {horse}', claim: 'Ownership claim: {horse}', show: 'Show record: {horse}', dna: 'DNA report: {horse}', report: 'Report on {horse}',
 }
 
-/** One notification for all open questions, and one for each foal that is due. */
+/** What the owner of a mare hears once their request for a covering is answered. */
+export const ANSWERS: Record<string, string> = { accepted: later('{stallion}: your covering request was accepted'), declined: later('{stallion}: your covering request was declined') }
+
+/** One notification for all open questions, one for each foal that is due, and one for each answer. */
 export function compose(matters: Matter[], t: T, showDate: (d: string) => string): Note[] {
-  const open = matters.filter(m => m.kind !== 'foal'), out: Note[] = []
+  const open = matters.filter(m => m.kind !== 'foal' && m.kind !== 'answer'), out: Note[] = []
   if (open.length) out.push({ title: open.length === 1 ? t('An approval is waiting for you') : t('{n} approvals are waiting for you', { n: open.length }), body: t(open[0].ask, open[0].values), url: '/approvals', tag: 'approvals' })
   for (const m of matters) if (m.kind === 'foal') out.push({ title: t('Foal expected soon: {mare}', { mare: m.values.mare }), body: t('Expected date: {date}', { date: showDate(m.values.date) }), url: `/horse/${m.horse}`, tag: `foal-${m.horse}` })
+  for (const m of matters) if (m.kind === 'answer') out.push({ title: t(m.ask, m.values), body: t('Mare: {mare}', { mare: m.values.mare }), url: '/requests', tag: `answer-${m.horse}` })
   return out
 }
 

@@ -87,11 +87,11 @@ export function height(f: FormData, born: string | null) {
 
 export const num = (f: FormData, k: string) => { const n = Number(f.get(k)); return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : 0 }
 
-export function date(f: FormData, k: string) {
+export function date(f: FormData, k: string, ahead = false) {
   const v = text(f, k)
   if (!v) return null
   if (!/^\d{4}-\d\d-\d\d$/.test(v) || Number.isNaN(Date.parse(v)) || new Date(v).toISOString().slice(0, 10) !== v) throw new Say('Enter a valid date.')
-  if (v > today()) throw new Say('The date cannot be in the future.')
+  if (!ahead && v > today()) throw new Say('The date cannot be in the future.')
   if (v < '1900-01-01') throw new Say('That date is too long ago.')
   return v
 }
