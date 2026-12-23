@@ -5,7 +5,7 @@ import { coatUrl } from '@/domain/colours'
 import { getT } from '@/server/language'
 import { glimpse } from '@/server/queries/search'
 
-/** The home page of somebody who is not logged in: one line and the search. to: the list they asked for, when the link held one. */
+/** The home page of somebody who is not logged in: one line and the search. to: the list they asked for, when it was not the home page. */
 export async function Welcome({ q, to }: { q: string; to: string | null }) {
   const [t, found] = await Promise.all([getT(), q ? glimpse(q) : null]), some = !!found && found.horses.length + found.farms.length > 0
   return <section className={to ? 'hero welcome asked' : 'hero welcome'}><div className="w">

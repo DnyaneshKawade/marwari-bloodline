@@ -7,7 +7,7 @@ const config: NextConfig = {
   outputFileTracingIncludes: { '/card/*': ['./server/fonts/*.ttf', './public/coat/*.webp', './public/logo.svg'] },
   experimental: { serverActions: { bodySizeLimit: '4mb' } },
   // Near me and Check a pairing were removed on 22 Dec 2026; their old links still lead to the horses.
-  redirects: async () => ['/near', '/match'].map(source => ({ source, destination: '/', permanent: false })),
+  redirects: async () => ['/near', '/match'].map(source => ({ source, destination: '/horses', permanent: false })),
   headers: async () => [{
     source: '/:path*',
     headers: [
@@ -17,7 +17,7 @@ const config: NextConfig = {
     ],
   }, {
     // Not to be found on Google, but still readable, so that a link sent on WhatsApp shows its picture and name.
-    source: '/:dir(horse|farm|farms|ask|card|file|saved|members|api)/:rest*',
+    source: '/:dir(horse|horses|farm|farms|ask|card|file|saved|members|api)/:rest*',
     headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }],
   }, {
     source: '/:dir(coat|logo.svg)/:file*',

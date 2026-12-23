@@ -5,7 +5,7 @@ import { NO_FILTERS, filterUrl, inUse, readFilters, toggle, type Filters } from 
 const read = (url: string) => { const p = new URLSearchParams(url.split('?')[1]); return readFilters(k => p.getAll(k)) }
 test('filters survive the address of the page', () => {
   const f = { ...NO_FILTERS, q: 'raja & co', type: ['stallion', 'mare'], state: ['Gujarat', 'Rajasthan'], district: ['Jodhpur, Rajasthan', 'Pali, Rajasthan'], colour: ['bay', 'white'], age: ['2-4', '4-10'], stud: true } satisfies Filters
-  assert.deepEqual(read(filterUrl(f)), f); assert.equal(filterUrl(NO_FILTERS), '/'); assert.equal(filterUrl(NO_FILTERS, 2), '/?page=2')
+  assert.deepEqual(read(filterUrl(f)), f); assert.equal(filterUrl(NO_FILTERS), '/horses'); assert.equal(filterUrl(NO_FILTERS, 2), '/horses?page=2')
 })
 test('unknown filters are left out', () => {
   assert.deepEqual(read('/?type=male&colour=pink&age=constructor&stud=yes&district=Pali, Rajasthan'), NO_FILTERS)
