@@ -1,0 +1,31 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { Icon } from '@/components/Icon'
+import { FREE_BYTES, WARN_AT, megabytes, percentUsed, waited, warnings } from '@/domain/admin'
+import { googleOff } from '@/server/google'
+import { needAdmin } from '@/server/page'
+import { byWeek, databaseBytes, siteState, waitingByKind } from '@/server/queries/admin'
+import { store } from '@/server/store'
+
+// Only admin sees this page, so it is in English.
+export const metadata: Metadata = { title: 'Admin' }
+const KINDS: Record<string, string> = { member: 'New members', hold: 'Entries to check', parent: 'Sires and dams to confirm', covering: 'Coverings to confirm', foal: 'Mares in foal to confirm', claim: 'Ownership claims', show: 'Show records', report: 'Reported mistakes', dna: 'DNA reports', transfer: 'Horses sent to you', sale: 'Horses sold to you' }
+const day = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+const short = (s: string) => new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/** What needs attention, what was added and whether the site is well, on one page. */
+export default async function Admin() {
+  const me = await needAdmin(), [waiting, weeks, bytes, site] = await Promise.all([waitingByKind(me), byWeek(), databaseBytes(), siteState()])
+  const now = new Date(), used = percentUsed(bytes), alarms = warnings({ bytes, backup: site.backup, daily: site.daily }, now), total = waiting.reduce((n, w) => n + w.n, 0)
+  return <div className="w page admin"><h1>Admin</h1>
+    {alarms.map(a => <p className="note alarm" role="alert" key={a}>{a}</p>)}
+    <section><h2>{total ? `${total} waiting for you` : 'Nothing is waiting for you'}</h2>{total ? <ul className="rows">{Object.keys(KINDS).flatMap(k => waiting.filter(w => w.kind === k)).map(w => <li key={w.kind}><Link href={`/approvals#${w.kind}`}><b className="howmany">{w.n}</b><span><b>{KINDS[w.kind]}</b>{w.oldest ? <small>{waited(w.oldest, now)}</small> : null}</span><Icon name="next" size={18} /></Link></li>)}</ul> : null}</section>
+    <section><h2>In the studbook</h2><ul className="counts"><li><Link href="/members"><b>{site.members.toLocaleString('en-IN')}</b><span>Members</span></Link></li><li><Link href="/"><b>{site.horses.toLocaleString('en-IN')}</b><span>Horses</span></Link></li><li><span><b>{site.photos.toLocaleString('en-IN')}</b><span>Photos</span></span></li></ul></section>
+    <section><h2>Added each week</h2><table className="weeks"><thead><tr><th scope="col">Week</th><th scope="col">Members</th><th scope="col">Horses</th><th scope="col">Photos</th></tr></thead>
+      <tbody>{weeks.map(w => <tr key={w.from}><th scope="row"><Link href={`/log?who=all&from=${w.from}&to=${w.to}`} prefetch={false}>{short(w.from)} to {short(w.to)}</Link></th><td>{w.members}</td><td>{w.horses}</td><td>{w.photos}</td></tr>)}</tbody></table><p className="hint">Press a week to see everything that was done in it.</p></section>
+    <section><h2>Is the site well?</h2><dl className="facts"><dt>Storage</dt><dd>{used}% used<small>{megabytes(bytes)} of the free {megabytes(FREE_BYTES)} MB. {store() ? 'New photos are kept outside the database.' : `Photos and DNA reports take ${megabytes(site.photo_bytes)} MB.`} You are warned here at {WARN_AT}%.</small></dd>
+      <dt>Last backup</dt><dd>{site.backup ? day(site.backup) : 'Not noted yet'}<small>{site.backup ? 'Runs every Monday and Thursday at 2 AM.' : 'The date appears here after the next one, Monday or Thursday at 2 AM.'}</small></dd>
+      <dt>Reminders</dt><dd>{site.daily ? `Last sent out on ${day(site.daily)}` : 'Not run yet'}<small>Every morning.</small></dd>
+      <dt>Google login</dt><dd>{googleOff ? 'Off' : 'On'}{googleOff ? <small>{googleOff}</small> : null}</dd></dl></section>
+    <section><h2>Tools</h2><ul className="rows"><li><Link href="/members"><Icon name="user" /><span><b>Members</b></span><Icon name="next" size={18} /></Link></li><li><Link href="/duplicates"><Icon name="pair" /><span><b>Duplicate horses</b></span><Icon name="next" size={18} /></Link></li><li><Link href="/log"><Icon name="edit" /><span><b>Activity log</b></span><Icon name="next" size={18} /></Link></li></ul></section></div>
+}

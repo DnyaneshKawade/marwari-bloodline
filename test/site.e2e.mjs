@@ -289,6 +289,7 @@ await admin.go('/members'); check('admin pages are closed meanwhile', (await adm
 await admin.p.locator('.looking button').click(); await admin.p.waitForURL('**/members'); check('admin is back in the own account', (await admin.main()).includes('Members') && !(await admin.p.locator('.looking').count()))
 await admin.go('/log'); t = await admin.main(); check('the log has reason and end', t.includes('Cannot see his horses') && t.includes('Stopped looking as Virat Test')); check('and approvals', (await admin.go('/log?q=Approved'), await admin.main()).includes('Approved member Rohit Test'))
 await admin.go('/log?from=2020-01-01&to=2020-01-02'); check('the log can be asked for a day', (await admin.main()).includes('Nothing was recorded')); await virat.go('/settings'); check('the member sees that admin looked', (await virat.main()).includes('Cannot see his horses'))
+await virat.go('/admin'); check('the admin page is closed to members', (await virat.main()).includes('Not found'))
 await virat.go('/log'); check('the log is closed to members', (await virat.main()).includes('Not found'))
 // The picture to share
 await guest.go('/horse/' + prabhas); const og = new URL(await guest.p.locator('meta[property="og:image"]').getAttribute('content')), pictureOf = async path => { const r = await guest.c.request.get(path, { maxRedirects: 0 }), b = await r.body(); return { status: r.status(), type: r.headers()['content-type'], kept: r.headers()['cache-control'], to: r.headers().location, jpeg: b[0] === 0xff && b[1] === 0xd8 } }
@@ -352,6 +353,13 @@ await virat.go('/settings'); await virat.p.waitForFunction(() => document.queryS
 gone = '/rohit'; await virat.add({ name: 'Gone Foal', born: ago(30), sire: { id: raja } }); await new Promise(r => setTimeout(r, 900)); await rohit.go('/settings'); await rohit.p.waitForFunction(() => document.querySelector('.notify button')?.disabled === false); check('a phone that is gone is forgotten', await rohit.p.getByRole('button', { name: 'Turn on notifications' }).isVisible())
 const refused = await person(); await phone(refused, '/refused', 'denied'); await refused.login('9000000012', 'new-password-9'); await refused.go('/settings'); await refused.p.waitForFunction(() => document.querySelector('.notify button')?.disabled === false); await refused.p.getByRole('button', { name: 'Turn on notifications' }).click(); await refused.p.getByText('Notifications are blocked for this site.').waitFor(); check('a refusal is explained', true)
 service.close()
+
+// The admin page
+await admin.go('/admin'); t = await admin.main(); const adminRows = await admin.p.locator('.admin .rows .howmany').allInnerTexts(), bell = parseInt(await admin.p.locator('.badge').first().innerText())
+check('the admin page counts what the bell counts', adminRows.length > 0 && adminRows.reduce((n, x) => n + +x, 0) === bell && t.includes(`${bell} waiting for you`)); check('it shows eight weeks', await admin.p.locator('.weeks tbody tr').count() === 8 && +(await admin.p.locator('.weeks tbody tr').first().locator('td').nth(1).innerText()) > 5)
+check('and how the site is', /\d+% used/.test(t) && t.includes('Not noted yet') && t.includes('Google login'))
+const kinds = await admin.p.locator('.admin a[href^="/approvals#"]').evaluateAll(e => e.map(a => a.hash)); await admin.go('/approvals'); check('each number leads to its questions', (await Promise.all(kinds.map(k => admin.p.locator(k + '.ask').count()))).every(n => n === 1))
+await admin.go('/admin'); await admin.p.locator('.weeks tbody a').first().click(); await admin.p.waitForURL('**/log?**'); check('a week leads to the log', (await admin.p.locator('.log li').count()) > 5); await admin.go('/settings'); check('and Settings leads to it', await admin.p.locator('main a[href="/admin"]').count() === 1)
 
 // Two entries of one horse
 const sher = await rohit.add({ name: 'Sher Dil', born: '2014-02-02', photo: jpg, height: '63', measured: '2024-01-01' }), sher2 = await virat.add({ name: 'Sher Dilawar', year: '2014', owner: 'Rohit Known', sire: { id: old } })

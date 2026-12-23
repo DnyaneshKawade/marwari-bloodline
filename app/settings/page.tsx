@@ -8,10 +8,12 @@ import { LanguageChoice } from '@/components/Language'
 import { Notifications } from '@/components/Notifications'
 import { showDate } from '@/components/ui'
 import { logout, savePassword } from '@/server/actions/accounts'
+import { WARN_AT, percentUsed } from '@/domain/admin'
 import { googleOff, googleReady } from '@/server/google'
 import { getT, getWords } from '@/server/language'
 import { pushKey } from '@/server/notify'
 import { needMember } from '@/server/page'
+import { databaseBytes } from '@/server/queries/admin'
 import { looksAt } from '@/server/queries/log'
 import { notifyChoice } from '@/server/queries/notify'
 import { ownDetails } from '@/server/queries/people'
@@ -21,7 +23,7 @@ const Row = ({ href, icon, name, children }: { href: string; icon: IconName; nam
 
 /** Everything about the member in one place. Long forms have their own page; short ones open here. */
 export default async function Settings({ searchParams }: { searchParams: Promise<{ google?: string | string[] }> }) {
-  const { google } = await searchParams, me = await needMember(), [t, { language }, p, looks, choice, { publicKey }] = await Promise.all([getT(), getWords(), ownDetails(me.id), looksAt(me.id), notifyChoice(me), pushKey()])
+  const { google } = await searchParams, me = await needMember(), [t, { language }, p, looks, choice, { publicKey }, bytes] = await Promise.all([getT(), getWords(), ownDetails(me.id), looksAt(me.id), notifyChoice(me), pushKey(), me.role === 'admin' ? databaseBytes() : null])
   return <div className="w page settings"><h1>{t('Settings')}</h1>
     <Link className="me" href={`/farm/${me.id}`}><span className="shot">{p.photo ?
       // eslint-disable-next-line @next/next/no-img-element
@@ -39,6 +41,6 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         {p.password ? <label>{t('Your present password')}<input name="old" type="password" autoComplete="current-password" required maxLength={200} /></label> : null}
         <label>{t('New password, at least 8 characters')}<input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={200} /></label><div><button>{t('Save')}</button></div></Form></details></section>
     {looks.length ? <section><h2>{t('Help from admin')}</h2><p>{t('Admin opened your account to help you. They could look, but not change anything.')}</p><ul className="looks">{looks.map(x => <li key={x.id}><b>{showDate(new Date(+x.started_at + 198e5).toISOString().slice(0, 10))}</b> {x.reason}</li>)}</ul></section> : null}
-    <section><h2>{t('More')}</h2><ul className="rows"><Row href="/farms" icon="farm" name={t('Stud farms')} />{me.role === 'admin' ? <Row href="/members" icon="user" name={t('Members')} /> : null}{me.role === 'admin' ? <Row href="/duplicates" icon="list" name="Duplicate horses" /> : null}{me.role === 'admin' ? <Row href="/log" icon="edit" name="Activity log" /> : null}<Row href="/privacy" icon="lock" name={t('Privacy')} /></ul></section>
+    <section><h2>{t('More')}</h2><ul className="rows"><Row href="/farms" icon="farm" name={t('Stud farms')} />{bytes === null ? null : <Row href="/admin" icon="home" name="Admin">{percentUsed(bytes) >= WARN_AT ? `The free storage is ${percentUsed(bytes)}% full` : 'What is waiting, and is the site well'}</Row>}{me.role === 'admin' ? <Row href="/members" icon="user" name={t('Members')} /> : null}{me.role === 'admin' ? <Row href="/duplicates" icon="list" name="Duplicate horses" /> : null}{me.role === 'admin' ? <Row href="/log" icon="edit" name="Activity log" /> : null}<Row href="/privacy" icon="lock" name={t('Privacy')} /></ul></section>
     <form action={logout}><button className="quiet">{t('Log out')}</button></form></div>
 }
