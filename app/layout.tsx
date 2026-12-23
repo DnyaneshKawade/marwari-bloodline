@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
 import { Icon, Logo } from '@/components/Icon'
 import { LanguagePicker, LanguageProvider } from '@/components/Language'
+import { Looking } from '@/components/Looking'
 import { NavLink } from '@/components/NavLink'
 import { SearchButton, SearchDialog } from '@/components/Search'
 import './globals.css'
@@ -41,6 +42,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const [me, { language, words }] = await Promise.all([getMe(), getWords()]), t = translator(words), badge = me?.status === 'active' ? <Suspense><Badge me={me} /></Suspense> : null
   return <html lang={language} className={fonts}><body><LanguageProvider words={words}>
     <a className="skip" href="#main">{t('Skip to content')}</a>
+    {me?.look ? <Looking {...me.look} /> : null}
     <header className="top"><div className="w"><NavLink href="/" className="logo"><Logo />Marwari Studbook</NavLink>
       <nav className="wide" aria-label="Main"><NavLink href="/">{t('Horses')}</NavLink><NavLink href="/farms">{t('Stud farms')}</NavLink>{me ? <><NavLink href="/approvals">{t('Approvals')}{badge}</NavLink><NavLink href="/add">{t('Add horse')}</NavLink></> : null}{me?.role === 'admin' ? <NavLink href="/members">{t('Members')}</NavLink> : null}</nav>
       <SearchButton className="iconbtn wide"><Icon name="search" /><span className="sr">{t('Search')}</span></SearchButton>

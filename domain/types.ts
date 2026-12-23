@@ -22,4 +22,6 @@ export type Show = { id: number; show: string; place: string; year: number; clas
 
 export type Hit = { id: number; name: string; code: string; year: string; owner: string; photo: string | null; colour: string; parents: string }
 
-export type Me = { id: number; name: string; farm: string; role: 'member' | 'admin'; status: 'new' | 'active' }
+export type Me = { id: number; name: string; farm: string; role: 'member' | 'admin'; status: 'new' | 'active'
+  /** Set while admin looks at the site as this member. over: the time is up, and the login is admin's own again, but nothing can be saved until they leave. */
+  look: { name: string; ends: string; over: boolean } | null }

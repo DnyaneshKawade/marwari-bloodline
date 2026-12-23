@@ -9,6 +9,11 @@ export async function needMember() {
   if (!me) redirect('/login')
   return me
 }
+export async function needAdmin() {
+  const me = await getMe()
+  if (me?.role !== 'admin' || me.status !== 'active') notFound()
+  return me
+}
 export async function needHorse(id: string) {
   const me = await needMember(), h = await getHorse(+id)
   if (!h || me.status !== 'active' || !canEdit(me, h)) notFound()

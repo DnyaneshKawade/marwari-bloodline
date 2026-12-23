@@ -17,6 +17,7 @@ export async function finishGoogle(who: GooglePerson, link: boolean): Promise<st
   const sql = db(), [known] = await sql<{ id: number; status: string }[]>`select id, status from people where google_sub = ${who.sub}`
   if (link) {
     const me = await getMe()
+    if (me?.look) return '/settings'
     if (!me) return '/login?google=failed'
     if (known && known.id !== me.id) return '/settings?google=taken'
     await sql.begin(async t => {

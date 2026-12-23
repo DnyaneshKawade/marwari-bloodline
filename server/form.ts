@@ -36,9 +36,14 @@ export async function run(work: () => Promise<Result>): Promise<State> {
   return { ok: r.ok && t(r.ok) }
 }
 
+/** Only admin can meet this, so it is in English. */
+const LOOK_ONLY = 'You are looking as a member, so nothing was saved. Press Leave at the top to go back to your own account.'
+
+/** Every action that changes something begins here, or with member() or admin(). */
 export async function signedIn(): Promise<Me> {
   const me = await getMe()
   if (!me) throw new Say('Please log in first.')
+  if (me.look) throw new Say(LOOK_ONLY)
   return me
 }
 

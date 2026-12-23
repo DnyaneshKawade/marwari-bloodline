@@ -15,10 +15,18 @@ export const hashToken = (t: string) => createHash('sha256').update(t).digest('h
 export const getMe = cache(async (): Promise<Me | null> => {
   const t = (await cookies()).get(COOKIE)?.value
   if (!t) return null
-  const [me] = await db()<Me[]>`select p.id, p.name, p.farm, p.role, p.status from sessions s join people p on p.id = s.person_id
-    where s.token_hash = ${hashToken(t)} and s.expires_at > now() and p.status <> 'blocked'`
-  return me ?? null
+  // One question to the database, because every page asks it. m: the member that admin looks at the site as.
+  const [r] = await db()<(Omit<Me, 'look'> & { looks_as: string | null; ends_at: Date; over: boolean })[]>`select p.id, p.name, p.farm, p.role, p.status, m.name as looks_as, v.ends_at, v.ends_at <= now() as over
+    from sessions s join people own on own.id = s.person_id
+    left join support_views v on v.session_hash = s.token_hash and v.ended_at is null and own.role = 'admin'
+    left join people m on m.id = v.member_id
+    join people p on p.id = case when v.ends_at > now() and m.role = 'member' and m.status <> 'blocked' then m.id else own.id end
+    where s.token_hash = ${hashToken(t)} and s.expires_at > now() and own.status <> 'blocked'`
+  if (!r) return null
+  const { looks_as, ends_at, over, ...me } = r
+  return { ...me, look: looks_as === null ? null : { name: looks_as, ends: ends_at.toISOString(), over: over || me.role === 'admin' } }
 })
+export const sessionHash = async () => { const t = (await cookies()).get(COOKIE)?.value; return t ? hashToken(t) : null }
 export async function startSession(id: number) {
   const t = newToken()
   await db()`insert into sessions values (${hashToken(t)}, ${id}, now() + ${DAYS + ' days'}::interval)`
