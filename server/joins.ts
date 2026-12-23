@@ -189,6 +189,8 @@ export async function unjoin(t: Tx, me: Me, id: number) {
 /** Puts one row back, unless the same place was filled since or a horse it names is gone. */
 async function putMissing(t: Tx, table: string, r: Row) {
   for (const k of ['horse_id', 'mare_id', 'stallion_id']) if (k in r && !(await t`select 1 from horses where id = ${r[k] as number}`).length) return
+  // A fair may have been taken out of the calendar since then.
+  if (r.fair_id && !(await t`select 1 from fairs where id = ${r.fair_id as number}`).length) r = { ...r, fair_id: null }
   const cols = Object.keys(r)
   await t`insert into ${t(table)} (${t(cols)}) select ${t(cols)} from jsonb_populate_record(null::${t(table)}, ${t.json(r as never)}) on conflict do nothing`
 }

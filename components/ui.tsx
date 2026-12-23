@@ -14,6 +14,9 @@ export const showDate = (d: string | null, t: T = s => s) => d ? new Date(d).toL
 export const showBorn = (h: { born: string | null; born_year_only: boolean }, t: T = s => s) => h.born && h.born_year_only ? `${h.born.slice(0, 4)} (${t('year only')})` : showDate(h.born, t)
 export const yearOf = (h: { born: string | null }) => h.born?.slice(0, 4) ?? 'year not known'
 
+/** The days of a fair as one line. */
+export const fairDays = (f: { from_day: string; to_day: string }) => f.from_day === f.to_day ? showDate(f.from_day) : new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).formatRange(new Date(f.from_day), new Date(f.to_day))
+
 type Look = 'yes' | 'wait' | 'no'
 export const Mark = ({ look, children }: { look: Look; children: ReactNode }) => <span className={'mark ' + look}><Icon name={look === 'yes' ? 'check' : look === 'no' ? 'x' : 'dash'} size={14} />{children}</span>
 export const DNA = { none: ['wait', 'DNA not verified'], sent: ['wait', 'DNA report sent, not checked yet'], verified: ['yes', 'DNA verified'], mismatch: ['no', 'DNA did not match'] } as const

@@ -62,7 +62,7 @@ export const expecting = (sql: Sql) => sql`covered_on >= current_date - ${PREGNA
 export const pregnancyOf = async (id: number) => (await db()<{ stallion_id: number; stallion: string; late: boolean; covered_on: string; status: Status; approver_name: string | null }[]>`
   select g.*, h.name as stallion, h.late, p.name as approver_name from pregnancies g join horses h on h.id = g.stallion_id left join people p on p.id = g.approver_id where mare_id = ${id} and ${expecting(db())}`)[0] ?? null
 
-export const showsOf = (id: number) => db()<Show[]>`select id, show, place, year, class, result, status from shows where horse_id = ${id} order by year desc, id desc`
+export const showsOf = (id: number) => db()<Show[]>`select id, show, place, year, class, result, status, fair_id from shows where horse_id = ${id} order by year desc, id desc`
 
 export const filesOf = (id: number, kind: string) => db()<{ id: string; mime: string; cover: boolean; side: Side | null }[]>`select id, mime, cover, side from files where horse_id = ${id} and kind = ${kind} order by cover desc, array_position(array['left', 'right', 'front', 'back'], side), created_at desc`
 
