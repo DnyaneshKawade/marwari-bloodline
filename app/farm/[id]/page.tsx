@@ -1,8 +1,10 @@
+import { mayOpen } from '@/server/limits'
 import { getT } from '@/server/language'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { FollowButton, FollowerCount, FollowProblem, FollowState } from '@/components/Follow'
+import { Enough } from '@/components/Enough'
 import { Icon } from '@/components/Icon'
 import { Locked } from '@/components/Locked'
 import { Reach } from '@/components/Reach'
@@ -42,6 +44,7 @@ export default async function Farm({ params, searchParams }: P) {
   const s = await searchParams, asked: Shelf = isShelf(s.show) ? s.show : 'all'
   const [p, me, t] = await Promise.all([getPerson(+(await params).id), getMe(), getT()])
   if (!p) notFound()
+  if (me?.id !== p.id && !await mayOpen('list', `/farm/${p.id}`)) return <Enough next={`/farm/${p.id}`} />
   if (!me || !seesAll(me) && me.id !== p.id) return <ShortFarm p={p} />
   const n = await farmCounts(p.id, me.id), path = `/farm/${p.id}`, name = p.farm || p.name, mine = me.id === p.id, left = farmSteps(p).filter(x => !x.done)
   // An empty tab is not shown. "All" stays, so that a farm without horses says so.

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { Enough } from '@/components/Enough'
 import { Filters } from '@/components/Filters'
 import { Icon, Logo } from '@/components/Icon'
 import { SearchBox } from '@/components/Search'
@@ -11,6 +12,7 @@ import { rupees } from '@/domain/stud'
 import { KINDS, NO_FILTERS, filterUrl, inUse, readFilters, toggle, type Kind } from '@/domain/search'
 import { filtersOf } from '@/domain/sentence'
 import { getMe } from '@/server/auth'
+import { mayOpen } from '@/server/limits'
 import { getT } from '@/server/language'
 import { placesNamed } from '@/server/place-names'
 import { horseAreas, searchHorses, similar } from '@/server/queries/search'
@@ -21,6 +23,7 @@ export const metadata: Metadata = { title: 'Horses' }
 /** All horses with the filters. What is chosen is in the address. */
 export default async function Horses({ searchParams }: { searchParams: Promise<Record<string, V>> }) {
   const s = await searchParams, f = readFilters(k => many(s[k])), page = Math.min(500, Math.max(1, Math.trunc(+(many(s.page)[0] ?? 1)) || 1)), t = await getT(), used = inUse(f, t)
+  if ((f.q || page > 1 || seesAll(await getMe())) && !await mayOpen('list', filterUrl(f, page).slice(0, 300))) return <Enough next={filterUrl(f, page)} />
   if (!seesAll(await getMe())) return <Welcome q={f.q} to={filterUrl(f, page)} />
   const plain = filterUrl(f, page) === filterUrl(NO_FILTERS), [{ rows, count, more }, areas] = await Promise.all([searchHorses(f, page), horseAreas()]), near = f.q && !count ? await similar(f.q) : []
   // No horse, owner or farm has this name, so it may be a sentence. What was chosen before stays, unless the sentence says something else.
