@@ -12,6 +12,7 @@ export async function closeAccount(t: Tx, id: number) {
   await t`delete from transfers where ${id} in (from_id, to_id)`
   await t`delete from claims where person_id = ${id}`
   await t`delete from sales where phone = ${p.phone}`
+  await t`delete from covering_requests r using horses s where s.id = r.stallion_id and ${id} in (r.by_id, s.owner_id)`
   // Nobody can be called about these stallions any more.
   await t`update horses set at_stud = false, stud_fee = null, stud_note = '' where owner_id = ${id} and at_stud`
   // Everything that belongs to the account and not to a horse. Logging out also ends the notifications.

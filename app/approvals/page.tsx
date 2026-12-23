@@ -6,10 +6,12 @@ import { Form } from '@/components/Form'
 import { Many, Tickbox } from '@/components/Many'
 import { MANY, pickOf } from '@/domain/picks'
 import { Logo } from '@/components/Icon'
+import { RequestCard } from '@/components/CoveringRequest'
 import { Portrait } from '@/components/Portrait'
 import { showBorn, showDate } from '@/components/ui'
 import { setMember } from '@/server/actions/accounts'
 import { decide } from '@/server/actions/approvals'
+import { answerRequest } from '@/server/actions/requests'
 import { HELPS } from '@/domain/rights'
 import { needMember } from '@/server/page'
 import { waitingFor } from '@/server/queries/approvals'
@@ -40,6 +42,9 @@ export default async function Approvals() {
       <h2>{fill(t(p.role === 'sire' ? 'Is {parent} the sire of {foal}?' : 'Is {parent} the dam of {foal}?'), { parent: <H id={p.parent_id}>{p.parent}</H>, foal: <H id={p.foal_id}>{p.foal}</H> })}</h2><p>{p.born ? t('born {date}', { date: showBorn(p, t) }) : t('birth date not known')}. {t('Listed by')}: {p.lister}. {p.covered_on ? t('Covered {date}', { date: showDate(p.covered_on) }) : ''}</p>
       <p className="hint">{p.approver_id === null ? t('The owner at that time is not known or not clear, so admin decides.') : p.role === 'sire' ? t('You owned {name} at the time of covering.', { name: p.parent }) : t('You owned {name} at the time of birth.', { name: p.parent })}</p></Ask>)}
     {w.coverings.map((p, i) => <Ask at={first(i, 'covering')} key={'c' + p.id} what="covering" id={p.id} yes={t('Yes, it is right')} no={t('Reject')}><h2>{fill(t('Was {mare} covered by {stallion}?'), { mare: <H id={p.mare_id}>{p.mare}</H>, stallion: <H id={p.stallion_id}>{p.stallion}</H> })}</h2><p>{t('Covered {date}', { date: showDate(p.covered_on) })}. {t('Your yes also confirms the sire of the foal.')}</p></Ask>)}
+    {w.requests.map((r, i) => <RequestCard key={'r' + r.id} id={first(i, 'request')} r={r} mine={false} t={t}><p>{t('Do you agree to this covering?')}</p><Form action={answerRequest} className="fields"><input type="hidden" name="id" value={r.id} />
+      <label>{t('Your answer in words, if you like')}<textarea name="reply" rows={2} maxLength={300} /></label><label className="tick"><input type="checkbox" name="phone" value="yes" />{t('If I accept, show my number to this owner')}</label>
+      <div className="row"><button name="answer" value="yes">{t('Accept')}</button><button className="quiet" name="answer" value="no">{t('Decline')}</button></div></Form></RequestCard>)}
     {w.foals.map((p, i) => <Ask at={first(i, 'foal')} key={'f' + p.mare_id} what="foal" id={p.mare_id} more={{ parent: p.stallion_id, covered: p.covered_on }} yes={t('Approve')} no={t('Reject')}><h2>{fill(t('Is {mare} in foal to {stallion}?'), { mare: <H id={p.mare_id}>{p.mare}</H>, stallion: <H id={p.stallion_id}>{p.stallion}</H> })}</h2><p>{t('Covered {date}', { date: showDate(p.covered_on) })}</p></Ask>)}
     {w.members.map((p, i) => <li id={first(i, 'member')} className="ask" key={'m' + p.id}>{several ? <Tickbox value={pickOf('member', p.id)} /> : null}<h2>New member: {admin ? <Link href={`/members/${p.id}`} prefetch={false}>{p.name}</Link> : p.name}</h2><p>{[p.farm, p.place, p.phone].filter(Boolean).join(', ')}</p><Form action={setMember}><input type="hidden" name="id" value={p.id} /><div className="row"><button name="status" value="active">Approve</button>{admin ? <Link className="btn quiet" href={`/members/${p.id}#manage`}>Block</Link> : null}</div></Form></li>)}
     {w.holds.map((h, i) => <Ask at={first(i, 'hold')} key={'h' + h.id} pick={several && !twin(h.hold) ? pickOf('hold', h.id) : undefined} what="hold" id={h.id} yes="Make public" no="Delete entry"><h2>Check new entry: <H id={h.id}>{h.name}</H></h2><p>{h.hold}</p>{admin && twin(h.hold) ? <p><Link href={`/duplicates?a=${twin(h.hold)}&b=${h.id}`}>Compare them side by side, and join them if they are the same horse</Link></p> : null}<p className="hint">Listed by {h.lister}</p></Ask>)}
