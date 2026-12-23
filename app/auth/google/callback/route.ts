@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { NextRequest } from 'next/server'
+import { backTo } from '@/domain/access'
 import { ATTEMPT } from '@/server/auth'
 import { googleReady, whoIs, type Attempt } from '@/server/google'
 import { finishGoogle } from '@/server/google-login'
@@ -15,5 +16,6 @@ export async function GET(r: NextRequest) {
   // The state proves that this browser started this login.
   if (!googleReady || !code || !attempt?.state || p.get('state') !== attempt.state) redirect(back + '?google=failed')
   const who = await whoIs(code, attempt).catch(e => { console.error(e); return null })
-  redirect(who ? await finishGoogle(who, attempt.link) : back + '?google=failed')
+  const to = who && await finishGoogle(who, attempt.link)
+  redirect(to ? to === '/' ? backTo(attempt.next) : to : back + '?google=failed')
 }

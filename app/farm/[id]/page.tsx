@@ -4,16 +4,20 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { FollowButton, FollowerCount, FollowProblem, FollowState } from '@/components/Follow'
 import { Icon } from '@/components/Icon'
+import { Locked } from '@/components/Locked'
+import { Reach } from '@/components/Reach'
 import { ProfileTop } from '@/components/Profile'
 import { Share } from '@/components/Share'
 import { Shelves } from '@/components/Shelves'
 import { Story } from '@/components/Story'
 import { Face, Mark, Tiles, showDate } from '@/components/ui'
+import { seesAll, withoutNumbers } from '@/domain/access'
 import { farmSteps } from '@/domain/farm'
 import { KINDS, type Kind } from '@/domain/search'
 import { getMe } from '@/server/auth'
 import { farmCounts, farmHorses, isShelf, type Shelf } from '@/server/queries/farm'
 import { getPerson } from '@/server/queries/people'
+import type { Person } from '@/domain/types'
 import { siteUrl } from '@/server/site'
 
 type P = { params: Promise<{ id: string }>; searchParams: Promise<{ all?: string | string[]; show?: string | string[] }> }
@@ -22,14 +26,24 @@ const FIRST = 24, MOST = 500
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const p = await getPerson(+(await params).id)
   if (!p) return { title: 'Not found' }
-  const title = p.farm || p.name, description = p.about.split('\n')[0] || `Marwari horses of ${title}${p.place ? ', ' + p.place : ''}`
-  return { title, description, openGraph: { title, description, ...(p.photo ? { images: [`/file/${p.photo}`] } : {}) } }
+  const title = p.farm || p.name, description = withoutNumbers(p.about.split('\n')[0]) || `Marwari horses of ${title}${p.district ? ', ' + p.district : ''}`
+  return { title, description, openGraph: { title, description, ...(p.photo ? { images: [`/file/${p.photo}?small`] } : {}) } }
+}
+/** What a visitor sees of a farm. The rest is not sent at all. */
+async function ShortFarm({ p }: { p: Person }) {
+  const [t, n] = await Promise.all([getT(), farmCounts(p.id, 0)]), where = [p.district, p.state].filter(Boolean).join(', ')
+  return <div className="w page farmpage short"><ProfileTop picture={<Face p={p} />} counts={[{ n: n.all.toLocaleString('en-IN'), name: t('Horses') }]} />
+    <div className="proname"><div><h1>{p.farm || p.name}</h1></div></div>
+    {where ? <p className="place"><Icon name="pin" size={20} /><span>{where}</span></p> : null}
+    {p.about ? <Story text={withoutNumbers(p.about)} /> : null}
+    <Locked next={`/farm/${p.id}`}>{t('Log in to see the horses of this farm and to contact it.')}</Locked></div>
 }
 export default async function Farm({ params, searchParams }: P) {
   const s = await searchParams, asked: Shelf = isShelf(s.show) ? s.show : 'all'
   const [p, me, t] = await Promise.all([getPerson(+(await params).id), getMe(), getT()])
   if (!p) notFound()
-  const n = await farmCounts(p.id, me?.id ?? 0), path = `/farm/${p.id}`, name = p.farm || p.name, mine = me?.id === p.id, left = farmSteps(p).filter(x => !x.done)
+  if (!me || !seesAll(me) && me.id !== p.id) return <ShortFarm p={p} />
+  const n = await farmCounts(p.id, me.id), path = `/farm/${p.id}`, name = p.farm || p.name, mine = me.id === p.id, left = farmSteps(p).filter(x => !x.done)
   // An empty tab is not shown. "All" stays, so that a farm without horses says so.
   const tabs = (['all', ...Object.keys(KINDS) as Kind[], 'bred', 'earlier'] as Shelf[]).filter(x => x === 'all' || n[x]).map(x => ({ id: x, n: n[x], name: t(x === 'all' ? 'All' : x === 'bred' ? 'Bred here' : x === 'earlier' ? 'Owned earlier' : KINDS[x]), to: x === 'all' ? path : `${path}?show=${x}` }))
   const now = n[asked] ? asked : 'all', rows = await farmHorses(p.id, now, s.all ? MOST : FIRST)
@@ -44,7 +58,7 @@ export default async function Farm({ params, searchParams }: P) {
     {p.about ? <Story text={p.about} /> : null}
     <p className="hint">{p.member ? t('On Marwari Studbook since {date}', { date: p.joined }) : t('Not registered. Details were added by other members.')}</p>
     <div className="proacts">{mine ? <><Link className="ghost" href="/profile">{t('Edit profile')}</Link><Share {...share} label={t('Share profile')} /></>
-      : <><FollowButton member={!!me} />{p.contact ? <><a className="ghost" href={`https://wa.me/91${p.contact}?text=${encodeURIComponent(hello)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />{t('Message')}</a><a className="ghost round" href={`tel:+91${p.contact}`} aria-label={t('Call')}><Icon name="phone" /></a></> : null}</>}</div>
+      : <><FollowButton />{p.contact ? <Reach farm={p.id} text={hello} first={false} /> : null}</>}</div>
     <FollowProblem /></FollowState>
     {mine && left.length ? <p className="hint">{t('Still to add: {list}', { list: left.map(x => t(x.name)).join(', ') })}</p> : null}
     {p.map_url ? <p><a className="link" href={p.map_url} target="_blank" rel="noopener noreferrer nofollow">{t('Way to the farm on Google Maps')}</a></p>

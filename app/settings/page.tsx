@@ -30,7 +30,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <img src={`/file/${p.photo}?small`} alt="" /> : <Icon name="farm" size={30} />}</span><span><b>{p.farm || p.name}</b><small>{t('See my page as others see it')}</small></span><Icon name="next" size={18} /></Link>
     <section><h2>{t('My details')}</h2><ul className="rows">
       <Row href="/profile" icon="edit" name={t('Photo, farm name and location')}>{p.place}</Row>
-      <Row href="/profile#contact" icon="phone" name={t('Contact number and email')}>{p.contact ? t('Everyone can see {number}', { number: p.contact }) : t('Your number is hidden')}</Row></ul></section>
+      <Row href="/profile#contact" icon="phone" name={t('Contact number and email')}>{p.contact ? t('Members can see {number}', { number: p.contact }) : t('Your number is hidden')}</Row></ul></section>
     {me.status === 'active' ? <section id="notifications"><h2>{t('Notifications')}</h2><Notifications publicKey={publicKey} {...choice} /></section> : null}
     <section><h2>{t('Language')}</h2><LanguageChoice now={language} /></section>
     <section><h2>{t('Login and password')}</h2><GoogleProblem code={google} />

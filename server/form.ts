@@ -56,7 +56,7 @@ export async function signedIn(): Promise<Me> {
 /** Someone whose account admin has approved. */
 export async function member(): Promise<Me> {
   const me = await signedIn()
-  if (me.status !== 'active') throw new Say('Admin has not approved your account yet. You can look around until then.')
+  if (me.status !== 'active') throw new Say('Admin has not approved your account yet.')
   return me
 }
 

@@ -64,7 +64,7 @@ export async function aboutPerson(w: Who, topics: Topic[], hi: boolean, me: Me |
   for (const t of topics) {
     if (t === 'contact') {
       const phone = admin ? full?.phone : p?.contact
-      if (phone) { out.say.push(hi ? `${n} ka number ${phone} hai.` : `The number of ${n} is ${phone}.`); out.call = { phone, name: title(w) } }
+      if (phone) { out.say.push(admin ? hi ? `${n} ka number ${phone} hai.` : `The number of ${n} is ${phone}.` : hi ? `${n} se baat karne ke liye neeche ka button dabaiye.` : `Press a button below to reach ${n}.`); out.call = { farm: w.id, name: title(w), ...(admin && { phone }) } }
       else out.say.push(p && !p.member ? none : hi ? `${n} ne apna number nahi dikhaya hai.` : `${n} has not chosen to show a number.`)
     } else if (t === 'place') { const at = p?.state && p.address ? plain(`${p.address}, ${p.place}`) : w.place; out.say.push(at ? hi ? `${n} ${at} mein hai.` : `${n} is in ${at}.` : hi ? `${n} ki jagah record mein nahi hai.` : `The place of ${n} is not recorded.`); if (p?.map_url) out.map = p.map_url }
     else if (t === 'joined') out.say.push(admin && full ? hi ? `${n} ${day(full.created_at)} ko jude.` : `${n} joined on ${day(full.created_at)}.` : p?.member ? hi ? `${n} ${p.joined} se member hain.` : `${n} has been a member since ${p.joined}.` : none)
@@ -82,19 +82,19 @@ export async function aboutPerson(w: Who, topics: Topic[], hi: boolean, me: Me |
       const say = hi ? [
         [w.farm ? `${n} ${at ? at + ' mein ' : ''}hai${p?.founded ? `, ${p.founded} se` : ''}. Ise ${plain(w.name)} chalate hain.` : `${n} ${at ? at + ' se hain' : 'ki jagah record mein nahi hai'}.`],
         [c.owned ? `Inke paas ${c.owned} ${c.owned === 1 ? 'ghoda hai' : 'ghode hain'}: ${together(some, true)}${rest ? ' wagairah' : ''}.` : 'Abhi inke naam par koi ghoda nahi hai.', c.stud && `${c.stud} stud service ke liye available ${c.stud === 1 ? 'hai' : 'hain'}.`, c.bred && `${c.bred} ghode khud breed kiye.`, c.earlier && `${c.earlier} ghode pehle inke paas the.`, c.listed && `Record mein ${c.listed} ghode inhone dale.`, c.won && `Shows mein ${c.won} verified result ${c.won === 1 ? 'hai' : 'hain'}.`],
-        [phone ? `Number ${phone} hai.` : p?.member && 'Apna number inhone nahi dikhaya hai.', p && !p.member ? 'Abhi website se nahi jude hain.' : p?.joined && `${p.joined} se member hain.`],
+        [phone ? admin ? `Number ${phone} hai.` : 'Baat karne ke liye neeche ka button dabaiye.' : p?.member && 'Apna number inhone nahi dikhaya hai.', p && !p.member ? 'Abhi website se nahi jude hain.' : p?.joined && `${p.joined} se member hain.`],
         [p?.about && `Apne baare mein likha hai: ${quote(p.about)}`],
         [full && `${admin ? 'Sirf admin ke liye' : 'Sirf aapke liye'}: ${STATUS[full.status]}, ${day(full.created_at)} ko jude, ${full.last_login ? `aakhri login ${day(full.last_login)}` : 'last login pata nahi'}, ${full.email ? `email ${full.email}` : 'email nahi diya'}, ${full.asked ? `${full.asked} approval baki` : 'koi approval baki nahi'}.`],
       ] : [
         [w.farm ? `${n} is${at ? ` in ${at}` : ' a stud farm'}${p?.founded ? `, since ${p.founded}` : ''}. It is run by ${plain(w.name)}.` : `${n} is ${at ? `from ${at}` : 'an owner whose place is not recorded'}.`],
         [c.owned ? `${count(c.owned, 'horse')} here: ${together(some, false)}${rest ? ' among others' : ''}.` : 'No horse is in this name now.', c.stud && `${c.stud} ${c.stud === 1 ? 'is' : 'are'} available for stud service.`, c.bred && `${count(c.bred, 'horse')} bred.`, c.earlier && `${count(c.earlier, 'horse')} owned earlier.`, c.listed && `${count(c.listed, 'horse')} listed in the register.`, c.won && `${count(c.won, 'verified show result')}.`],
-        [phone ? `The number is ${phone}.` : p?.member && 'The number is not shown.', p && !p.member ? 'Not a member of the site yet.' : p?.joined && `Member since ${p.joined}.`],
+        [phone ? admin ? `The number is ${phone}.` : 'Press a button below to reach them.' : p?.member && 'The number is not shown.', p && !p.member ? 'Not a member of the site yet.' : p?.joined && `Member since ${p.joined}.`],
         [p?.about && `In their own words: ${quote(p.about)}`],
         [full && `${admin ? 'For admin only' : 'Only for you'}: ${STATUS[full.status].toLowerCase()}, joined on ${day(full.created_at)}, ${full.last_login ? `last login ${day(full.last_login)}` : 'last login not known'}, ${full.email ? `email ${full.email}` : 'no email'}, ${full.asked ? `${count(full.asked, 'approval')} waiting` : 'no approvals waiting'}.`],
       ]
       out.story = topics.length === 1
       out.say.push(...say.map(l => l.filter(Boolean).join(' ')).filter(Boolean))
-      if (phone) out.call = { phone, name: title(w) }
+      if (phone) out.call = { farm: w.id, name: title(w), ...(admin && { phone }) }
       if (p?.map_url) out.map = p.map_url
       out.rows = [personRow(w)]
     }

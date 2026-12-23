@@ -14,11 +14,13 @@ import { Photos } from '@/components/Photos'
 import { Portrait } from '@/components/Portrait'
 import { ProfileTop, type Count } from '@/components/Profile'
 import { SaveButton, SavedLine } from '@/components/Save'
+import { Reach } from '@/components/Reach'
 import { ShareHorse } from '@/components/ShareHorse'
+import { ShortHorse } from '@/components/ShortHorse'
 import { Story } from '@/components/Story'
-import { DNA, DnaMark, Face, FarmTick, Mark, OWNER_SAYS, Owner, OwnerMark, Tiles, showBorn, showDate } from '@/components/ui'
+import { DNA, DnaMark, Face, FarmTick, Mark, OWNER_SAYS, Owner, OwnerMark, Tiles, showDate } from '@/components/ui'
 import { Tabs } from '@/components/Tabs'
-import { canEdit, canSee, isOwner, publicId } from '@/domain/access'
+import { canEdit, canSee, isOwner, publicId, seesHorse } from '@/domain/access'
 import { ageShown, dueDate, kind, today, called, parentsLine } from '@/domain/breeding'
 import { colourIn } from '@/domain/language'
 import { cm } from '@/domain/height'
@@ -51,8 +53,8 @@ type P = { params: Promise<{ id: string }>; searchParams: Promise<{ foals?: stri
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const h = await getHorse(+(await params).id)
   if (!h || h.hold) return { title: 'Horse' }
-  const by = parentsLine(h)
-  const description = `${kind(h)}, ${showBorn(h)}.${by ? ` By ${by}.` : ''} Owner: ${h.owner_farm || h.owner_name || 'not known'}. ${DNA[h.dna][1]}.`
+  // Apps that preview a link are visitors too, so this says no more than the short page.
+  const by = parentsLine(h), description = `${kind(h)}, ${colourIn(s => s, h.colour, h.colour_name)}.${by ? ` By ${by}.` : ''}`
   return { title: called(h), description, openGraph: { title: `${called(h)} · ${publicId(h.id)}`, description, url: `/horse/${h.id}`, images: [{ url: cardUrl(h, 'wide', 'en'), width: 1200, height: 630, alt: called(h) }] }, twitter: { card: 'summary_large_image' } }
 }
 export default async function HorsePage({ params, searchParams }: P) {
@@ -60,10 +62,11 @@ export default async function HorsePage({ params, searchParams }: P) {
   const [h, me] = await Promise.all([getHorse(+(await params).id), getMe()])
   if (!h) { const into = await joinedInto(+(await params).id); if (into) redirect('/horse/' + into) }
   if (!h || !canSee(me, h)) notFound()
+  if (!me || !seesHorse(me, h)) return <ShortHorse h={h} />
   const type = typeof asked.foals === 'string' && Object.hasOwn(KINDS, asked.foals) ? asked.foals as Kind : undefined, most = type || asked.foals === 'all' ? 500 : FEW
-  const t = await getT(), active = me?.status === 'active', edit = active && canEdit(me, h), owner = active && isOwner(me, h), sql = db(), admin = active && me.role === 'admin'
+  const t = await getT(), active = me.status === 'active', edit = active && canEdit(me, h), owner = active && isOwner(me, h), sql = db(), admin = active && me.role === 'admin'
   const [parents, nodes, foals, n, report, kin, history, foal, photos, lister, [move], [claim], shows, keeper, followed, breeder, [sale], changes, fairs] = await Promise.all([parentsOf([h.id]), ancestorsOf(h.id, GENERATIONS), foalsOf(h.id, most, type), foalCounts(h.id), foalReport(h.id), siblingHorses(h.id, KIN), ownersOf(h.id), h.sex === 'female' ? pregnancyOf(h.id) : null, filesOf(h.id, 'photo'),
-    h.listed_by !== h.owner_id ? getPerson(h.listed_by) : null, edit ? sql<{ name: string; from_id: number }[]>`select p.name, t.from_id from transfers t join people p on p.id = t.to_id where horse_id = ${h.id}` : [], sql`select 1 from claims where horse_id = ${h.id}`, showsOf(h.id), h.owner_id ? getPerson(h.owner_id) : null, me && h.owner_id ? follows(me.id, h.owner_id) : false, breederOfHorse(h.id), active ? sql<{ phone: string | null }[]>`select phone from sales where horse_id = ${h.id} and to_id = ${h.owner_id} and (by_id = ${me.id} or ${admin})` : [], changesOf(h.id), edit ? begunFairs(today()) : []])
+    h.listed_by !== h.owner_id ? getPerson(h.listed_by) : null, edit ? sql<{ name: string; from_id: number }[]>`select p.name, t.from_id from transfers t join people p on p.id = t.to_id where horse_id = ${h.id}` : [], sql`select 1 from claims where horse_id = ${h.id}`, showsOf(h.id), h.owner_id ? getPerson(h.owner_id) : null, h.owner_id ? follows(me.id, h.owner_id) : false, breederOfHorse(h.id), active ? sql<{ phone: string | null }[]>`select phone from sales where horse_id = ${h.id} and to_id = ${h.owner_id} and (by_id = ${me.id} or ${admin})` : [], changesOf(h.id), edit ? begunFairs(today()) : []])
   const id = <input type="hidden" name="horse" value={h.id} />, path = `/horse/${h.id}`, url = siteUrl + path, years = ageShown(h, today()), wins = shows.filter(s => s.status === 'verified').length
 
   const proof = (role: 'sire' | 'dam'): ReactNode => {
@@ -86,7 +89,7 @@ export default async function HorsePage({ params, searchParams }: P) {
     return k.held && !admin ? <span className={'mark ' + look}>{body}</span> : <Link className={'mark ' + look} href={`/horse/${k.id}`} prefetch={false}>{body}</Link>
   }
   const hello = `${t(h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about a covering.' : 'Hello, I saw {name} on Marwari Studbook.', { name: called(h, t) })} ${url}`
-  const contact = owner ? null : h.owner_contact, unclaimed = !h.owner_member && !h.hold && !sale && !edit
+  const reach = active && !owner && h.owner_id && h.owner_contact ? h.owner_id : null, unclaimed = !h.owner_member && !h.hold && !sale && !edit
   const share = { card: cardUrl(h, 'story', (await getWords()).language), file: `marwari-studbook-${h.id}.jpg`, title: called(h, t), text: `${called(h, t)}, ${publicId(h.id)}`, url }
   const counts: Count[] = [{ n: n.all.toLocaleString('en-IN'), name: t(n.all === 1 ? 'Foal' : 'Foals'), to: n.all ? '#results' : undefined }, { n: wins, name: t(wins === 1 ? 'Show win' : 'Show wins'), to: shows.length || edit ? '#shows' : undefined },
     ...years ? [{ n: years.n, name: t(years.unit === 'year' ? years.n === 1 ? 'Year old' : 'Years old' : years.n === 1 ? 'Month old' : 'Months old'), to: '#details' }] : h.born ? [{ n: h.born.slice(0, 4), name: t('Born'), to: '#details' }] : []]
@@ -106,9 +109,8 @@ export default async function HorsePage({ params, searchParams }: P) {
         <Mark look={s.status === 'verified' ? 'yes' : 'wait'}>{t(s.status === 'verified' ? 'Verified' : 'Not verified')}</Mark></div>{edit ? <Confirm action={removeShow} label={t('Remove {name}', { name: `${s.show} ${s.year}` })} ask={t('Remove {name}?', { name: `${s.show} ${s.year}` })}>{id}<input type="hidden" name="show" value={s.id} /></Confirm> : null}</li>)}</ul> : null}
         {edit ? <details><summary className="btn quiet"><Icon name="plus" />{t('Add a show record')}</summary><Form action={addShow} className="fields panel">{id}<WhichShow fairs={fairs.map(x => ({ id: x.id, name: `${x.name}, ${x.from_day.slice(0, 4)}` }))} /><label>{t('Class')}<select name="class" required defaultValue=""><option value="" disabled>{t('Choose')}</option>{SHOW_CLASSES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label><label>{t('Result')}<select name="result" required defaultValue=""><option value="" disabled>{t('Choose')}</option>{SHOW_RESULTS.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label><button>{t('Add show record')}</button></Form></details> : null}</section>
   const place = keeper ? [keeper.farm && keeper.name, keeper.member ? keeper.district || keeper.place : t('not registered')].filter(Boolean).join(', ') : ''
-  const claimBox = active && !h.owner_member && !h.hold && !sale ? claim ? <p className="note">{t('An ownership claim is with admin.')}</p> : <div className="panel"><p>{h.owner_name ? t('The owner, {name}, has not joined yet.', { name: h.owner_name }) : t('The owner is not known.')} {t('Is it you?')}</p><Form action={claimHorse}>{id}<button className="quiet">{t('This is my horse')}</button></Form></div>
-        : !me && !h.owner_member && !h.hold ? <p className="note">{t('Is this your horse? Join to claim it and confirm its foals.')} <Link href="/register">{t('Register')}</Link></p> : null
-  const owners = <>{claimBox}<section><h2>{t('Owner now')}</h2>{keeper ? <FollowState key={keeper.id} farm={keeper.id} on={followed} count={0}><div className="keeper"><Face p={keeper} /><span><Link href={`/farm/${keeper.id}`}>{keeper.farm || keeper.name}</Link>{keeper.farm_check ? <FarmTick /> : null}<small>{place}</small></span>{me?.id === keeper.id ? null : <FollowButton member={!!me} />}</div><FollowProblem /></FollowState> : <p>{t('Not known')}</p>}
+  const claimBox = active && !h.owner_member && !h.hold && !sale ? claim ? <p className="note">{t('An ownership claim is with admin.')}</p> : <div className="panel"><p>{h.owner_name ? t('The owner, {name}, has not joined yet.', { name: h.owner_name }) : t('The owner is not known.')} {t('Is it you?')}</p><Form action={claimHorse}>{id}<button className="quiet">{t('This is my horse')}</button></Form></div> : null
+  const owners = <>{claimBox}<section><h2>{t('Owner now')}</h2>{keeper ? <FollowState key={keeper.id} farm={keeper.id} on={followed} count={0}><div className="keeper"><Face p={keeper} /><span><Link href={`/farm/${keeper.id}`}>{keeper.farm || keeper.name}</Link>{keeper.farm_check ? <FarmTick /> : null}<small>{place}</small></span>{me.id === keeper.id ? null : <FollowButton />}</div><FollowProblem /></FollowState> : <p>{t('Not known')}</p>}
       {lister ? <p className="own">{t('Listed by')}: <Owner {...lister} /></p> : null}</section>
     <section><h2>{t('Ownership history')}</h2><ol className="line">{history.map((o, i) => <li key={i}><b><Owner id={o.person_id} name={o.name} farm={o.farm} member={o.member} /></b><span>{t('{from} to {to}', { from: showDate(o.from_date, t), to: history[i + 1] ? showDate(history[i + 1].from_date, t) : t('now') })}</span></li>).reverse()}</ol></section>
     <section><h2>{t('Breeder')}</h2><p className="breeder">{breeder ? <Owner {...breeder} /> : t('Not known')}</p></section></>
@@ -129,13 +131,13 @@ export default async function HorsePage({ params, searchParams }: P) {
     {keeper ? <Link className="ownline" href={`/farm/${keeper.id}`}><Face p={keeper} /><span>{t('Owner')} <b>{keeper.farm || keeper.name}</b>{keeper.farm_check ? <FarmTick /> : null}{keeper.member ? null : ` (${t('not registered')})`}</span></Link> : <p className="own">{t('Owner')}: {t('Not known')}</p>}
     <div className="marks">{parent('sire')}{parent('dam')}<DnaMark h={h} /></div>
     {photos.length ? null : <p className="hint">{t('Painting. No photo yet')}</p>}
-    {h.at_stud ? <div className="offer"><p><b>{t('Available for stud service')}</b><strong>{h.stud_fee ? rupees(h.stud_fee) : t('Ask the owner')}</strong></p>{h.stud_note ? <p>{h.stud_note}</p> : null}{!owner && h.owner_member && !h.hold && (active || !me) ? <Link className="btn" href={`${path}/request`} prefetch={false}>{t('Request a covering')}</Link> : null}</div> : null}
+    {h.at_stud ? <div className="offer"><p><b>{t('Available for stud service')}</b><strong>{h.stud_fee ? rupees(h.stud_fee) : t('Ask the owner')}</strong></p>{h.stud_note ? <p>{h.stud_note}</p> : null}{!owner && h.owner_member && !h.hold && active ? <Link className="btn" href={`${path}/request`} prefetch={false}>{t('Request a covering')}</Link> : null}</div> : null}
     {foal ? <a className="offer" href="#infoal"><p><b>{t('In foal to {name}', { name: called({ name: foal.stallion, late: foal.late }, t) })}</b><strong>{t('Due {date}', { date: showDate(dueDate(foal.covered_on)) })}</strong></p></a> : null}
-    {contact || edit || unclaimed ? <div className="proacts">{contact ? <><a className="btn" href={`https://wa.me/91${contact}?text=${encodeURIComponent(hello)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />{t('Message')}</a><a className="ghost" href={`tel:+91${contact}`}><Icon name="phone" />{t('Call')}</a></> : null}
+    {reach || edit || unclaimed ? <div className="proacts">{reach ? <Reach farm={reach} text={hello} /> : null}
       {edit ? <><Link className="ghost" href={`${path}/edit`}><Icon name="edit" />{t('Edit')}</Link>{h.hold ? null : <ShareHorse key={h.id} {...share} />}</> : null}
       {unclaimed ? <a className="ghost" href="#owner">{t('Is this your horse?')}</a> : null}</div> : null}
     {edit && done < steps.length ? <p className="hint"><Link href={`${path}/edit`}>{t('{n} of {all} details added', { n: done, all: steps.length })}</Link>. {t('A complete record is easier to trust.')}</p> : null}
-      {move ? <div className="panel"><p>{t('Waiting for {name} to accept this horse.', { name: move.name })}</p>{move.from_id === me!.id || admin ? <Form action={cancelTransfer}>{id}<button className="quiet">{t('Cancel transfer')}</button></Form> : null}</div> : null}
+      {move ? <div className="panel"><p>{t('Waiting for {name} to accept this horse.', { name: move.name })}</p>{move.from_id === me.id || admin ? <Form action={cancelTransfer}>{id}<button className="quiet">{t('Cancel transfer')}</button></Form> : null}</div> : null}
       {sale ? <div className="panel"><p>{t('{name} is the new owner and has not joined yet.', { name: h.owner_name! })}</p><div className="row">{sale.phone ? <a className="ghost" href={`https://wa.me/91${sale.phone}?text=${encodeURIComponent(t('{horse} is now in your name on Marwari Studbook. Register with this mobile number to receive it:', { horse: h.name }) + ` ${siteUrl}/register`)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />{t('Invite on WhatsApp')}</a> : null}
         <Confirm action={undoSale} ask={t('Undo the sale to {name}?', { name: h.owner_name! })} text={t('Undo the sale')} yes={t('Yes, undo')}>{id}</Confirm></div></div> : null}
     <Tabs key={h.id} tabs={tabs} label={called(h, t)} /></article>

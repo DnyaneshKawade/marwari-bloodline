@@ -1,5 +1,4 @@
 'use client'
-import Link from 'next/link'
 import { createContext, startTransition, use, useOptimistic, useState, type ReactNode } from 'react'
 import { setFollow } from '@/server/actions/follow'
 import { Icon } from './Icon'
@@ -22,10 +21,8 @@ export function FollowState({ farm, on, count, children }: { farm: number; on: b
   return <Context value={{ ...now, error, press }}>{children}</Context>
 }
 export const FollowerCount = () => <>{use(Context)!.count.toLocaleString('en-IN')}</>
-/** Someone who is not logged in is sent to log in. */
-export function FollowButton({ member }: { member: boolean }) {
+export function FollowButton() {
   const { on, press } = use(Context)!, t = useT()
-  if (!member) return <Link className="btn" href="/login">{t('Follow')}</Link>
   return <button type="button" className={on ? 'ghost' : 'btn'} aria-pressed={on} onClick={press}>{on ? <Icon name="check" size={18} /> : null}{t(on ? 'Following' : 'Follow')}</button>
 }
 export function FollowProblem() {

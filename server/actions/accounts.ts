@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { endOtherSessions, endSession, ip, startSession, tooMany } from '../auth'
 import { readMapLink } from '../../domain/places'
+import { backTo } from '../../domain/access'
 import { cleanReason } from '../../domain/members'
 import { later } from '../../domain/language'
 import { approveMember } from '../answer'
@@ -72,7 +73,7 @@ export async function login(_: State, f: FormData) {
     if (p.status === 'blocked') throw new Say(...blockedSay(p.block_reason))
     await db()`delete from login_attempts where key = ${'in:' + (phone || email)}`
     await startSession(p.id)
-    return { to: '/' }
+    return { to: backTo(f.get('next')) }
   })
 }
 

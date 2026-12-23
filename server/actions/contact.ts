@@ -1,8 +1,28 @@
 'use server'
+import { tooMany } from '../auth'
 import { db } from '../db'
-import { type State, admin, refuse, run, text } from '../form'
+import { Say, type State, admin, member, refuse, run, text } from '../form'
+import { getT } from '../language'
 import { cleanEmail } from '../password'
+import { getPerson } from '../queries/people'
 import { log } from '../records'
+
+/** So many numbers a member can open in a day. Nobody calls more farms than this. */
+const NUMBERS = 40
+/** The number a member chose to show, for one tap of an approved member. It is never in a page, so it cannot be collected from there. */
+export async function numberOf(farm: number): Promise<{ phone: string; error: string }> {
+  const t = await getT()
+  try {
+    const me = await member()
+    if (await tooMany('number:' + me.id, NUMBERS, 1440)) throw new Say('You have opened many numbers today. Please try again tomorrow.')
+    const p = await getPerson(farm)
+    if (!p?.contact) throw new Say('This member does not show a number now.')
+    return { phone: p.contact, error: '' }
+  } catch (e) {
+    if (e instanceof Say) return { phone: '', error: t(e.message, e.values) }
+    throw e
+  }
+}
 
 /** The name and address on the Terms page for complaints. */
 export async function saveContact(_: State, f: FormData) {

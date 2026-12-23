@@ -14,11 +14,11 @@ const redirect_uri = siteUrl + '/auth/google/callback'
 export const googleOff = googleProblem(process.env)
 export const googleReady = !googleOff
 
-export type Attempt = { state: string; nonce: string; verifier: string; link: boolean }
+export type Attempt = { state: string; nonce: string; verifier: string; link: boolean; /** The page to open after the login. */ next: string }
 export type GooglePerson = { sub: string; email: string; name: string }
 
 const secret = () => randomBytes(32).toString('base64url')
-export const newAttempt = (link: boolean): Attempt => ({ state: secret(), nonce: secret(), verifier: secret(), link })
+export const newAttempt = (link: boolean, next = '/'): Attempt => ({ state: secret(), nonce: secret(), verifier: secret(), link, next })
 
 export const googleUrl = (a: Attempt) => AUTH_URL + '?' + new URLSearchParams({
   client_id: GOOGLE_CLIENT_ID!, redirect_uri, response_type: 'code', scope: 'openid email profile', state: a.state, nonce: a.nonce,

@@ -262,3 +262,10 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 /* The calendar of fairs */
 .fairs{display:grid;gap:12px;margin-top:14px;max-width:720px}.fairs a{display:flex;gap:16px;align-items:center;color:inherit;text-decoration:none;background:var(--soft);border-radius:var(--r);padding:14px}.fairs time{flex:none;width:62px;padding:8px 0;border-radius:12px;background:var(--btn);color:#fff;display:grid;justify-items:center;font-size:15px;line-height:1.2}.fairs time b{font-size:25px;line-height:1.05}.fairs a>span{flex:1}.fairs a>span b,.fairs small{display:block;line-height:1.3;overflow-wrap:anywhere}.fairs a>span b{font-size:19px}.fairs small{font-size:15px;color:var(--mute)}
 .fairclass{margin-top:22px}.fairclass h3{margin:0 0 10px;font-size:20px;line-height:1.2}
+
+/* Without a login */
+.welcome .w{display:grid;gap:18px;justify-items:center;text-align:center;align-content:center;min-height:calc(100svh - 126px - var(--safe));padding-block:14px 24px}.welcome.asked .w{align-content:start;justify-items:stretch;text-align:start;max-width:680px}.welcomeart{height:min(34svh,320px);width:auto}
+.welcome:has(.hits) .welcomeart{display:none}.welcome:has(.hits) .w{align-content:start}
+.welcome .herotext{padding:0;width:100%;max-width:620px}.welcome .herotext h1,.welcome .herotext>p{max-width:none}.welcome:not(.asked) .herotext h1{font-size:clamp(32px,5vw,58px)}
+.glimpses{display:grid;gap:4px}.glimpses a{display:flex;gap:12px;align-items:center;padding:8px 0;color:inherit;text-decoration:none}.glimpses b,.glimpses small{display:block}.short .locked,.short .facts{margin-top:22px}
+@media(min-width:860px){.welcome .w{grid-template-columns:1fr}.welcomeart{height:min(42svh,420px)}}
