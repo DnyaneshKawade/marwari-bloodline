@@ -1,9 +1,9 @@
 import 'server-only'
-import { today } from '../domain/breeding'
 import type { Me } from '../domain/types'
 import type { Tx } from './db'
 import { mayAnswer } from './approver'
 import { Say, num, text } from './form'
+import { moveOwner, ownerJoined } from './ownership'
 import { lockHorse, log } from './records'
 import { forgetFiles } from './uploads'
 
@@ -41,14 +41,21 @@ export const DECISIONS: Record<string, Decision> = {
     adminOnly: false,
     async apply({ t, me, id, yes }) {
       const h = await lockHorse(t, id)
-      const [r] = await t<{ from_id: number }[]>`delete from transfers where horse_id = ${id} and to_id = ${me.id} returning from_id`
-      if (!r || r.from_id !== h.owner_id) throw gone()
-      if (yes) {
-        await t`insert into ownerships (horse_id, person_id, from_date) values (${id}, ${me.id}, ${today()})`
-        // The charge was set by the old owner, so the new one starts without it.
-        await t`update horses set at_stud = false, stud_fee = null, stud_note = '' where id = ${id}`
-      }
+      const [r] = await t<{ sold_on: string }[]>`delete from transfers where horse_id = ${id} and to_id = ${me.id} returning sold_on`
+      if (!r) throw gone()
+      if (yes) await moveOwner(t, h, me.id, r.sold_on)
       await log(t, me, id, yes ? 'Accepted the transfer' : 'Declined the transfer')
+    },
+  },
+  // The horse is already in the buyer's name, and the buyer has now joined with the number the seller gave.
+  sale: {
+    adminOnly: false,
+    async apply({ t, me, id, yes }) {
+      const h = await lockHorse(t, id)
+      const [s] = await t`delete from sales where horse_id = ${id} and phone = (select phone from people where id = ${me.id}) returning 1`
+      if (!s || h.owner_member) throw gone()
+      if (yes) await ownerJoined(t, h, me.id)
+      await log(t, me, id, yes ? 'Accepted the horse as its new owner' : 'Said that this horse was not sold to them')
     },
   },
   show: {
@@ -77,12 +84,7 @@ export const DECISIONS: Record<string, Decision> = {
       const h = await lockHorse(t, id)
       const [c] = await t<{ person_id: number }[]>`delete from claims where horse_id = ${id} returning person_id`
       if (!c || h.owner_member) throw gone()
-      if (yes) {
-        await t`update horses set breeder_id = ${c.person_id} where id = ${id} and breeder_id = ${h.owner_id}` // the same person, now a member
-        await t`update ownerships set person_id = ${c.person_id} where seq = (select max(seq) from ownerships where horse_id = ${id})`
-        await t`update parentage set approver_id = ${c.person_id} where parent_id = ${id} and status = 'pending' and approver_id is not distinct from ${h.owner_id}`
-        await t`update pregnancies set approver_id = ${c.person_id} where stallion_id = ${id} and status = 'pending' and approver_id is not distinct from ${h.owner_id}`
-      }
+      if (yes) await ownerJoined(t, h, c.person_id)
       await log(t, me, id, yes ? `Approved the ownership claim. Owner was ${h.owner_name ?? 'not known'}` : 'Refused the ownership claim')
     },
   },
