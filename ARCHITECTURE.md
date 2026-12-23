@@ -6,6 +6,7 @@ One Next.js application and one PostgreSQL database. A small team can run it, an
 | --- | --- | --- |
 | `domain/` | The rules of the studbook: who approves a foal, pregnancy dates, charges, distances. Plain functions, with no database and no framework. | nothing else |
 | `server/queries/` | Reading from the database, one file per subject. | `domain`, `server/db` |
+| `server/card.ts`, `server/fonts/` | The picture of a horse to share, made on the server. | `domain`, `server/uploads` |
 | `server/actions/` | What a form does, one file per feature. Checks who is asking, then writes in one transaction. | `domain`, `server` |
 | `server/` | Shared parts: login, form values, records, uploads, decisions, file store. | `domain` |
 | `components/`, `app/` | What people see. | `domain`, `server` |

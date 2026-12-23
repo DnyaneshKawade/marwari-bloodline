@@ -10,7 +10,7 @@ import { Jump } from '@/components/Jump'
 import { Pedigree } from '@/components/Pedigree'
 import { Photos } from '@/components/Photos'
 import { Portrait } from '@/components/Portrait'
-import { Share } from '@/components/Share'
+import { ShareHorse } from '@/components/ShareHorse'
 import { Story } from '@/components/Story'
 import { Cards, DNA, Face, Mark, OWNER_SAYS, Owner, OwnerMark, showBorn, showDate } from '@/components/ui'
 import { canEdit, canSee, isOwner, publicId } from '@/domain/access'
@@ -28,7 +28,8 @@ import { reportHorse } from '@/server/actions/reports'
 import { removeParent } from '@/server/actions/parentage'
 import { addShow, removeShow } from '@/server/actions/shows'
 import { getMe } from '@/server/auth'
-import { getT } from '@/server/language'
+import { cardUrl } from '@/server/card'
+import { getT, getWords } from '@/server/language'
 import { db } from '@/server/db'
 import { GENERATIONS } from '@/domain/relation'
 import { breederOfHorse, ancestorsOf, filesOf, foalsOf, getHorse, ownersOf, parentsOf, pregnancyOf, showsOf } from '@/server/queries/horses'
@@ -41,7 +42,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   if (!h || h.hold) return { title: 'Horse' }
   const by = parentsLine(h)
   const description = `${kind(h)}, ${showBorn(h)}.${by ? ` By ${by}.` : ''} Owner: ${h.owner_farm || h.owner_name || 'not known'}. ${DNA[h.dna][1]}.`
-  return { title: called(h), description, openGraph: { title: `${called(h)} · ${publicId(h.id)}`, description, url: `/horse/${h.id}`, images: h.photo ? [`/file/${h.photo}`] : ['/icon-512.png'] } }
+  return { title: called(h), description, openGraph: { title: `${called(h)} · ${publicId(h.id)}`, description, url: `/horse/${h.id}`, images: [{ url: cardUrl(h, 'wide', 'en'), width: 1200, height: 630, alt: called(h) }] }, twitter: { card: 'summary_large_image' } }
 }
 export default async function HorsePage({ params, searchParams }: P) {
   const asked = await searchParams, foalsShown = asked.foals === 'all' ? 500 : 12
@@ -77,7 +78,7 @@ export default async function HorsePage({ params, searchParams }: P) {
         {lister ? <p className="own">{t('Listed by')}: <Owner {...lister} /></p> : null}
         {h.at_stud ? <div className="stud"><Mark look="yes">{t('Available for stud service')}</Mark><span>{t('Covering charge')}</span><b>{h.stud_fee ? rupees(h.stud_fee) : t('Ask the owner')}</b>{h.stud_note ? <span>{h.stud_note}</span> : null}</div> : null}
         {contact ? <div className="row wideonly">{contact}</div> : null}
-        {!h.hold ? <div className="row"><Share title={h.name} text={`${h.name}, ${publicId(h.id)}`} url={url} /></div> : null}</div></section>
+        {!h.hold ? <div className="row"><ShareHorse key={h.id} card={cardUrl(h, 'story', (await getWords()).language)} file={`marwari-studbook-${h.id}.jpg`} title={called(h, t)} text={`${called(h, t)}, ${publicId(h.id)}`} url={url} /></div> : null}</div></section>
     {edit ? <section className="w"><div className="panel manage"><h2>{t('Manage this horse')}</h2>
       <div className="row"><Link className="ghost" href={`/horse/${h.id}/edit`}><Icon name="edit" />{t('Edit')}</Link><Link className="ghost" href={`/horse/${h.id}/edit#photos`}><Icon name="camera" />{t('Photos')}</Link>{(owner || admin) && canStand(h) ? <Link className="ghost" href={`/horse/${h.id}/stud`}><Icon name="rupee" />{t(h.at_stud ? 'Change stud service' : 'Offer stud service')}</Link> : null}
         {!move && !sale && !claim ? <Link className="ghost" href={`/horse/${h.id}/transfer`}><Icon name="move" />{t('Change owner')}</Link> : null}{!foal && !h.late && h.sex === 'female' && (age === null || age >= MIN_MARE_DAYS) ? <Link className="ghost" href={`/horse/${h.id}/foal`}><Icon name="plus" />{t('Add in foal')}</Link> : null}</div>
