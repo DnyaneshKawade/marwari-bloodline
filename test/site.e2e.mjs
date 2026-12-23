@@ -100,7 +100,7 @@ const cover = new Date(Date.now() - 200 * 864e5).toISOString().slice(0, 10)
 await rohit.go(`/horse/${mohini}/foal`); await rohit.pick('In foal to', { id: raja }); await rohit.p.fill('[name=covered]', cover); await rohit.send('Send to stallion owner')
 check('in foal shows a due date', (await rohit.main()).includes('Due about'))
 
-await rohit.go(`/horse/${raja}/transfer`); await rohit.p.fill('[name=phone]', '9000000012'); await rohit.send('Send transfer')
+await rohit.go(`/horse/${raja}/transfer`); await rohit.p.fill('[name=name]', 'Virat'); await rohit.p.fill('[name=phone]', '9000000012'); await rohit.p.fill('[name=sold]', new Date(Date.now() + 198e5).toISOString().slice(0, 10)); await rohit.send('Save the new owner')
 await virat.answer('Accept Raja', 'Accept horse'); await guest.go('/horse/' + raja); t = await guest.main()
 check('horse moves after acceptance, history stays', /Owner\s+Virat Stud/.test(t) && /Ownership history[\s\S]*Rohit Stud/.test(t))
 await virat.add({ name: 'Early', born: '2023-02-01', sire: { id: raja }, covered: '2022-02-20' })
@@ -140,7 +140,7 @@ await virat.go(`/horse/${raja}/edit`); const first = await coverPhoto(); await v
 check('the first photo stays the cover', await coverPhoto() === first)
 await virat.p.getByRole('button', { name: 'Make cover' }).click(); await virat.p.waitForFunction(s => document.querySelector('#photos figure:has(.iscover) img').getAttribute('src') !== s, first); check('another photo can be the cover', await virat.p.locator('.iscover').count() === 1)
 await virat.go('/horse/' + raja); check('photos are removed only on the edit page', !(await virat.p.locator('.lead, .manage').allInnerTexts()).join().includes('Remove') && await virat.p.locator('#photos').count() === 0)
-t = await virat.p.innerText('.manage'); check('the owner has every tool in one place', ['Edit', 'Transfer', 'stud service'].every(x => t.includes(x)))
+t = await virat.p.innerText('.manage'); check('the owner has every tool in one place', ['Edit', 'Change owner', 'stud service'].every(x => t.includes(x)))
 await guest.p.setViewportSize({ width: 390, height: 844 }); await guest.go('/horse/' + raja); check('visitors see no tools', await guest.p.locator('.manage').count() === 0)
 const second = await profileCover(guest); check('the cover comes first, the others in a row', second && !first.startsWith(second) && await guest.p.locator('.strip a').count() === 1)
 await guest.p.locator('.cover').click(); await guest.p.locator('.viewer[open]').waitFor(); check('a tap opens the photo full screen', await guest.p.locator('.viewer').evaluate(x => x.getBoundingClientRect().height === innerHeight && x.getBoundingClientRect().width === innerWidth) && (await guest.p.innerText('.viewer .nth')) === '1 / 2')
@@ -230,6 +230,19 @@ const homebred = await virat.add({ name: 'Homebred Heer', sex: 'female', born: '
 check('the owner can be the breeder', /Breeder Virat|Breeder .*\(Virat/.test(await facts(homebred))); const bought = await virat.add({ name: 'Kharida Kesar', sex: 'female', born: '2017-04-02', breeder: 'Thakur Moolsingh' }); check('or someone else, by name', (await facts(bought)).includes('Breeder Thakur Moolsingh (not registered)'))
 await virat.go(`/horse/${bought}/edit`); check('the edit form remembers the breeder', await virat.p.inputValue('[name=breeder_name]') === 'Thakur Moolsingh'); await virat.send('Save'); check('and saving keeps it', (await facts(bought)).includes('Breeder Thakur Moolsingh'))
 await virat.go(`/horse/${bought}/edit`); await virat.p.locator('label', { has: virat.p.locator('[name=breeder][value=unknown]') }).click(); await virat.send('Save'); check('and it can be cleared', (await facts(bought)).includes('Breeder Not known'))
+// A sale to somebody who has not joined yet.
+const owned = async () => { await guest.go('/horse/' + homebred); return guest.main() }
+const sell = async on => { await virat.go(`/horse/${homebred}/transfer`); for (const [k, v] of Object.entries({ name: 'Kishan Rathore', phone: '9000000077', sold: on })) await virat.p.fill(`[name=${k}]`, v); await virat.send('Save the new owner') }
+await rohit.add({ name: 'Late Foal', born: '2024-08-01', dam: { id: homebred } }); await virat.go('/approvals'); check('the owner is asked about a foal', (await virat.main()).includes('Late Foal'))
+await sell('2015-01-01'); check('a sale before the birth is refused', (await virat.main()).includes('before the birth'))
+await sell('2024-05-01'); check('the seller can invite the buyer', (await virat.p.locator('main a', { hasText: 'Invite on WhatsApp' }).getAttribute('href')).startsWith('https://wa.me/919000000077')); check('the horse is in the name of the buyer', /Owner\s+Kishan Rathore/.test(await owned()))
+t = await guest.p.content(); check('the number of the buyer is not public', !t.includes('9000000077')); check('both owners are in the history, with the date', /Virat[\s\S]*1 May 2024|1 May 2024[\s\S]*Virat/.test(await guest.p.locator('#details').innerText()))
+await virat.go('/approvals'); check('a foal born after the sale is no longer asked of the seller', !(await virat.main()).includes('Late Foal'))
+await virat.go('/horse/' + homebred); await virat.p.getByRole('button', { name: 'Undo the sale', exact: true }).click(); await virat.p.getByRole('button', { name: 'Yes, undo' }).click(); await virat.p.locator('main a', { hasText: 'Change owner' }).waitFor(); check('a mistaken sale can be undone', /Owner\s+Virat Stud/.test(await owned()))
+await virat.go('/approvals'); check('and the question comes back', (await virat.main()).includes('Late Foal')); await sell('2024-05-01')
+const kishan = await person(); await kishan.register('Kishan Rathore', 'Rathore Stud', '9000000077'); await admin.answer('Rathore Stud', 'Approve'); await kishan.answer('Accept Homebred Heer', 'Accept horse')
+check('the buyer joins and takes the horse', /Owner\s+Rathore Stud/.test(await owned())); await kishan.go('/approvals'); check('and confirms its later foals', (await kishan.main()).includes('Late Foal'))
+await virat.go(`/horse/${homebred}/transfer`); check('the seller can no longer change it', (await virat.main()).includes('Not found'))
 // Bloodline: fits a phone, and two fingers or the buttons change its size.
 await guest.go('/horse/' + prabhas); await guest.p.locator('.tree').waitFor()
 const tree = () => guest.p.evaluate(() => { const box = document.querySelector('.scroll'), marks = [...document.querySelectorAll('.node small')]; return { over: box.scrollWidth - box.clientWidth, width: document.querySelector('.tree').offsetWidth, mark: Math.max(...marks.map(m => m.offsetHeight)) } })

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { damApprover, dueDate, nameKey, ownerOn, parentProblem, plus, sireApprover, tooClose, today, typeProblem } from '../domain/breeding.ts'
+import { damApprover, dueDate, nameKey, ownerOn, parentProblem, plus, saleProblem, sireApprover, tooClose, today, typeProblem } from '../domain/breeding.ts'
 import { cleanPhone, hashPassword, checkPassword } from '../server/password.ts'
 
 const ROHIT = 1, VIRAT = 2
@@ -64,4 +64,13 @@ test('the chosen type has to fit the birth date', () => {
   assert.equal(typeProblem('stallion', foal(null)), null)
   assert.match(typeProblem('filly', foal(null))!, /birth date or year/)
   assert.equal(typeProblem('gelding', foal(null)), null)
+})
+
+test('date of sale', () => {
+  const own = [{ person_id: 1, from_date: '2020-03-01' }, { person_id: 2, from_date: '2023-06-10' }]
+  assert.equal(saleProblem('2024-01-01', own, '2020-03-01'), null)
+  assert.equal(saleProblem('2023-06-10', own, '2020-03-01'), null)
+  assert.equal(saleProblem('2023-06-09', own, '2020-03-01'), 'early')
+  assert.equal(saleProblem('2020-02-28', own, '2020-03-01'), 'unborn')
+  assert.equal(saleProblem('2001-01-01', [{ person_id: 1, from_date: null }], null), null)
 })

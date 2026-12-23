@@ -26,6 +26,11 @@ export function ownerOn(owners: Owned[], date: string) {
   for (const o of owners) if (!o.from_date || o.from_date <= date) who = o.person_id
   return who
 }
+/** Why a horse cannot have been sold on this day. null = it can. */
+export function saleProblem(on: string, owners: Owned[], born: string | null) {
+  const last = owners.at(-1)?.from_date
+  return born && on < born ? 'unborn' : last && on < last ? 'early' : null
+}
 const same = (a: number | null, b: number | null) => a === b ? a : null
 
 /** Who confirms the sire: the stallion's owner on the covering day. null = admin.
