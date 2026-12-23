@@ -666,13 +666,25 @@ for (const x of ['Fair in Pushkar', 'Only Gujarat', 'Only Rajasthan', 'Next week
 check('a removed notice is gone', (await shown(rohit)).length === 0); await admin.go('/log'); t = await admin.main(); check('notices are in the log', t.includes('Wrote a notice for Rajasthan') && t.includes('Removed a notice: Fair in Pushkar'))
 }
 
+// Updates about a horse
+{
+  const tab = async u => { await u.go('/horse/' + raja); await u.tab('updates') }, list = u => u.p.locator('.posts')
+  await rohit.go('/horse/' + raja); check('no tab for updates before there is one', await rohit.p.locator('nav.jump a').count() > 3 && await rohit.p.locator('nav.jump a[href="#updates"]').count() === 0)
+  await tab(virat); await virat.p.getByText('Write an update').click(); await virat.p.fill('[name=text]', 'Raja walked 20 km today\nand ate well'); await virat.p.getByRole('button', { name: 'Add update' }).click(); await list(virat).getByText('walked 20 km').waitFor(); check('the owner writes an update', true)
+  await tab(rohit); check('a member reads it', (await list(rohit).innerText()).includes('ate well')); check('but cannot write or remove one', await rohit.p.getByText('Write an update').count() === 0 && await list(rohit).getByRole('button').count() === 0)
+  await out.go('/horse/' + raja); check('a visitor does not get it', !(await out.p.content()).includes('walked 20 km'))
+  const farm = await rohit.p.locator('a.ownline').getAttribute('href'); await rohit.go(farm); const follow = rohit.p.getByRole('button', { name: 'Follow', exact: true }), fresh = await follow.count() > 0; if (fresh) { await follow.click(); await rohit.p.getByRole('button', { name: 'Following' }).waitFor() }
+  await rohit.go('/following'); check('it is news for those who follow the farm', /Update on [\s\S]*walked 20 km/.test(await rohit.main()))
+  if (fresh) { await rohit.go(farm); await rohit.p.getByRole('button', { name: 'Following' }).click(); await follow.waitFor() }
+  await tab(virat); await virat.p.locator('.post').first().getByRole('button', { name: 'Remove' }).click(); await virat.p.getByRole('button', { name: 'Yes, remove' }).last().click(); await virat.p.waitForFunction(() => !document.querySelector('.post')); check('the owner removes it', true)
+}
 // Horses for sale
 {
   const pick = v => virat.p.locator('#sale label', { has: virat.p.locator(`[name=for_sale][value=${v}]`) }).click(), edit = () => virat.go('/horse/' + raja + '/edit'), offer = u => u.p.locator('#sale')
   await edit(); check('the price shows only for a horse for sale', !await virat.p.locator('[name=price]').isVisible()); await pick('yes'); await virat.p.fill('[name=price]', 'many'); await virat.send('Save'); check('a wrong price is refused', (await virat.main()).includes('Enter the price in rupees'))
   await virat.p.fill('[name=price]', '2,50,000'); await virat.p.fill('[name=sale_note]', 'Only to a good home'); await virat.send('Save'); await virat.p.waitForURL(u => !u.pathname.endsWith('/edit')); await rohit.go('/horse/' + raja); check('a member sees the price and the terms', /For sale[\s\S]*₹2,50,000[\s\S]*good home/.test(await offer(rohit).innerText()))
   await rohit.go('/horses?sale=1'); check('the filter finds it, with its price', await rohit.p.locator('.card').count() === 1 && (await rohit.main()).includes('₹2,50,000')); await out.go('/horse/' + raja); check('a visitor does not see the price', !(await out.p.content()).includes('2,50,000'))
-  await rohit.go('/horse/' + raja); await rohit.p.getByRole('tab', { name: 'Details' }).click().catch(() => {}); check('the price is not in the public list of changes', !(await rohit.p.locator('#changes').innerText().catch(() => '')).includes('price'))
+  await rohit.go('/horse/' + raja); await rohit.tab('details'); const listed = await rohit.p.locator('#changes').innerText(); check('the price is not in the public list of changes', listed.includes('Added to the studbook') && !/₹|price|sale,/i.test(listed))
   await edit(); await virat.p.fill('[name=price]', ''); await virat.send('Save'); await virat.p.waitForURL(u => !u.pathname.endsWith('/edit')); await virat.go('/horse/' + raja); check('without a price the owner is asked', (await offer(virat).innerText()).includes('Ask the owner'))
   await edit(); await pick('no'); await virat.send('Save'); await virat.p.waitForURL(u => !u.pathname.endsWith('/edit')); await virat.go('/horse/' + raja); check('and it can be taken back', await offer(virat).count() === 0)
 }

@@ -11,6 +11,8 @@ import { FoalsReport } from '@/components/FoalsReport'
 import { Form } from '@/components/Form'
 import { Icon } from '@/components/Icon'
 import { Pedigree } from '@/components/Pedigree'
+import { Updates } from '@/components/Updates'
+import { postsOf } from '@/server/queries/posts'
 import { Videos } from '@/components/Videos'
 import { videosOf } from '@/server/queries/videos'
 import { Photos } from '@/components/Photos'
@@ -40,6 +42,7 @@ import { removeParent } from '@/server/actions/parentage'
 import { addShow, removeShow } from '@/server/actions/shows'
 import { getMe } from '@/server/auth'
 import { cardUrl } from '@/server/card'
+import { MAX_PHOTOS } from '@/domain/photos'
 import { mayOpen } from '@/server/limits'
 import { getT, getWords } from '@/server/language'
 import { db } from '@/server/db'
@@ -70,8 +73,8 @@ export default async function HorsePage({ params, searchParams }: P) {
   if (!me || !seesHorse(me, h)) return <ShortHorse h={h} />
   const type = typeof asked.foals === 'string' && Object.hasOwn(KINDS, asked.foals) ? asked.foals as Kind : undefined, most = type || asked.foals === 'all' ? 500 : FEW
   const t = await getT(), active = me.status === 'active', edit = active && canEdit(me, h), owner = active && isOwner(me, h), sql = db(), admin = active && me.role === 'admin'
-  const [parents, nodes, foals, n, report, kin, history, foal, photos, lister, [move], [claim], shows, keeper, followed, breeder, [sale], changes, fairs, videos] = await Promise.all([parentsOf([h.id]), ancestorsOf(h.id, GENERATIONS), foalsOf(h.id, most, type), foalCounts(h.id), foalReport(h.id), siblingHorses(h.id, KIN), ownersOf(h.id), h.sex === 'female' ? pregnancyOf(h.id) : null, filesOf(h.id, 'photo'),
-    h.listed_by !== h.owner_id ? getPerson(h.listed_by) : null, edit ? sql<{ name: string; from_id: number }[]>`select p.name, t.from_id from transfers t join people p on p.id = t.to_id where horse_id = ${h.id}` : [], sql`select 1 from claims where horse_id = ${h.id}`, showsOf(h.id), h.owner_id ? getPerson(h.owner_id) : null, h.owner_id ? follows(me.id, h.owner_id) : false, breederOfHorse(h.id), active ? sql<{ phone: string | null }[]>`select phone from sales where horse_id = ${h.id} and to_id = ${h.owner_id} and (by_id = ${me.id} or ${admin})` : [], changesOf(h.id), edit ? begunFairs(today()) : [], videosOf({ horse: h.id })])
+  const [parents, nodes, foals, n, report, kin, history, foal, photos, lister, [move], [claim], shows, keeper, followed, breeder, [sale], changes, fairs, videos, posts] = await Promise.all([parentsOf([h.id]), ancestorsOf(h.id, GENERATIONS), foalsOf(h.id, most, type), foalCounts(h.id), foalReport(h.id), siblingHorses(h.id, KIN), ownersOf(h.id), h.sex === 'female' ? pregnancyOf(h.id) : null, filesOf(h.id, 'photo'),
+    h.listed_by !== h.owner_id ? getPerson(h.listed_by) : null, edit ? sql<{ name: string; from_id: number }[]>`select p.name, t.from_id from transfers t join people p on p.id = t.to_id where horse_id = ${h.id}` : [], sql`select 1 from claims where horse_id = ${h.id}`, showsOf(h.id), h.owner_id ? getPerson(h.owner_id) : null, h.owner_id ? follows(me.id, h.owner_id) : false, breederOfHorse(h.id), active ? sql<{ phone: string | null }[]>`select phone from sales where horse_id = ${h.id} and to_id = ${h.owner_id} and (by_id = ${me.id} or ${admin})` : [], changesOf(h.id), edit ? begunFairs(today()) : [], videosOf({ horse: h.id }), postsOf(h.id)])
   const id = <input type="hidden" name="horse" value={h.id} />, path = `/horse/${h.id}`, url = siteUrl + path, years = ageShown(h, today()), wins = shows.filter(s => s.status === 'verified').length
 
   const proof = (role: 'sire' | 'dam'): ReactNode => {
@@ -126,7 +129,8 @@ export default async function HorsePage({ params, searchParams }: P) {
     {changes.length ? <section id="changes"><h2>{t('Changes')}</h2><p className="hint">{t('Changes of parents, owner and marks, the newest first.')}</p><ol className="line">{changes.slice(0, NEWEST).map(change)}</ol>
       {changes.length > NEWEST ? <details><summary className="btn quiet">{t('Show older changes')}</summary><ol className="line">{changes.slice(NEWEST).map(change)}</ol></details> : null}</section> : null}
     {!h.hold && active ? <details className="report"><summary className="btn quiet"><Icon name="flag" />{t('Report a mistake')}</summary><Form action={reportHorse} className="fields panel">{id}<label>{t('What is wrong?')}<select name="reason" required defaultValue=""><option value="" disabled>{t('Choose')}</option>{REPORT_REASONS.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label><label>{t('Details')}<input name="note" maxLength={400} /></label><p className="hint">{t('Only admin sees this.')}</p><div><button>{t('Send to admin')}</button></div></Form></details> : null}</>
-  const tabs = ([[photos.length || videos.length || edit, 'photos', t('Photos'), pictures], [true, 'bloodline', t('Bloodline'), bloodline], [n.all, 'results', t('Results'), results], [shows.length || edit, 'shows', t('Shows'), records], [true, 'owner', t('Owner'), owners], [true, 'details', t('Details'), details]] as const).filter(x => x[0]).map(([, id, name, body]) => ({ id, name, body }))
+  const updates = <Updates horse={h.id} name={h.name} posts={posts} noted={changes.slice(0, 20).map(c => ({ at: new Date(c.at), key: 'c' + c.id, body: change(c) }))} edit={edit} room={photos.length < MAX_PHOTOS} />
+  const tabs = ([[photos.length || videos.length || edit, 'photos', t('Photos'), pictures], [posts.length || edit, 'updates', t('Updates'), updates], [true, 'bloodline', t('Bloodline'), bloodline], [n.all, 'results', t('Results'), results], [shows.length || edit, 'shows', t('Shows'), records], [true, 'owner', t('Owner'), owners], [true, 'details', t('Details'), details]] as const).filter(x => x[0]).map(([, id, name, body]) => ({ id, name, body }))
 
   return <article className="w page horse">
     {asked.added !== undefined && edit ? <p className="ok added" role="status"><Icon name="check" />{t('{name} has been added.', { name: h.name })}</p> : null}

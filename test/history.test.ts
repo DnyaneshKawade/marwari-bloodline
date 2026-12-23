@@ -12,6 +12,6 @@ test('a name in the log never reaches the page, except the name of a parent', ()
   for (const what of ['Sold to Ram Singh on 2026-01-01', 'Approved the ownership claim. Owner was Ram Singh', 'Joined with the duplicate Moti (MBR-0004)', 'Edited details: was Raja, born not known']) { const c = publicChange(what); assert.ok(c); assert.equal(c.name, undefined) }
 })
 test('everything else stays with admin', () => {
-  for (const what of ['Reported: Wrong owner', 'Dealt with a report: Wrong owner', 'Claimed as owner', 'Refused the ownership claim', 'Transfer sent to Ram Singh', 'Transfer cancelled', 'At stud, covering charge ₹25,000', 'For sale, price ₹2,50,000', 'Not for sale', 'Added a video link', 'Added a photo', 'Removed a photo', 'Added show record: First, Mares, Fair 2024',
+  for (const what of ['Reported: Wrong owner', 'Dealt with a report: Wrong owner', 'Claimed as owner', 'Refused the ownership claim', 'Transfer sent to Ram Singh', 'Transfer cancelled', 'At stud, covering charge ₹25,000', 'For sale, price ₹2,50,000', 'Not for sale', 'Added a video link', 'Wrote an update', 'Removed an update', 'Added a photo', 'Removed a photo', 'Added show record: First, Mares, Fair 2024',
     'Removed show record: First, Mares, Fair 2024', 'Edited details', 'Edited details, breeder was Ram', 'Covered Rani (MBR-0002) on 2026-01-01', 'Removed entry Raja: possible duplicate', 'DNA report: none', 'Something new that nobody thought of']) assert.equal(publicChange(what), null, what)
 })
