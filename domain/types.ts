@@ -20,7 +20,7 @@ export type Link = { foal_id: number; role: 'sire' | 'dam'; parent_id: number; s
 
 export type Node = { path: string; id: number; name: string; late: boolean; year: string | null; status: Status; held: boolean; photo: string | null; colour: string }
 
-export type Show = { id: number; show: string; place: string; year: number; class: string; result: string; status: 'pending' | 'verified' }
+export type Show = { id: number; show: string; place: string; year: number; class: string; result: string; status: 'pending' | 'verified'; fair_id: number | null }
 
 export type Hit = { id: number; name: string; late: boolean; code: string; year: string; owner: string; photo: string | null; colour: string; parents: string }
 
