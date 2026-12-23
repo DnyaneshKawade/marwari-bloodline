@@ -6,7 +6,7 @@ export type Horse = {
   late: boolean; listed_by: number; hold: string | null; photo: string | null
   owner_id: number | null; owner_name: string | null; owner_farm: string | null; owner_place: string | null; owner_member: boolean | null
   at_state: string; at_district: string; at_taluka: string; at_address: string; at_place: string
-  owner_contact: string | null; at_stud: boolean; stud_fee: number | null; stud_note: string
+  owner_contact: string | null; at_stud: boolean; stud_fee: number | null; stud_note: string; for_sale: boolean; sale_price: number | null; sale_note: string
   sire_name: string | null; sire_late: boolean | null; sire_status: Status | null; dam_name: string | null; dam_late: boolean | null; dam_status: Status | null
 }
 

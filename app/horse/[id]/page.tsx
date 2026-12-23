@@ -93,7 +93,7 @@ export default async function HorsePage({ params, searchParams }: P) {
     const look = l.status === 'verified' ? 'yes' : l.status === 'rejected' ? 'no' : 'wait', body = <><Icon name={look === 'yes' ? 'check' : look === 'no' ? 'x' : 'dash'} size={14} /><span>{word} <b>{called(k, t)}</b>{look === 'yes' ? <span className="sr"> {t('Verified')}</span> : <small> {t(look === 'no' ? 'Rejected' : 'Not verified')}</small>}</span></>
     return k.held && !admin ? <span className={'mark ' + look}>{body}</span> : <Link className={'mark ' + look} href={`/horse/${k.id}`} prefetch={false}>{body}</Link>
   }
-  const hello = `${t(h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about a covering.' : 'Hello, I saw {name} on Marwari Studbook.', { name: called(h, t) })} ${url}`
+  const hello = `${t(h.for_sale && !h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about buying this horse.' : h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about a covering.' : 'Hello, I saw {name} on Marwari Studbook.', { name: called(h, t) })} ${url}`
   const reach = active && !owner && h.owner_id && h.owner_contact ? h.owner_id : null, unclaimed = !h.owner_member && !h.hold && !sale && !edit
   const share = { card: cardUrl(h, 'story', (await getWords()).language), file: `marwari-studbook-${h.id}.jpg`, title: called(h, t), text: `${called(h, t)}, ${publicId(h.id)}`, url }
   const counts: Count[] = [{ n: n.all.toLocaleString('en-IN'), name: t(n.all === 1 ? 'Foal' : 'Foals'), to: n.all ? '#results' : undefined }, { n: wins, name: t(wins === 1 ? 'Show win' : 'Show wins'), to: shows.length || edit ? '#shows' : undefined },
@@ -137,6 +137,7 @@ export default async function HorsePage({ params, searchParams }: P) {
     <div className="marks">{parent('sire')}{parent('dam')}<DnaMark h={h} /></div>
     {photos.length ? null : <p className="hint">{t('Painting. No photo yet')}</p>}
     {h.at_stud ? <div className="offer"><p><b>{t('Available for stud service')}</b><strong>{h.stud_fee ? rupees(h.stud_fee) : t('Ask the owner')}</strong></p>{h.stud_note ? <p>{h.stud_note}</p> : null}{!owner && h.owner_member && !h.hold && active ? <Link className="btn" href={`${path}/request`} prefetch={false}>{t('Request a covering')}</Link> : null}</div> : null}
+    {h.for_sale ? <div className="offer" id="sale"><p><b>{t('For sale')}</b><strong>{h.sale_price ? rupees(h.sale_price) : t('Ask the owner')}</strong></p>{h.sale_note ? <p>{h.sale_note}</p> : null}<p>{t('Agree on the sale with the owner directly. Marwari Studbook takes no money.')}</p></div> : null}
     {foal ? <a className="offer" href="#infoal"><p><b>{t('In foal to {name}', { name: called({ name: foal.stallion, late: foal.late }, t) })}</b><strong>{t('Due {date}', { date: showDate(dueDate(foal.covered_on)) })}</strong></p></a> : null}
     {reach || edit || unclaimed ? <div className="proacts">{reach ? <Reach farm={reach} text={hello} /> : null}
       {edit ? <><Link className="ghost" href={`${path}/edit`}><Icon name="edit" />{t('Edit')}</Link>{h.hold ? null : <ShareHorse key={h.id} {...share} />}</> : null}

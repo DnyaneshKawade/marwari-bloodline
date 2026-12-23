@@ -22,6 +22,7 @@ export function Filters({ now, count, areas }: { now: F; count: number; areas: {
       <p className="hint">{t('You can choose more than one in each group.')}</p>
       <Choices name="type" legend={t('Type')} options={Object.entries(KINDS).map(([k, n]) => [k, t(n)])} chosen={now.type} />
       <Tick name="stud" on={now.stud}>{t('Available for stud service')}</Tick>
+      <Tick name="sale" on={now.sale}>{t('For sale')}</Tick>
       <Choices name="age" legend={t('Age')} options={Object.entries(AGES).map(([k, a]) => [k, t(a[0])])} chosen={now.age} />
       <Choices name="height" legend={t('Height')} options={Object.entries(HEIGHTS).map(([k, a]) => [k, t(a[0])])} chosen={now.height} />
       {all.length ? <Choices name="state" legend={t('State')} options={all.map(s => [s, s])} chosen={states} onPick={s => setStates(x => toggle(x, s))} /> : null}

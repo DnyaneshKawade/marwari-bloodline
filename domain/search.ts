@@ -16,8 +16,8 @@ export type Between = (typeof BETWEEN)[number]
 export const limits = (s: string) => { const m = /^(\d{1,8}(?:\.\d{1,2})?)?\.\.(\d{1,8}(?:\.\d{1,2})?)?$/.exec(s); return m && (m[1] || m[2]) ? { from: m[1] ? +m[1] : undefined, to: m[2] ? +m[2] : undefined } : null }
 /** Everything a list of horses can be narrowed by. Inside one filter any choice may fit; all filters together must fit.
  *  A district is written "Pali, Rajasthan", because two states can have a district of the same name. */
-export type Filters = { q: string; type: Kind[]; state: string[]; district: string[]; colour: string[]; age: Age[]; height: Height[]; stud: boolean; dna: boolean } & Record<Between, string>
-export const NO_FILTERS: Filters = { q: '', type: [], state: [], district: [], colour: [], age: [], height: [], stud: false, dna: false, fee: '', months: '', inches: '', born: '' }
+export type Filters = { q: string; type: Kind[]; state: string[]; district: string[]; colour: string[]; age: Age[]; height: Height[]; stud: boolean; sale: boolean; dna: boolean } & Record<Between, string>
+export const NO_FILTERS: Filters = { q: '', type: [], state: [], district: [], colour: [], age: [], height: [], stud: false, sale: false, dna: false, fee: '', months: '', inches: '', born: '' }
 
 export const districtKey = (a: { state: string; district: string }) => `${a.district}, ${a.state}`
 export const stateOf = (district: string) => district.slice(district.lastIndexOf(', ') + 2)
@@ -28,7 +28,7 @@ const places = (chosen: string[]) => [...new Set(chosen.map(s => s.trim().slice(
 export function readFilters(get: (k: string) => string[]): Filters {
   const state = places(get('state')), is = (k: string) => get(k)[0] === '1', between = (k: Between) => { const v = get(k)[0] ?? ''; return limits(v) ? v : '' }
   return { q: (get('q')[0] ?? '').trim().slice(0, 60), type: known(Object.keys(KINDS) as Kind[], get('type')), state, district: places(get('district')).filter(d => state.includes(stateOf(d))),
-    colour: known(COLOURS.map(c => c.id), get('colour')), age: known(Object.keys(AGES) as Age[], get('age')), height: known(Object.keys(HEIGHTS) as Height[], get('height')), stud: is('stud'), dna: is('dna'), fee: between('fee'), months: between('months'), inches: between('inches'), born: between('born') }
+    colour: known(COLOURS.map(c => c.id), get('colour')), age: known(Object.keys(AGES) as Age[], get('age')), height: known(Object.keys(HEIGHTS) as Height[], get('height')), stud: is('stud'), sale: is('sale'), dna: is('dna'), fee: between('fee'), months: between('months'), inches: between('inches'), born: between('born') }
 }
 /** The page holds the filters in its address, so any list can be shared. A filter with several choices is repeated. */
 export function filterUrl(f: Filters, page = 1) {
@@ -61,6 +61,7 @@ export function inUse(f: Filters, t: T = s => s): { name: string; without: Filte
     ...f.height.map(a => ({ name: t(HEIGHTS[a][0]), without: { ...f, height: toggle(f.height, a) } })),
     ...BETWEEN.filter(k => f[k]).map(k => ({ name: NAMES[k](t, f[k]), without: { ...f, [k]: '' } })),
     ...f.stud ? [{ name: t('Available for stud service'), without: { ...f, stud: false } }] : [],
+    ...f.sale ? [{ name: t('For sale'), without: { ...f, sale: false } }] : [],
     ...f.dna ? [{ name: t('DNA verified'), without: { ...f, dna: false } }] : [],
   ]
 }

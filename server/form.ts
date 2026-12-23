@@ -77,6 +77,13 @@ export function stud(f: FormData) {
   return { at_stud: true, stud_fee: fee, stud_note: text(f, 'note', 160) }
 }
 
+export function sale(f: FormData) {
+  if (f.get('for_sale') !== 'yes') return { for_sale: false, sale_price: null, sale_note: '' }
+  const price = readFee(text(f, 'price', 20))
+  if (Number.isNaN(price)) throw new Say('Enter the price in rupees, such as 2,50,000. The most is {most}.', { most: rupees(MAX_FEE) })
+  return { for_sale: true, sale_price: price, sale_note: text(f, 'sale_note', 160) }
+}
+
 /** Height with the day it was measured. A day without a height says nothing, so it is left out. */
 export function height(f: FormData, born: string | null) {
   const h = readHeight(text(f, 'height', 12)), on = date(f, 'measured')

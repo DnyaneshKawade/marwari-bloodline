@@ -22,6 +22,7 @@ const FIELDS: Field[] = [
   { key: 'dna', label: 'DNA', columns: ['dna'], show: h => ({ none: '', sent: 'Report sent', verified: 'Verified', mismatch: 'Did not match' })[h.dna] },
   { key: 'breeder', label: 'Breeder', columns: ['breeder_id'], show: h => h.breeder ?? '' },
   { key: 'stud', label: 'Stud service', columns: ['at_stud', 'stud_fee', 'stud_note'], show: h => h.at_stud ? [h.stud_fee ? rupees(h.stud_fee) : 'Ask the owner', h.stud_note].filter(Boolean).join(', ') : '' },
+  { key: 'sale', label: 'For sale', columns: ['for_sale', 'sale_price', 'sale_note'], show: h => h.for_sale ? [h.sale_price ? rupees(h.sale_price) : 'Ask the owner', h.sale_note].filter(Boolean).join(', ') : '' },
   { key: 'place', label: 'Own location', columns: ['at_state', 'at_district', 'at_taluka', 'at_address', 'at_place'], show: h => [h.at_address, h.at_place].filter(Boolean).join(', ') },
   { key: 'about', label: 'Description', columns: ['about'], show: h => h.about },
   { key: 'lister', label: 'Listed by', columns: ['listed_by'], show: h => h.lister },
@@ -52,6 +53,7 @@ export function joined(a: Entry, b: Entry, picks: Record<string, Side>): Partial
   for (const f of FIELDS) for (const c of f.columns) out[c] = (picks[f.key] === 'b' ? b : a)[c]
   // A gelding or a late horse cannot stand at stud, whichever entry said so.
   if (out.gelding || out.late) Object.assign(out, { at_stud: false, stud_fee: null, stud_note: '' })
+  if (out.late) Object.assign(out, { for_sale: false, sale_price: null, sale_note: '' })
   return out as Partial<Horse>
 }
 

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { compare, doubts, joined, type Entry } from '../domain/join.ts'
 
 const base = { id: 1, name: 'Raja', name_key: 'raja', sex: 'male', gelding: false, born: null, born_year_only: false, colour: 'unknown', colour_name: '', markings: '', about: '', height: null, measured_on: null, microchip: null, dna: 'none', late: false, listed_by: 1, lister: 'Asha', owners: 'not known', owner_member: false,
-  at_state: '', at_district: '', at_taluka: '', at_address: '', at_place: '', at_stud: false, stud_fee: null, stud_note: '', breeder_id: null, breeder: null, sire_id: null, dam_id: null, sire_name: null, dam_name: null, sire_status: null, dam_status: null } as unknown as Entry
+  at_state: '', at_district: '', at_taluka: '', at_address: '', at_place: '', at_stud: false, stud_fee: null, stud_note: '', for_sale: false, sale_price: null, sale_note: '', breeder_id: null, breeder: null, sire_id: null, dam_id: null, sire_name: null, dam_name: null, sire_status: null, dam_status: null } as unknown as Entry
 const entry = (x: Partial<Entry>) => ({ ...base, ...x }) as Entry
 const row = (a: Entry, b: Entry, key: string, keep: 'a' | 'b' = 'a') => compare(a, b, keep).find(r => r.key === key)
 
