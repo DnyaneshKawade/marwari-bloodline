@@ -10,6 +10,7 @@ import { setMember } from '@/server/actions/accounts'
 import { decide } from '@/server/actions/approvals'
 import { needMember } from '@/server/page'
 import { waitingFor } from '@/server/queries/approvals'
+import { notifyChoice } from '@/server/queries/notify'
 
 // Questions that only admin gets are in English.
 export const metadata: Metadata = { title: 'Approvals' }
@@ -23,8 +24,8 @@ const H = ({ id, children }: { id: number; children: ReactNode }) => <Link href=
 export default async function Approvals() {
   const me = await needMember(), t = await getT()
   if (me.status !== 'active') return <div className="w page"><h1>{t('Approvals')}</h1></div>
-  const w = await waitingFor(me)
-  return <div className="w page"><h1>{t('Approvals')}</h1>{w.count ? null : <div className="blank"><Logo size={120} /><h2>{t('Nothing is waiting for you')}</h2><p>{t('When someone names your horse as a sire or dam, you can confirm it here.')}</p></div>}<ul className="asks">
+  const [w, { here }] = await Promise.all([waitingFor(me), notifyChoice(me)])
+  return <div className="w page"><h1>{t('Approvals')}</h1>{here ? null : <p><Link href="/settings#notifications">{t('Get a notification when something is waiting')}</Link></p>}{w.count ? null : <div className="blank"><Logo size={120} /><h2>{t('Nothing is waiting for you')}</h2><p>{t('When someone names your horse as a sire or dam, you can confirm it here.')}</p></div>}<ul className="asks">
     {[...w.transfers.map(m => ({ ...m, what: 'transfer' })), ...w.sales.map(m => ({ ...m, what: 'sale' }))].map(m => <Ask key={m.what + m.horse_id} what={m.what} id={m.horse_id} yes={t('Accept horse')} no={t('Decline')}><h2>{fill(t('Accept {horse} into your stud?'), { horse: <H id={m.horse_id}>{m.name}</H> })}</h2><p>{t('{name} recorded that this horse was sold to you on {date}.', { name: m.from_name, date: showDate(m.sold_on) })}</p></Ask>)}
     {w.parents.map(p => <Ask key={p.role + p.foal_id} what={p.role} id={p.foal_id} more={{ parent: p.parent_id }} yes={t('Approve')} no={t('Reject')}><div className="pair" aria-hidden="true"><span><Portrait h={{ name: p.parent, photo: p.parent_photo, colour: p.parent_colour }} /></span><span><Portrait h={{ name: p.foal, photo: p.foal_photo, colour: p.foal_colour }} /></span></div>
       <h2>{fill(t(p.role === 'sire' ? 'Is {parent} the sire of {foal}?' : 'Is {parent} the dam of {foal}?'), { parent: <H id={p.parent_id}>{p.parent}</H>, foal: <H id={p.foal_id}>{p.foal}</H> })}</h2><p>{p.born ? t('born {date}', { date: showBorn(p, t) }) : t('birth date not known')}. {t('Listed by')}: {p.lister}. {p.covered_on ? t('Covered {date}', { date: showDate(p.covered_on) }) : ''}</p>

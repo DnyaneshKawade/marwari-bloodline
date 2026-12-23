@@ -5,12 +5,15 @@ import { Form } from '@/components/Form'
 import { GoogleButton, GoogleProblem } from '@/components/GoogleButton'
 import { Icon, type IconName } from '@/components/Icon'
 import { LanguageChoice } from '@/components/Language'
+import { Notifications } from '@/components/Notifications'
 import { showDate } from '@/components/ui'
 import { logout, savePassword } from '@/server/actions/accounts'
 import { googleOff, googleReady } from '@/server/google'
 import { getT, getWords } from '@/server/language'
+import { pushKey } from '@/server/notify'
 import { needMember } from '@/server/page'
 import { looksAt } from '@/server/queries/log'
+import { notifyChoice } from '@/server/queries/notify'
 import { ownDetails } from '@/server/queries/people'
 
 export const metadata: Metadata = { title: 'Settings' }
@@ -18,7 +21,7 @@ const Row = ({ href, icon, name, children }: { href: string; icon: IconName; nam
 
 /** Everything about the member in one place. Long forms have their own page; short ones open here. */
 export default async function Settings({ searchParams }: { searchParams: Promise<{ google?: string | string[] }> }) {
-  const { google } = await searchParams, me = await needMember(), [t, { language }, p, looks] = await Promise.all([getT(), getWords(), ownDetails(me.id), looksAt(me.id)])
+  const { google } = await searchParams, me = await needMember(), [t, { language }, p, looks, choice, { publicKey }] = await Promise.all([getT(), getWords(), ownDetails(me.id), looksAt(me.id), notifyChoice(me), pushKey()])
   return <div className="w page settings"><h1>{t('Settings')}</h1>
     <Link className="me" href={`/farm/${me.id}`}><span className="shot">{p.photo ?
       // eslint-disable-next-line @next/next/no-img-element
@@ -26,6 +29,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     <section><h2>{t('My details')}</h2><ul className="rows">
       <Row href="/profile" icon="edit" name={t('Photo, farm name and location')}>{p.place}</Row>
       <Row href="/profile#contact" icon="phone" name={t('Contact number and email')}>{p.contact ? t('Everyone can see {number}', { number: p.contact }) : t('Your number is hidden')}</Row></ul></section>
+    {me.status === 'active' ? <section id="notifications"><h2>{t('Notifications')}</h2><Notifications publicKey={publicKey} {...choice} /></section> : null}
     <section><h2>{t('Language')}</h2><LanguageChoice now={language} /></section>
     <section><h2>{t('Login and password')}</h2><GoogleProblem code={google} />
       {googleOff && me.role === 'admin' ? <p className="note"><b>Google login is off.</b> {googleOff} Change it in Vercel under Settings, Environment Variables, then redeploy. Only admin sees this.</p> : null}

@@ -31,6 +31,10 @@ One Next.js application and one PostgreSQL database. A small team can run it, an
 - Photos are saved again on upload, which removes the hidden location inside them.
 - New tables need `enable row level security` and new views `security_invoker`, or Supabase would offer them through its own web API.
 
+## Notifications
+
+`server/notify.ts` sends them after a save and once a day, without an outside service. The rules are in `specs/0025-notifications.md`.
+
 ## Places
 
 `data/areas.json` lists the states, districts and talukas of India (5,568) with the point of each main town. It is part of the code, not of the database. Made from India Post's directory, GeoNames (CC BY 4.0) and an older India Post list of talukas (npm `india-pincode-lookup`, MIT); Rajasthan has today's 41 districts. The address is typed by the member. The tables and columns `places` and `place_id` are no longer used.
