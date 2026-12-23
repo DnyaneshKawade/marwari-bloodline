@@ -373,6 +373,18 @@ if (process.env.GOOGLE_TEST_URL) {
   await admin.p.getByRole('button', { name: 'Unblock' }).click(); await admin.p.getByText('Asked for it').waitFor({ state: 'detached' })
 }
 
+// The assistant about farms, members and the rest
+const askAs = async (u, q, more = '') => { await u.go('/ask?q=' + encodeURIComponent(q) + more); return u.p.locator('.answer').innerText() }
+await rohit.go('/profile'); if (await rohit.p.isChecked('[name=show]')) { await rohit.p.uncheck('[name=show]'); await rohit.send('Save') }
+t = await askAs(guest, 'Rohit Stud ka number'); check('a hidden number stays hidden', t.includes('number nahi dikhaya') && !(await guest.p.content()).includes('9000000011')); t = await askAs(virat, 'Rohit ka phone number'); check('from members too', !(await virat.p.content()).includes('9000000011'))
+for (const q of ['Rohit ka email', 'Rohit ka last login', 'Rohit ki reports', 'Rohit ke notes', 'blocked members', 'naye members', 'storage kitna hai', 'duplicate ghode', 'open reports', 'aaj kya hua']) { const x = [await askAs(guest, q), await askAs(virat, q)]; check('only admin learns: ' + q, x.every(y => /sirf admin|Only admin/.test(y))) }
+check('nobody learns a password', (await askAs(admin, 'Rohit ka password')).includes('sirf is register')); check('admin gets the number', (await askAs(admin, 'Rohit ka number')).includes('9000000011')); check('and finds who a number belongs to', (await askAs(admin, '9000000011 kiska number hai')).includes('Rohit Stud') && !(await askAs(guest, '9000000011 kiska number hai')).includes('Rohit'))
+await admin.p.goto(admin.p.url().split('?')[0] + '?q=' + encodeURIComponent('Rohit Stud ke baare mein')); await admin.p.getByRole('link', { name: 'Uska last login?' }).click(); await admin.p.waitForURL(/last\+login/); check('the next question knows who is meant', (await admin.p.locator('.answer').innerText()).includes('Rohit Stud ne aakhri baar'))
+t = await askAs(guest, 'Rohit Stud ke ghode'); check('the horses of a farm', t.includes('Rohit Stud ke ghodon mein se')); t = await askAs(guest, 'Rohitt Stud kahan hai'); check('a farm is found by ear', t.includes('Pali')); check('farms of a district', (await askAs(guest, 'stud farms in Pali')).includes('Virat Stud'))
+check('my horses need a login', (await askAs(guest, 'mere ghode')).includes('log in')); check('and then are mine', (await askAs(virat, 'mere ghode')).includes('Aapke ghodon')); check('what waits, by kind', /Kuch baki nahi|kaam baki/.test(await askAs(admin, 'kya pending hai')))
+t = await askAs(guest, 'Raja ke baare mein batao'); check('everything about a horse', t.includes('Owner') && t.includes('Bachche') && t.includes('DNA')); check('without the microchip', !t.includes('Microchip') && (await askAs(guest, 'Raja ka microchip')).includes('owner aur admin')); t = await askAs(guest, 'compare Raja and Rani'); check('two horses side by side', await guest.p.locator('.told thead th').count() === 2)
+t = await askAs(guest, 'Raja ke purane malik'); check('earlier owners', t.includes('Rohit Stud') && t.includes('Virat Stud')); check('how something is done', (await askAs(guest, 'ghoda kaise add karu')).includes('“Add”'))
+
 // The admin page
 await admin.go('/admin'); t = await admin.main(); const adminRows = await admin.p.locator('.admin .rows .howmany').allInnerTexts(), bell = parseInt(await admin.p.locator('.badge').first().innerText())
 check('the admin page counts what the bell counts', adminRows.length > 0 && adminRows.reduce((n, x) => n + +x, 0) === bell && t.includes(`${bell} waiting for you`)); check('it shows eight weeks', await admin.p.locator('.weeks tbody tr').count() === 8 && +(await admin.p.locator('.weeks tbody tr').first().locator('td').nth(1).innerText()) > 5)

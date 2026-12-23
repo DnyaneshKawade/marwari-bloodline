@@ -1,29 +1,22 @@
 import 'server-only'
 import { publicId } from '../../domain/access'
-import { isRefused, possibleNames, readQuestion, wordsOf, type Ask, type End, type Fact } from '../../domain/ask'
+import { cap, type Answer, type Row } from '../../domain/answer'
+import { THEIRS, isHinglish, isKnown, isRefused, isRelation, possibleNames, readQuestion, wordsOf, type Ask, type End, type Fact } from '../../domain/ask'
+import { plainWord, possiblePeople, readMore } from '../../domain/ask-more'
 import { kind, nameKey, today, called, parentsLine } from '../../domain/breeding'
 import { colourName } from '../../domain/colours'
 import { NO_WISH, SORTS, conditions, counted, isWish, type Wish } from '../../domain/find'
 import { cm } from '../../domain/height'
 import { rupees } from '../../domain/stud'
 import { ancestorInEnglish, ancestorInHinglish, descendant, sideways, type Sex } from '../../domain/relation'
-import type { Hit, Horse, Node, Status } from '../../domain/types'
+import type { Hit, Horse, Me, Node, Status } from '../../domain/types'
 import { db } from '../db'
 import { placesNamed } from '../place-names'
+import { deepFact, summaryOf, type Deep } from './ask-horse'
+import { aboutPerson, horsesFor, isAdmin, other, ownedBy, peopleLike, peopleNamed, personById, personByPhone, personRow, title, type Who } from './ask-more'
 import { ancestorsOf, breederOfHorse, foalsOf } from './horses'
 import { findHorses, hitOf, similar } from './search'
 
-type Row = { id: number; name: string; photo: string | null; colour: string; small: string; link: boolean; status?: Status | 'held' }
-export type Answer = {
-  hinglish: boolean; say: string[]; rows: Row[]
-  /** The horse that "uska" or "its" means in the next question. */
-  about?: { id: number; name: string }
-  /** Horses to choose from, each with the question asked again for exactly that horse. */
-  choices?: { h: Hit; q: string }[]
-  more?: string; examples?: boolean
-  /** The answer is a list that the next question can narrow, and where this one goes on. */
-  list?: boolean; next?: number
-}
 type Found = { id: number; name: string }
 
 const MOST = 8, SHOWN = 12
@@ -75,21 +68,68 @@ const sureness = (nodes: Node[], path: string): Status | 'held' => {
   const way = nodes.filter(n => path.startsWith(n.path))
   return way.some(n => n.held) ? 'held' : way.every(n => n.status === 'verified') ? 'verified' : 'pending'
 }
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
 async function understood(question: string, about: number) {
   const words = wordsOf(question, about ? publicId(about) : ''), found = await namesakes(possibleNames(words))
-  return { words, found, ...readQuestion(words, s => found.has(s), placesNamed) }
+  return { words, found, ...readQuestion(words, s => found.has(s), placesNamed), hinglish: isHinglish(question) }
 }
 
-export async function answer(question: string, about: number, before = '', skip = 0): Promise<Answer> {
+/** Relations of horses. "colt" and "filly" are types too, and "bhai" is how one speaks to a friend. */
+const relationIn = (words: string[]) => words.some(w => isRelation(w) && !/^(?:colt|filly|fillies)s?$|^bhai$/.test(w))
+/** Questions about farms, members, one's own records and the studbook. null: the question is about horses. */
+async function beyondHorses(question: string, me: Me | null, who: number, skip: number): Promise<Answer | null> {
+  const asked = who ? question.toLowerCase().replace(THEIRS, ` member${who} 's `) : question, words = wordsOf(asked), hi = isHinglish(question)
+  if (relationIn(words)) return null
+  const given = words.map(w => /^member(\d{1,9})$/.exec(w)).find(Boolean), number = isAdmin(me) ? words.find(w => /^[6-9]\d{9}$/.test(w)) : undefined
+  const horses = given ? new Map<string, Hit[]>() : await namesakes(possibleNames(words)), runs = given ? [] : possiblePeople(words, isKnown).filter(r => !plainWord(r, words, placesNamed))
+  const farmSaid = (r: string) => new RegExp(` ${r.replace(/[^\p{L}\p{N} ]/gu, '.')} (?:farm|stables?|member|stud (?!service|ke liye|fee|charge))`, 'u').test(` ${words.join(' ')} `)
+  // A name that a horse has means the horse, until "farm" or "member" stands beside it.
+  if ([...horses.keys()].some(h => !farmSaid(h) && !runs.some(r => r !== h && ` ${r} `.includes(` ${h} `) && farmSaid(r))) && !given) return null
+  const found = given ? await personById(+given[1], me) : number ? await personByPhone(number) : await peopleNamed(runs, me), also = given || number ? [] : found.filter(p => p.asked !== found[0].asked), run = given ? given[0] : number ?? found[0]?.asked ?? null
+  const more = readMore(words, found.length ? run : null, placesNamed)
+  if (!found.length && more?.do === 'person') return null
+  if (!found.length) {
+    // Somebody is meant whom nobody is called: offer those who are spelled nearly so.
+    const far = [...runs].sort((a, b) => b.length - a.length)[0]
+    if (far && words.some(w => /^(?:contactno|email|login|farm|stud|member|address|approvals?|blocked)$/.test(w))) {
+      const near = await peopleLike(far, me)
+      if (near.length) return { hinglish: hi, say: [hi ? `“${far}” naam nahi mila. Kya aap inmein se kisi ke baare mein pooch rahe hain?` : `Nobody is called “${far}”. Do you mean one of these?`], rows: [], people: choose(near, words, far) }
+      if (!words.some(w => /^(?:stud|farm|contactno|address)$/.test(w))) return { hinglish: hi, say: [hi ? `“${far}” naam ka ghoda, farm ya member nahi mila.` : `No horse, farm or member is called “${far}”.`], rows: [] }
+    }
+    if (more?.do === 'mine' && more.what === 'horses' && me) {
+      const ids = await ownedBy(me.id), whose = hi ? 'Aapke ghodon' : 'your horses'
+      return ids.length ? { ...await search(more.wish, hi, skip, [], { ids, title: whose }), more: `/farm/${me.id}` } : { hinglish: hi, say: [hi ? 'Aapke naam par abhi koi ghoda nahi hai.' : 'No horse is in your name yet.'], rows: [], more: '/add' }
+    }
+    return more && !runs.some(r => horses.has(r)) && (!far || more.do !== 'farms' && more.do !== 'count') ? other(more.do === 'mine' && more.what === 'horses' ? { do: 'mine', what: 'approvals' } : more as Parameters<typeof other>[0], hi, me, skip) : null
+  }
+  if (more?.do !== 'person' || !run) return null
+  if (also.length) return { hinglish: hi, say: [hi ? 'Main ek baar mein ek hi farm ya member ke baare mein bata sakta hoon. Kiske baare mein?' : 'I can answer about one farm or member at a time. Which one?'], rows: [], people: [...choose(found.filter(p => p.asked === run).slice(0, 4), words, run).map(c => ({ ...c, q: only1(c.q, also[0].asked) })), ...choose(also.slice(0, 4), words, also[0].asked).map(c => ({ ...c, q: only1(c.q, run) }))] }
+  if (found.length > 1) return { hinglish: hi, say: [hi ? `“${run}” naam ke kai log hain. Aap kiske baare mein pooch rahe hain?` : `Several people are called “${run}”. Which one do you mean?`], rows: [], people: choose(found.slice(0, MOST), words, run) }
+  const w = found[0], list = more.topics.find(t => t === 'horses' || t === 'listed' || t === 'past' || t === 'shows') as 'horses' | 'listed' | 'past' | 'shows' | undefined
+  if (list && more.topics.length === 1) {
+    const ids = list === 'horses' ? await ownedBy(w.id) : await horsesFor(w.id, list), n = title(w), rest = { who: { id: w.id, name: n } }
+    const whose = { horses: [`${n} ke ghodon`, `the horses of ${n}`], listed: [`${n} ke dale hue ghodon`, `the horses listed by ${n}`], past: [`${n} ke pehle ke ghodon`, `the horses ${n} owned earlier`], shows: [`${n} ke show wale ghodon`, `the show horses of ${n}`] }[list][hi ? 0 : 1]
+    if (!ids.length) return { hinglish: hi, say: [hi ? `${whose} ka koi record nahi hai.` : `${cap(whose)}: none are recorded.`], rows: [personRow(w)], ...rest }
+    return { ...await search(more.wish, hi, skip, [], { ids, title: whose }), ...rest, more: `/farm/${w.id}` }
+  }
+  return aboutPerson(w, more.topics, hi, me)
+}
+const choose = (l: Who[], words: string[], run: string) => l.map(p => ({ row: personRow(p), q: ` ${words.join(' ')} `.replace(` ${run} `, ` member${p.id} `).replaceAll(" 's ", "'s ").trim() }))
+
+/** The same question without the other name. */
+const only1 = (q: string, name: string) => ` ${q} `.replace(` ${name} `, ' ').replace(/^ (?:aur|and|or|ya) | (?:aur|and|or|ya) (?=(?:ke|ki|ka|'s) )|(?<=^.*member\d+) (?:aur|and) /, ' ').trim()
+
+type Before = { about?: number; who?: number; question?: string; skip?: number }
+export async function answer(question: string, me: Me | null, { about = 0, who = 0, question: before = '', skip = 0 }: Before = {}): Promise<Answer> {
   if (/\p{L}/u.test(question) && !/[a-z]/i.test(question)) return { hinglish: true, say: ['Abhi main sirf English akshar padh sakta hoon. Jaise: Sultan ka baap kaun hai?', 'For now I can only read English letters.'], rows: [], examples: true }
+  const further = before && AMONG.test(question) ? `${before.slice(0, 300)} ${question.slice(0, 200)}` : question.slice(0, 200), beyond = about && question.toLowerCase().search(THEIRS) >= 0 ? null : await beyondHorses(further, me, who, skip)
+  if (beyond) return beyond
   let q = await understood(question.slice(0, 200), about)
   if (before && AMONG.test(question) && !q.parts.some(p => 'name' in p && p.sure)) q = await understood(`${before.slice(0, 300)} ${question.slice(0, 200)}`, about)
   const { words, found, ask, wish, hinglish: hi } = q, names = q.parts.flatMap(p => 'name' in p ? [p] : [])
   const only = (say: string, more: Partial<Answer> = {}): Answer => ({ hinglish: hi, say: [say], rows: [], ...more })
-  const refuse = () => only(words.some(isRefused) && names.some(p => p.sure) ? hi ? 'Ye jaankari register mein nahi hai. Main bloodline, rang, umar, height, owner, jagah aur stud service ke baare mein bata sakta hoon.' : 'The register does not hold this. I can answer about the bloodline, colour, age, height, owner, place and stud service.'
-    : hi ? 'Main sirf is register ke ghodon ke baare mein jawab deta hoon: unki bloodline, ya rang, jagah, umar, height aur stud service se ghode dhoondhna.' : 'I only answer questions about the horses in this register: their bloodline, or finding horses by colour, place, age, height and stud service.', { examples: true })
+  const refuse = () => only(words.some(isRefused) && names.some(p => p.sure) ? hi ? 'Ye jaankari register mein nahi hai. Main bloodline, rang, umar, height, owner, jagah, show record aur stud service ke baare mein bata sakta hoon.' : 'The register does not hold this. I can answer about the bloodline, colour, age, height, owner, place, show records and stud service.'
+    : hi ? 'Main sirf is register ke ghodon, stud farms aur owners ke baare mein jawab deta hoon. Jaise bloodline, rang, umar, owner, show record, ya kisi farm ke ghode.' : 'I only answer questions about the horses, stud farms and owners in this register, such as a bloodline, colour, age, owner, show record, or the horses of a farm.', { examples: true })
   if (ask.do === 'not') return only(hi ? 'Main abhi “ke bina” ya “nahi” wali shart nahi samajhta. Jo chahiye, wo likhiye, jaise: DNA verified stallion.' : 'I cannot leave something out yet. Please write what you want, such as: DNA verified stallions.', { examples: true })
   if (ask.do === 'find') return search(wish, hi, skip, q.lost)
   if (ask.do === 'no') return refuse()
@@ -115,18 +155,21 @@ export async function answer(question: string, about: number, before = '', skip 
   if (ask.do === 'related') return { ...await relation(a, b, hi), about: a }
   if (ask.do === 'common') return { ...await together(a, b, hi), about: a }
   if (ask.do === 'facts') {
-    const rows = await byIds(horses.map(h => h.id)), say = await Promise.all(horses.flatMap(x => { const h = rows.find(r => r.id === x.id); return h ? [factsOf(h, ask.facts, hi)] : [] }))
-    return { hinglish: hi, say: say.flat(), rows: rows.map(h => horseRow(h, colourName(h.colour, h.colour_name))), about: a }
+    const got = await byIds(horses.map(h => h.id)), rows = horses.flatMap(x => got.find(r => r.id === x.id) ?? []), extra: Partial<Answer> = {}
+    if (ask.facts[0] === 'summary') return { hinglish: hi, say: [rows.length > 1 ? hi ? 'Dono ghode saath mein:' : 'Both horses side by side:' : hi ? `${called(rows[0])} ke baare mein record mein ye hai.` : `This is recorded about ${called(rows[0])}.`], rows: rows.map(h => horseRow(h, h.owner_farm || h.owner_name || '')), about: a, ...await summaryOf(rows, hi, me) }
+    const say = await Promise.all(rows.map(h => factsOf(h, ask.facts, hi, me, extra)))
+    return { hinglish: hi, say: say.flat(), rows: rows.map(h => horseRow(h, colourName(h.colour, h.colour_name))), about: a, ...extra }
   }
-  return { ...await family(a, ask, hi, wish, skip), about: a }
+  return { ...await family(a, ask, hi, me, wish, skip), about: a }
 }
 
 const nodeRow = (n: Node, small: string, status: Status | 'held'): Row => ({ id: n.id, name: called(n), photo: n.photo, colour: n.colour, small: [small, n.year].filter(Boolean).join(', '), link: !n.held, status })
 const horseRow = (h: Horse, small: string, status?: Status): Row => ({ id: h.id, name: called(h), photo: h.photo, colour: h.colour, small: [h.born?.slice(0, 4), small].filter(Boolean).join(', '), link: true, status })
 
 /** One sentence for each detail. */
-async function factsOf(h: Horse, facts: Fact[], hi: boolean): Promise<string[]> {
+async function factsOf(h: Horse, facts: Fact[], hi: boolean, me: Me | null, out: Partial<Answer>): Promise<string[]> {
   const n = h.name, she = h.sex === 'female', ki = she ? 'ki' : 'ka', none = (hinglish: string, english: string) => hi ? `${n} ${hinglish} record mein nahi hai.` : `The ${english} of ${n} is not recorded.`
+  const deep = (f: Deep) => () => deepFact(h, f, hi, me, out)
   const say: Record<Fact, () => string | Promise<string>> = {
     colour: () => h.colour === 'unknown' ? none('ka rang', 'colour') : hi ? `${n} ka rang ${colourName(h.colour, h.colour_name)} hai.` : `The colour of ${n} is ${colourName(h.colour, h.colour_name)}.`,
     height: () => h.height ? hi ? `${n} ki height ${h.height} inch (${cm(h.height)} cm) hai.` : `${n} is ${h.height} inches (${cm(h.height)} cm) tall.` : none('ki height', 'height'),
@@ -142,9 +185,11 @@ async function factsOf(h: Horse, facts: Fact[], hi: boolean): Promise<string[]> 
     stud: () => !h.at_stud ? hi ? `${n} abhi stud service ke liye available nahi hai.` : `${n} is not listed as available for stud service.` : hi ? `${n} stud service ke liye available hai. ${h.stud_fee ? `Covering charge ${rupees(h.stud_fee)} hai.` : 'Covering charge owner se poochhiye.'}` : `${n} is available for stud service. ${h.stud_fee ? `The covering charge is ${rupees(h.stud_fee)}.` : 'Ask the owner for the covering charge.'}`,
     dna: () => h.dna === 'verified' ? hi ? `${n} DNA verified hai.` : `${n} is DNA verified.` : hi ? `${n} DNA verified nahi hai.` : `${n} is not DNA verified.`,
     late: () => h.late ? hi ? `${n} ab is duniya mein nahi ${she ? 'rahi' : 'raha'}.` : `${n} has died.` : hi ? `Register mein ${n} ke guzar jaane ki koi entry nahi hai.` : `The studbook has no entry that ${n} has died.`,
+    owners: deep('owners'), shows: deep('shows'), infoal: deep('infoal'), contact: deep('contact'), coverings: deep('coverings'), chip: deep('chip'), markings: deep('markings'), about: deep('about'), listed: deep('listed'), photo: deep('photo'),
+    summary: async () => { const s = await summaryOf([h], hi, me); Object.assign(out, s); return '' },
     type: () => { const k = kind(h).toLowerCase(); return hi ? `${n} ek ${k} hai.` : `${n} is a ${k}.` },
   }
-  return Promise.all(facts.map(f => say[f]()))
+  return (await Promise.all(facts.map(f => say[f]()))).filter(Boolean)
 }
 /** What a list shows beside each horse: whatever was asked for. */
 function shown(h: Horse & { foals?: number }, w: Wish, hi: boolean, facts: Fact[] = []) {
@@ -190,7 +235,7 @@ function groupName(end: Exclude<End, { do: 'tree' }>, called: string, hi: boolea
   return `${called} ${s === 'female' ? 'ki' : 'ke'} ${end.do === 'foals' ? s ? s === 'male' ? 'beton' : 'betiyon' : 'bachchon' : end.do === 'siblings' ? `${end.only ? end.only + ' ' : ''}${s ? s === 'male' ? 'bhaiyon' : 'behnon' : 'bhai behnon'}` : great ? 'teesri pidhi ke bachchon' : s ? s === 'male' ? 'poton aur nawason' : 'potiyon aur nawasiyon' : 'pote potiyon'}`
 }
 
-async function family(a: Found, ask: Extract<Ask, { do: 'family' }>, hi: boolean, wish: Wish = NO_WISH, skip = 0): Promise<Answer> {
+async function family(a: Found, ask: Extract<Ask, { do: 'family' }>, hi: boolean, me: Me | null, wish: Wish = NO_WISH, skip = 0): Promise<Answer> {
   const out: Answer = { hinglish: hi, say: [], rows: [] }, { end } = ask
   const nodes: Node[] = ask.paths[0] || end?.do === 'tree' ? await ancestorsOf(a.id) : [], at = (path: string) => nodes.find(n => n.path === path)
   for (const path of ask.paths) {
@@ -200,7 +245,7 @@ async function family(a: Found, ask: Extract<Ask, { do: 'family' }>, hi: boolean
         : hi ? `${relative(a.name, path, hi)} record mein nahi hai.` : `${cap(relative(a.name, path, hi))} is not recorded.`)
       continue
     }
-    if (n && !end && ask.facts?.length && !n.held) { const [h] = await byIds([n.id]); if (h) { out.say.push(hi ? `${relative(a.name, path, hi)} ${called(n)} hai.` : `${cap(relative(a.name, path, hi))} is ${called(n)}.`, ...await factsOf(h, ask.facts, hi)); out.rows.push(nodeRow(n, relationOnly(path, hi), sureness(nodes, path))); continue } }
+    if (n && !end && ask.facts?.length && !n.held) { const [h] = await byIds([n.id]); if (h) { out.say.push(hi ? `${relative(a.name, path, hi)} ${called(n)} hai.` : `${cap(relative(a.name, path, hi))} is ${called(n)}.`, ...await factsOf(h, ask.facts, hi, me, out)); out.rows.push(nodeRow(n, relationOnly(path, hi), sureness(nodes, path))); continue } }
     if (n && !end) { out.say.push(hi ? `${relative(a.name, path, hi)} ${called(n)} hai.` : `${cap(relative(a.name, path, hi))} is ${called(n)}.`); out.rows.push(nodeRow(n, relationOnly(path, hi), sureness(nodes, path))); continue }
     if (!end) continue
     if (n?.held) { out.say.push(hi ? `${n.name} ka record abhi admin dekh raha hai.` : `Admin is still checking the record of ${n.name}.`); continue }

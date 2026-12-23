@@ -6,6 +6,9 @@ export const WARN_AT = 80
 /** The backup runs twice a week, so four days without one is normal. */
 const BACKUP_DAYS = 5, DAILY_DAYS = 2
 
+/** The kinds of open questions, in the order admin should look at them. */
+export const WAITING_KINDS: Record<string, string> = { member: 'New members', hold: 'Entries to check', parent: 'Sires and dams to confirm', covering: 'Coverings to confirm', foal: 'Mares in foal to confirm', claim: 'Ownership claims', show: 'Show records', report: 'Reported mistakes', dna: 'DNA reports', transfer: 'Horses sent to you', sale: 'Horses sold to you' }
+
 export const percentUsed = (bytes: number) => Math.floor(bytes / FREE_BYTES * 100)
 export const megabytes = (bytes: number) => Math.round(bytes / 1024 / 1024)
 const daysSince = (at: Date, now: Date) => Math.floor((+now - +at) / 864e5)

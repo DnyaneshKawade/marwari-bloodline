@@ -40,7 +40,8 @@ export function readWish(words: string[], named: (i: number) => boolean, places:
   for (let i = 0; i < k.length; i++) {
     const read = (at: number) => { let v = num(words[at]), j = at + 1, big = false; if (v === null || !free(at)) return null; if (Object.hasOwn(TIMES, k[j] ?? '')) { v *= TIMES[k[j]]; j++; big = true } const unit = Object.hasOwn(UNITS, k[j] ?? '') ? UNITS[k[j]] : undefined; return { v, end: unit ? j + 1 : j, unit, big } }
     const a = read(i)
-    if (!a) continue
+    // A phone number is no charge, and too large for the database.
+    if (!a || a.v > 1e8) continue
     let end = a.end, b = /^(?:se|to|and|aur|or|ya|by)$/.test(k[end] ?? '') ? read(end + 1) : null
     if (b && b.v < a.v && b.big && !a.big) { a.v *= b.v >= 100_000 ? 100_000 : 1000; b = b.v < a.v ? null : b }
     else if (b?.big && !a.big && a.v < 1000) a.v *= 1000
