@@ -6,9 +6,10 @@ import { Picker } from '@/components/Picker'
 import { Portrait } from '@/components/Portrait'
 import { publicId } from '@/domain/access'
 import { UNDO_DAYS, compare, doubts } from '@/domain/join'
-import { joinHorses, notSame, undoJoin } from '@/server/actions/joins'
+import { joinHorses, notSame, photoIsFine, undoJoin } from '@/server/actions/joins'
 import { db } from '@/server/db'
 import { entry } from '@/server/joins'
+import { findSamePhotos, samePhotos } from '@/server/same-photos'
 import { needAdmin } from '@/server/page'
 import { attached, likelyPairs, recentJoins } from '@/server/queries/joins'
 
@@ -24,10 +25,15 @@ export default async function Duplicates({ searchParams }: { searchParams: Promi
   const first = a ? await entry(db(), a) : null
   if (first) return <div className="w page"><p><Link href="/duplicates">Duplicate horses</Link></p><h1>Which entry is the same horse as {first.name}?</h1>
     <form action="/duplicates" className="fields"><input type="hidden" name="a" value={a} /><Picker name="b" label={first.sex === 'male' ? 'The other stallion, colt or gelding' : 'The other mare or filly'} sex={first.sex} listedOnly /><div><button>Compare</button></div></form></div>
-  const [pairs, joins] = await Promise.all([likelyPairs(), recentJoins()])
+  const [pairs, joins, twins] = await Promise.all([likelyPairs(), recentJoins(), findSamePhotos().then(samePhotos)])
   return <div className="w page"><h1>Duplicate horses</h1><p>Entries that may be the same horse. Nothing changes until you compare a pair and join it. To compare any two horses, open one and press &quot;Join a duplicate&quot;.</p>
     {joins.length ? <><h2>Joined in the last {UNDO_DAYS} days</h2><ol className="people">{joins.map(j => <li key={j.id}><b>{j.gone_name} is now part of <Link href={`/horse/${j.kept_id}`}>{j.name}</Link></b><small>{publicId(j.gone_id)} leads to {publicId(j.kept_id)}. {j.who}, {j.at.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}</small>
       <div><Confirm action={undoJoin} ask={`Make ${j.gone_name} a separate horse again?`} text="Undo" yes="Yes, undo"><input type="hidden" name="join" value={j.id} /></Confirm></div></li>)}</ol></> : null}
+    {twins.length ? <section id="photos"><h2>The same photo on two horses</h2><p>One of them may have the photo of another horse. Open both and compare. A mare with her foal in one photo is fine.</p><ul className="people">{twins.map(w => <li key={w.a + w.b}>
+      <div className="twinrow">{([[w.a, w.a_horse, w.a_name, w.a_by], [w.b, w.b_horse, w.b_name, w.b_by]] as const).map(([file, horse, name, by]) => <div key={file} className="twinphoto">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/file/${file}?small`} alt={`Photo of ${name}`} loading="lazy" /><Link href={`/horse/${horse}`}>{name}</Link><small>{publicId(horse)}. Added by {by}</small></div>)}</div>
+      <div className="row"><Link className="btn quiet" href={url(w.a_horse, w.b_horse)}>Compare the horses</Link><Form action={photoIsFine}><input type="hidden" name="a" value={w.a} /><input type="hidden" name="b" value={w.b} /><button className="quiet">This is fine</button></Form></div></li>)}</ul></section> : null}
     <h2>To check</h2>
     {pairs.length ? <ol className="people">{pairs.map(p => <li key={p.a + '-' + p.b}><b>{p.a_name} and {p.b_name}</b><small>{publicId(p.a)} and {publicId(p.b)}. {p.why[0].toUpperCase() + p.why.slice(1)}.</small><div className="row"><Link className="btn" href={url(p.a, p.b)}>Compare</Link></div></li>)}</ol> : <p className="note">No likely duplicates were found.</p>}</div>
 }

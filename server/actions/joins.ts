@@ -1,7 +1,7 @@
 'use server'
 import type { Side } from '../../domain/join'
 import { db } from '../db'
-import { admin, num, run, type State, refuse } from '../form'
+import { admin, num, run, type State, refuse, text } from '../form'
 import { join, unjoin } from '../joins'
 
 // Only admin can do these, so the answers are in English.
@@ -23,6 +23,16 @@ export async function undoJoin(_: State, f: FormData) {
     const me = await admin()
     await db().begin(t => unjoin(t, me, num(f, 'join')))
     return {}
+  })
+}
+
+/** Admin has looked at a photo that is on two horses, and it may stay. */
+export async function photoIsFine(_: State, f: FormData) {
+  return run(async () => {
+    const me = await admin(), a = text(f, 'a'), b = text(f, 'b')
+    if (!me || ![a, b].every(x => /^[0-9a-f-]{36}$/.test(x))) throw refuse('This photo was not found.')
+    await db()`update same_photos set fine = true where a = ${a} and b = ${b}`
+    return { ok: 'Saved.' }
   })
 }
 

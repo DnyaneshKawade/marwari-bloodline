@@ -1,4 +1,5 @@
 import 'server-only'
+import { findSamePhotos } from './same-photos'
 import { generateRequestDetails, generateVAPIDKeys } from 'web-push'
 import { PREGNANCY, today } from '../domain/breeding'
 import { isLanguage, translator } from '../domain/language'
@@ -117,6 +118,7 @@ export async function daily(hour = +new Intl.DateTimeFormat('en-GB', { hour: '2-
   await db()`update joins set undo = null where undo is not null and at < now() - make_interval(days => ${UNDO_DAYS})`
   await db()`delete from push_told where told_on < ${today()}::date - 400`
   await deliver([...await news(), ...await foalsDue()])
+  await findSamePhotos()
 }
 
 /** Shows at once that it works, unless something real was just sent. */

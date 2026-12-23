@@ -202,6 +202,7 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 .confirm{width:min(420px,calc(100vw - 32px));margin:auto;border:0;border-radius:18px;padding:22px;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #2a121066}.confirm::backdrop{background:#2a1210b3}.confirm form{display:grid;gap:12px}.confirm h2{margin:0;font-size:22px;overflow-wrap:anywhere}.confirm .row{justify-content:flex-end;margin-top:6px}
 .outline{width:min(120px,70%);height:auto;color:#a8894f}.shots .slot .photofield{min-height:0;aspect-ratio:1;padding:12px;width:100%}.shots .slot .preview img{aspect-ratio:auto;max-height:180px;object-fit:contain}.shots .slot{display:block}
 .shots figure{margin:0;display:grid;gap:8px}.shots figure button{margin:0;width:100%}.iscover{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;color:var(--yes)}
+.twinphoto{display:grid;gap:4px;align-content:start;min-width:0}.twinphoto img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r)}.twinphoto a{overflow-wrap:anywhere}
 
 /* Admin looks at the site as a member. */
 .looking{position:sticky;top:0;z-index:60;background:#b3131b;color:#fff}.looking .w{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:8px}.looking form{flex:none}.looking p{min-width:0;margin:0;font-size:16px;line-height:1.35}.looking button{background:#fff;color:#8c0f16}.looking~.top{position:static}

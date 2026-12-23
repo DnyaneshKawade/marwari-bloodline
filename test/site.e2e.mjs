@@ -490,6 +490,16 @@ await admin.answer('Jaane Beta', 'Approve'); await guest.go('/horse/' + foal); c
 await guest.go(page); check('the farm page says that nobody is registered', (await guest.main()).includes('Not registered'))
 }
 
+// The same photo on two horses
+{
+const drawing = (l, t, r, b) => sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="1200" height="900" fill="#cde"/><rect y="600" width="1200" height="300" fill="#563"/><ellipse cx="560" cy="430" rx="300" ry="130" fill="#731"/><rect x="330" y="480" width="50" height="280" fill="#420"/><rect x="740" y="480" width="50" height="280" fill="#420"/><circle cx="250" cy="250" r="90" fill="#731"/><rect x="960" y="300" width="160" height="330" fill="#eee"/></svg>')).extract({ left: l, top: t, width: 1200 - l - r, height: 900 - t - b })
+const whole = tmpdir() + '/whole.jpg', cut = tmpdir() + '/cut.jpg'; await drawing(0, 0, 0, 0).jpeg().toFile(whole); await drawing(60, 40, 90, 20).resize(500).jpeg({ quality: 50 }).toFile(cut)
+await virat.add({ name: 'Photo Asli', born: '2011-01-01', photo: whole }); const two = await rohit.add({ name: 'Photo Nakli', born: '2012-01-01', photo: cut }), pair = admin.p.locator('#photos li')
+await admin.go('/duplicates'); check('a cut and smaller copy on another horse is found, and nothing else', await pair.count() === 1 && (await pair.innerText()).includes('Photo Asli') && (await pair.innerText()).includes('Photo Nakli'))
+await admin.go('/admin'); check('the admin page tells it', (await admin.main()).includes('One photo is on two different horses')); await guest.go('/horse/' + two); check('members are not told', !(await guest.main()).includes('two different'))
+await admin.go('/duplicates'); await pair.getByRole('button', { name: 'This is fine' }).click(); await pair.waitFor({ state: 'detached' }); await admin.go('/duplicates'); check('and it can be put away', await pair.count() === 0)
+}
+
 // Terms and the complaints contact
 {
 await guest.go('/terms'); t = await guest.main(); check('the terms say that the dummy address does not work yet', t.includes('complaints@example.com') && t.includes('does not work yet'))
