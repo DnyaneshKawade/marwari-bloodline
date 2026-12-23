@@ -1,5 +1,5 @@
 /** What people ask, and how it has to be understood: [question, horses, steps]. Written before the code that reads them.
- *  Steps: s sire, d dam, so "sd" is the sire's dam; "+" joins several; foals, sons, daughters, grandfoals, siblings, full, half, tree, related, common (foals of both), word (a meaning), no (not about bloodlines). */
+ *  Steps: s sire, d dam, so "sd" is the sire's dam; "+" joins several; foals, sons, daughters, grandfoals, siblings, full, half, tree, related, common (foals of both), word (a meaning), facts (details of the horse), no (not about bloodlines). */
 export const HORSES = ['sultan', 'chandni', 'raja', 'rani', 'toofan', 'moti', 'sher khan', 'dil ki rani', 'badal', 'heera', 'math stallion', 'sultan 2']
 export const QUESTIONS: [string, string, string][] = [
   // English
@@ -145,13 +145,13 @@ export const QUESTIONS: [string, string, string][] = [
   ['half siblings kya hota hai', '', 'word'],
   ['bloodline ka matlab', '', 'word'],
   ['what does dam mean in horses', '', 'word'],
-  ['Sultan ki height kitni hai', 'sultan', 'no'],
+  ['Sultan ki height kitni hai', 'sultan', 'facts'],
   ['Sultan ka rate', 'sultan', 'no'],
-  ['Sultan ka malik kaun hai', 'sultan', 'no'],
-  ['Who owns Sultan', 'sultan', 'no'],
+  ['Sultan ka malik kaun hai', 'sultan', 'facts'],
+  ['Who owns Sultan', 'sultan', 'facts'],
   ['register kaise kare', '', 'no'],
   ['best horse in india', '', 'no'],
-  ['Sultan ki umar', 'sultan', 'no'],
+  ['Sultan ki umar', 'sultan', 'facts'],
   ['which stallion is the father of Rani', 'rani', 's'],
   ['Sultan ke baap ka naam kya tha', 'sultan', 's'],
   ['Moti ki maa ki maa', 'moti', 'dd'],
