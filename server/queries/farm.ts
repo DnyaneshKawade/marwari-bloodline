@@ -25,6 +25,9 @@ export async function farmCounts(id: number, me: number): Promise<FarmCounts> {
   return { ...now, ...rest }
 }
 
+/** For the Follow button away from the page of the farm. */
+export const follows = async (me: number, farm: number) => (await db()`select 1 from follows where follower_id = ${me} and farm_id = ${farm}`).length > 0
+
 /** Those at stud and those with a photo come first. */
 export const farmHorses = (id: number, shelf: Shelf, most: number) => db()<Horse[]>`select * from horse_now where ${shelf === 'earlier' ? before(id) : db()`owner_id = ${id} and hold is null ${shelf === 'all' ? db()`` : ofTypes([shelf])}`}
   order by ${shelf === 'earlier' ? db()`` : db()`at_stud desc,`} photo is null, born desc nulls last, id desc limit ${most}`

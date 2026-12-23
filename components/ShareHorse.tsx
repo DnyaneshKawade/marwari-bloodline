@@ -11,8 +11,9 @@ async function askTwice(url: string) {
   try { return await ask() } catch { return ask() }
 }
 
-/** Opens the picture of a horse to send to WhatsApp, Instagram or any other app on the phone. */
-export function ShareHorse({ card, file, title, text, url }: { card: string; file: string; title: string; text: string; url: string }) {
+/** round: only the sign, where there is no room for the word.
+ *  Opens the picture of a horse to send to WhatsApp, Instagram or any other app on the phone. */
+export function ShareHorse({ card, file, title, text, url, round }: { card: string; file: string; title: string; text: string; url: string; round?: boolean }) {
   const t = useT(), box = useRef<HTMLDialogElement>(null), [picture, setPicture] = useState<{ file: File; src: string } | null>(null), [failed, setFailed] = useState(false)
   const asking = useRef(false)
   // The picture is fetched before the button is pressed, because a phone opens its share sheet only straight after a press.
@@ -28,7 +29,7 @@ export function ShareHorse({ card, file, title, text, url }: { card: string; fil
   }
   const open = () => { box.current?.showModal(); void load() }
   const send = picture && typeof navigator.canShare === 'function' && navigator.canShare({ files: [picture.file] })
-  return <><button type="button" className="ghost" onPointerDown={() => void load()} onClick={open}><Icon name="share" />{t('Share')}</button>
+  return <><button type="button" className={round ? 'ghost round' : 'ghost'} aria-label={round ? t('Share') : undefined} onPointerDown={() => void load()} onClick={open}><Icon name="share" />{round ? null : t('Share')}</button>
     <dialog ref={box} className="confirm sharing" aria-label={t('Share')} onClick={e => { if (e.target === box.current) box.current.close() }}><div>
       <div className="sharecard" aria-busy={!picture && !failed}>{picture ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={picture.src} alt={title} width={1080} height={1920} /> : failed ? <p role="alert">{t('The picture could not be made.')} <button type="button" className="link" onClick={() => void load()}>{t('Try again')}</button></p> : <p role="status">{t('Making the picture...')}</p>}</div>
       {send ? <button type="button" onClick={() => { navigator.share({ files: [picture.file], title, text: `${text}\n${url}` }).catch(() => {}) }}><Icon name="share" />{t('Share picture')}</button> : null}

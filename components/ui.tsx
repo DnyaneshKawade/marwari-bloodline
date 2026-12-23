@@ -33,10 +33,10 @@ export async function Card({ h, mark, eager }: { h: Horse; mark?: ReactNode; eag
 }
 export const Cards = ({ rows, mark }: { rows: Horse[]; mark?: (h: Horse) => ReactNode }) => <div className="cards">{rows.map((h, i) => <Card key={h.id} h={h} mark={mark?.(h)} eager={i < 4} />)}</div>
 
-/** Photos side by side with the name on each, as on the page of a farm. */
-export async function Tiles({ rows }: { rows: Horse[] }) {
+/** Photos side by side with the name on each. `note` is what stands under the name. Rows that are not in sight at first load their photos later. */
+export async function Tiles<H extends Horse>({ rows, note, later }: { rows: H[]; note?: (h: H) => ReactNode; later?: boolean }) {
   const t = await getT()
-  return <div className="tiles">{rows.map((h, i) => <CardLink key={h.id} className="tile" href={`/horse/${h.id}`}><Portrait h={h} eager={i < 4} /><span><b>{called(h, t)}</b>{h.at_stud ? <small>{t('For stud service')}</small> : null}</span></CardLink>)}</div>
+  return <div className="tiles">{rows.map((h, i) => <CardLink key={h.id} className="tile" href={`/horse/${h.id}`}><Portrait h={h} eager={!later && i < 4} /><span><b>{called(h, t)}</b>{note ? note(h) : h.at_stud ? <small className="good">{t('For stud service')}</small> : null}</span></CardLink>)}</div>
 }
 
 export async function Owner({ id, name, farm, member }: { id: number | null; name: string | null; farm: string | null; member: boolean | null }) {

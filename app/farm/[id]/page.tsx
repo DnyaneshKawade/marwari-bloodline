@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { FollowButton, FollowerCount, FollowProblem, FollowState } from '@/components/Follow'
 import { Icon } from '@/components/Icon'
+import { ProfileTop } from '@/components/Profile'
 import { Share } from '@/components/Share'
 import { Shelves } from '@/components/Shelves'
 import { Story } from '@/components/Story'
@@ -35,14 +36,13 @@ export default async function Farm({ params, searchParams }: P) {
   const where = p.state && p.address ? `${p.address}, ${p.place}` : p.place, hello = `${t('Hello, I saw {name} on Marwari Studbook.', { name })} ${siteUrl}${path}`
   const share = { title: name, text: `${name} on Marwari Studbook`, url: siteUrl + path }
   return <div className="w page farmpage"><FollowState farm={p.id} on={n.followed} count={n.followers}>
-    <header className="farmtop"><Face p={p} />
-      <ul><li><b>{n.all.toLocaleString('en-IN')}</b><span>{t('Horses')}</span></li><li><FollowerCount /><span>{t('Followers')}</span></li><li><b>{n.following.toLocaleString('en-IN')}</b><span>{t('Following')}</span></li></ul></header>
-    <div className="farmname"><div><h1>{name}</h1><p>{[p.farm && p.name, p.founded && t('since {year}', { year: p.founded })].filter(Boolean).join(', ')}</p></div>{mine || !p.member ? null : <Share {...share} round />}</div>
+    <ProfileTop picture={<Face p={p} />} counts={[{ n: n.all.toLocaleString('en-IN'), name: t('Horses') }, { n: <FollowerCount />, name: t('Followers') }, { n: n.following.toLocaleString('en-IN'), name: t('Following') }]} />
+    <div className="proname"><div><h1>{name}</h1><p>{[p.farm && p.name, p.founded && t('since {year}', { year: p.founded })].filter(Boolean).join(', ')}</p></div>{mine || !p.member ? null : <Share {...share} round />}</div>
     {where ? <p className="place"><Icon name="pin" size={20} /><span>{where}</span></p> : null}
     {n.shows ? <p className="place"><Icon name="award" size={20} /><span>{t('Verified show results')}: {n.shows}</span></p> : null}
     {p.about ? <Story text={p.about} /> : null}
     <p className="hint">{p.member ? t('On Marwari Studbook since {date}', { date: p.joined }) : t('Not registered. Details were added by other members.')}</p>
-    <div className="farmacts">{mine ? <><Link className="ghost" href="/profile">{t('Edit profile')}</Link><Share {...share} label={t('Share profile')} /></>
+    <div className="proacts">{mine ? <><Link className="ghost" href="/profile">{t('Edit profile')}</Link><Share {...share} label={t('Share profile')} /></>
       : <><FollowButton member={!!me} />{p.contact ? <><a className="ghost" href={`https://wa.me/91${p.contact}?text=${encodeURIComponent(hello)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />{t('Message')}</a><a className="ghost round" href={`tel:+91${p.contact}`} aria-label={t('Call')}><Icon name="phone" /></a></> : null}</>}</div>
     <FollowProblem /></FollowState>
     {mine && left.length ? <p className="hint">{t('Still to add: {list}', { list: left.map(x => t(x.name)).join(', ') })}</p> : null}
