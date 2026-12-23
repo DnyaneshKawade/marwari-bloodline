@@ -1,7 +1,7 @@
 
 // Bloodline rules with no database or framework, so they can be tested alone. Dates are 'YYYY-MM-DD'.
 
-import { later } from './language.ts'
+import { later, type T } from './language.ts'
 export type Owned = { person_id: number | null; from_date: string | null }
 export type Birth = { born: string | null; born_year_only: boolean }
 
@@ -90,3 +90,8 @@ export function kind(h: Birth & { sex: string; gelding: boolean }) {
   const young = h.born !== null && days(h.born, today()) < GROWN
   return h.sex === 'male' ? (young ? 'Colt' : 'Stallion') : (young ? 'Filly' : 'Mare')
 }
+/** The name as people say it: a horse that has died is called "Late Sultan". */
+export const called = (h: { name: string; late?: boolean | null }, t?: T) => !h.late ? h.name : t ? t('Late {name}', { name: h.name }) : `Late ${h.name}`
+/** "Sultan × Rani" */
+export const parentsLine = (h: { sire_name: string | null; sire_late: boolean | null; dam_name: string | null; dam_late: boolean | null }, t?: T) =>
+  [[h.sire_name, h.sire_late], [h.dam_name, h.dam_late]].flatMap(([name, late]) => name ? [called({ name: name as string, late: !!late }, t)] : []).join(' × ')

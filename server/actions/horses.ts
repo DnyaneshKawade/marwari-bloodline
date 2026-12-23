@@ -31,9 +31,9 @@ export async function addHorse(_: State, f: FormData) {
       const [twin] = sire?.id && dam?.id && b.born && !b.born_year_only ? await t<{ id: number; name: string }[]>`select h.id, h.name from horses h join parentage s on s.foal_id = h.id and s.parent_id = ${sire.id} join parentage d on d.foal_id = h.id and d.parent_id = ${dam.id} where h.born = ${b.born}` : []
       const hold = twin ? `Possible duplicate of ${twin.name} (${publicId(twin.id)}).` : await duplicateOf(t, name, sex, b.born) ?? (dam && await crowded(t, dam, b))
       const owner = other ? await outsider(t, ownerName, at) : me.id
-      const id = await insertHorse(t, me, { ...b, name, sex, gelding, ...coat, markings: text(f, 'markings', 200), about: lines(f, 'about', 2000), ...tall, microchip, hold,
+      const id = await insertHorse(t, me, { ...b, name, sex, gelding, late: f.get('late') === 'yes', ...coat, markings: text(f, 'markings', 200), about: lines(f, 'about', 2000), ...tall, microchip, hold,
         owner, breeder: await breederOf(t, f, owner), from: other || b.born_year_only ? null : b.born })
-      if (terms?.at_stud) await setStud(t, me, { id, name, sex, gelding, ...b }, terms)
+      if (terms?.at_stud && f.get('late') !== 'yes') await setStud(t, me, { id, name, sex, gelding, ...b }, terms)
       const foal = { id, ...b }
       const s = sire && await link(t, me, foal, 'sire', sire, covered), d = dam && await link(t, me, foal, 'dam', dam, null)
       // The stallion owner already confirmed this covering, so the foal needs no second approval.
@@ -60,7 +60,7 @@ export async function editHorse(_: State, f: FormData) {
     if (!Object.hasOwn(TYPES, type)) throw new Say('Choose which it is: stallion, colt, mare, filly or gelding.')
     const coat = colour(f), b = birth(f), tall = height(f, b.born_year_only ? null : b.born), microchip = chip(f), unfit = typeProblem(type, b), sex = sexOf(type), gelding = type === 'gelding'
     if (unfit) throw new Say(unfit)
-    const at = location(f)
+    const at = location(f), late = f.get('late') === 'yes'
     if (at.address && !at.state) throw new Say('Choose the state, district and taluka.')
     await db().begin(async t => {
       const h = await lockHorse(t, id)
@@ -81,8 +81,10 @@ export async function editHorse(_: State, f: FormData) {
       }
       const [bred] = await t<{ id: number; name: string }[]>`select p.id, p.name from horses x join people p on p.id = x.breeder_id where x.id = ${id}`
       const breeder = await breederOf(t, f, h.owner_id, bred)
-      const stands = h.at_stud && canStand({ sex, gelding, ...b })
-      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, about = ${lines(f, 'about', 2000)}, height = ${tall.height}, measured_on = ${tall.measured_on}, microchip = ${microchip}, at_state = ${at.state}, at_district = ${at.district}, at_taluka = ${at.taluka}, at_address = ${at.address}, at_place = ${at.place}, breeder_id = ${breeder}, sex = ${sex}, gelding = ${gelding}, at_stud = ${stands}, stud_fee = ${stands ? h.stud_fee : null}, stud_note = ${stands ? h.stud_note : ''} where id = ${id}`
+      const stands = h.at_stud && canStand({ sex, gelding, late, ...b })
+      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, about = ${lines(f, 'about', 2000)}, height = ${tall.height}, measured_on = ${tall.measured_on}, microchip = ${microchip}, at_state = ${at.state}, at_district = ${at.district}, at_taluka = ${at.taluka}, at_address = ${at.address}, at_place = ${at.place}, breeder_id = ${breeder}, sex = ${sex}, gelding = ${gelding}, late = ${late}, at_stud = ${stands}, stud_fee = ${stands ? h.stud_fee : null}, stud_note = ${stands ? h.stud_note : ''} where id = ${id}`
+      if (late !== h.late) await log(t, me, id, late ? 'Marked as late' : 'No longer marked as late')
+      if (late) await t`delete from pregnancies where mare_id = ${id}`
       // A new birth date can change who had to approve the parents.
       if (b.born !== h.born || b.born_year_only !== h.born_year_only) for (const p of parents) {
         const own = await owners(t, p.id), by = p.role === 'sire' ? sireApprover(own, b, p.covered_on) : damApprover(own, b)

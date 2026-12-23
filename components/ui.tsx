@@ -5,7 +5,7 @@ import { Icon } from './Icon'
 import { getT } from '@/server/language'
 import { Portrait } from './Portrait'
 import { publicId } from '@/domain/access'
-import { kind } from '@/domain/breeding'
+import { called, kind, parentsLine } from '@/domain/breeding'
 import type { T } from '@/domain/language'
 import type { Horse, Status } from '@/domain/types'
 
@@ -27,9 +27,9 @@ export async function OwnerMark({ role, status }: { role: 'sire' | 'dam'; status
   return <Mark look={status === 'verified' ? 'yes' : status === 'rejected' ? 'no' : 'wait'}>{t(OWNER_SAYS[role][status])}</Mark>
 }
 export async function Card({ h, mark, eager }: { h: Horse; mark?: ReactNode; eager?: boolean }) {
-  const t = await getT(), parents = [h.sire_name, h.dam_name].filter(Boolean).join(' × ')
+  const t = await getT(), parents = parentsLine(h, t)
   return <CardLink href={`/horse/${h.id}`}><ViewTransition name={`horse-${h.id}`} share="morph" default="none"><span className="pic"><Portrait h={h} eager={eager} /></span></ViewTransition>
-    <span className="cardtext"><b>{h.name}</b><span>{t(kind(h))}, {t(yearOf(h))}</span>{parents ? <span className="by">{parents}</span> : null}{mark ?? <DnaMark h={h} />}</span></CardLink>
+    <span className="cardtext"><b>{called(h, t)}</b><span>{t(kind(h))}, {t(yearOf(h))}</span>{parents ? <span className="by">{parents}</span> : null}{mark ?? <DnaMark h={h} />}</span></CardLink>
 }
 export const Cards = ({ rows, mark }: { rows: Horse[]; mark?: (h: Horse) => ReactNode }) => <div className="cards">{rows.map((h, i) => <Card key={h.id} h={h} mark={mark?.(h)} eager={i < 4} />)}</div>
 

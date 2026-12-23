@@ -6,6 +6,7 @@ import { Icon } from './Icon'
 import { useT } from './Language'
 import { Portrait } from './Portrait'
 import { NO_FILTERS, filterUrl, type Filters } from '@/domain/search'
+import { called } from '@/domain/breeding'
 import type { Hit } from '@/domain/types'
 
 export type Found = { horses: Hit[]; farms: { id: number; name: string; place: string }[]; similar: boolean }
@@ -20,7 +21,7 @@ export function useFound(q: string, sex?: string) {
   }, [q, sex])
   return found
 }
-export const HitRow = ({ h }: { h: Hit }) => <><span className="thumb"><Portrait h={h} thumb /></span><span><b>{h.name}</b><small>{[h.code, h.year, h.owner].join(', ')}</small>{h.parents ? <small className="by">{h.parents}</small> : null}</span></>
+export const HitRow = ({ h }: { h: Hit }) => { const t = useT(); return <><span className="thumb"><Portrait h={h} thumb /></span><span><b>{called(h, t)}</b><small>{[h.code, h.year, h.owner].join(', ')}</small>{h.parents ? <small className="by">{h.parents}</small> : null}</span></> }
 
 /** filters: the ones in use, which a new search keeps. */
 export function SearchBox({ start = '', auto, onGo, filters = NO_FILTERS }: { start?: string; auto?: boolean; onGo?: () => void; filters?: Filters }) {

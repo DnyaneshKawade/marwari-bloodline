@@ -1,7 +1,7 @@
 import 'server-only'
 import { publicId } from '../../domain/access'
 import { isRefused, possibleNames, readQuestion, wordsOf, type Ask, type End, type Fact } from '../../domain/ask'
-import { kind, nameKey, today } from '../../domain/breeding'
+import { kind, nameKey, today, called, parentsLine } from '../../domain/breeding'
 import { colourName } from '../../domain/colours'
 import { NO_WISH, SORTS, conditions, counted, isWish, type Wish } from '../../domain/find'
 import { cm } from '../../domain/height'
@@ -121,8 +121,8 @@ export async function answer(question: string, about: number, before = '', skip 
   return { ...await family(a, ask, hi, wish, skip), about: a }
 }
 
-const nodeRow = (n: Node, small: string, status: Status | 'held'): Row => ({ id: n.id, name: n.name, photo: n.photo, colour: n.colour, small: [small, n.year].filter(Boolean).join(', '), link: !n.held, status })
-const horseRow = (h: Horse, small: string, status?: Status): Row => ({ id: h.id, name: h.name, photo: h.photo, colour: h.colour, small: [h.born?.slice(0, 4), small].filter(Boolean).join(', '), link: true, status })
+const nodeRow = (n: Node, small: string, status: Status | 'held'): Row => ({ id: n.id, name: called(n), photo: n.photo, colour: n.colour, small: [small, n.year].filter(Boolean).join(', '), link: !n.held, status })
+const horseRow = (h: Horse, small: string, status?: Status): Row => ({ id: h.id, name: called(h), photo: h.photo, colour: h.colour, small: [h.born?.slice(0, 4), small].filter(Boolean).join(', '), link: true, status })
 
 /** One sentence for each detail. */
 async function factsOf(h: Horse, facts: Fact[], hi: boolean): Promise<string[]> {
@@ -132,6 +132,7 @@ async function factsOf(h: Horse, facts: Fact[], hi: boolean): Promise<string[]> 
     height: () => h.height ? hi ? `${n} ki height ${h.height} inch (${cm(h.height)} cm) hai.` : `${n} is ${h.height} inches (${cm(h.height)} cm) tall.` : none('ki height', 'height'),
     age: () => {
       if (!h.born) return none('ki janm tareekh', 'birth date')
+      if (h.late) return hi ? `${n} ka janm ${h.born.slice(0, 4)} mein hua tha.` : `${n} was born in ${h.born.slice(0, 4)}.`
       const now = today(), y = +now.slice(0, 4) - +h.born.slice(0, 4) - (!h.born_year_only && now.slice(5) < h.born.slice(5, 10) ? 1 : 0), born = h.born.slice(0, 4), about = h.born_year_only
       return hi ? `${n} ${about ? 'karib ' : ''}${y ? `${y} saal` : 'ek saal se kam'} ${ki} hai, janm ${born} mein hua.` : `${n} is ${about ? 'about ' : ''}${y ? `${y} year${y === 1 ? '' : 's'}` : 'under a year'} old, born in ${born}.`
     },
@@ -140,6 +141,7 @@ async function factsOf(h: Horse, facts: Fact[], hi: boolean): Promise<string[]> 
     place: () => h.at_place ? hi ? `${n} ${h.at_place} mein hai.` : `${n} is in ${h.at_place}.` : h.owner_place ? hi ? `${n} ke owner ${h.owner_place} mein hain.` : `The owner of ${n} is in ${h.owner_place}.` : none('ki jagah', 'place'),
     stud: () => !h.at_stud ? hi ? `${n} abhi stud service ke liye available nahi hai.` : `${n} is not listed as available for stud service.` : hi ? `${n} stud service ke liye available hai. ${h.stud_fee ? `Covering charge ${rupees(h.stud_fee)} hai.` : 'Covering charge owner se poochhiye.'}` : `${n} is available for stud service. ${h.stud_fee ? `The covering charge is ${rupees(h.stud_fee)}.` : 'Ask the owner for the covering charge.'}`,
     dna: () => h.dna === 'verified' ? hi ? `${n} DNA verified hai.` : `${n} is DNA verified.` : hi ? `${n} DNA verified nahi hai.` : `${n} is not DNA verified.`,
+    late: () => h.late ? hi ? `${n} ab is duniya mein nahi ${she ? 'rahi' : 'raha'}.` : `${n} has died.` : hi ? `Register mein ${n} ke guzar jaane ki koi entry nahi hai.` : `The studbook has no entry that ${n} has died.`,
     type: () => { const k = kind(h).toLowerCase(); return hi ? `${n} ek ${k} hai.` : `${n} is a ${k}.` },
   }
   return Promise.all(facts.map(f => say[f]()))
@@ -198,8 +200,8 @@ async function family(a: Found, ask: Extract<Ask, { do: 'family' }>, hi: boolean
         : hi ? `${relative(a.name, path, hi)} record mein nahi hai.` : `${cap(relative(a.name, path, hi))} is not recorded.`)
       continue
     }
-    if (n && !end && ask.facts?.length && !n.held) { const [h] = await byIds([n.id]); if (h) { out.say.push(hi ? `${relative(a.name, path, hi)} ${n.name} hai.` : `${cap(relative(a.name, path, hi))} is ${n.name}.`, ...await factsOf(h, ask.facts, hi)); out.rows.push(nodeRow(n, relationOnly(path, hi), sureness(nodes, path))); continue } }
-    if (n && !end) { out.say.push(hi ? `${relative(a.name, path, hi)} ${n.name} hai.` : `${cap(relative(a.name, path, hi))} is ${n.name}.`); out.rows.push(nodeRow(n, relationOnly(path, hi), sureness(nodes, path))); continue }
+    if (n && !end && ask.facts?.length && !n.held) { const [h] = await byIds([n.id]); if (h) { out.say.push(hi ? `${relative(a.name, path, hi)} ${called(n)} hai.` : `${cap(relative(a.name, path, hi))} is ${called(n)}.`, ...await factsOf(h, ask.facts, hi)); out.rows.push(nodeRow(n, relationOnly(path, hi), sureness(nodes, path))); continue } }
+    if (n && !end) { out.say.push(hi ? `${relative(a.name, path, hi)} ${called(n)} hai.` : `${cap(relative(a.name, path, hi))} is ${called(n)}.`); out.rows.push(nodeRow(n, relationOnly(path, hi), sureness(nodes, path))); continue }
     if (!end) continue
     if (n?.held) { out.say.push(hi ? `${n.name} ka record abhi admin dekh raha hai.` : `Admin is still checking the record of ${n.name}.`); continue }
     if (end.do !== 'tree' && (isWish(wish) || ask.facts?.length)) { const h = n ?? a, list = await search(wish, hi, skip, [], { ids: await relativesOf(h.id, end), title: groupName(end, h.name, hi) }, ask.facts); out.say.push(...list.say); out.rows.push(...list.rows); out.list = true; if (ask.paths.length === 1) out.next = list.next; continue }
@@ -220,7 +222,7 @@ async function finish(out: Answer, h: Found, called: string, end: End, hi: boole
     const what = end.sex === 'male' ? ['son', 'sons', 'beta', 'bete'] : end.sex === 'female' ? ['daughter', 'daughters', 'beti', 'betiyan'] : ['foal', 'foals', 'bachcha', 'bachche'], one = n === 1 ? 0 : 1
     out.say.push(!n ? hi ? `${called} ${end.sex === 'female' ? 'ki koi beti' : end.sex ? 'ka koi beta' : 'ka koi bachcha'} record mein nahi hai.` : `No ${what[1]} of ${called} are recorded.`
       : hi ? `${called} ${end.sex === 'female' ? 'ki' : one ? 'ke' : 'ka'} ${n} ${what[2 + one]} record mein ${one ? 'hain' : 'hai'}, jinmein se ${rows[0].sure} verified.` : `${called} has ${n} recorded ${what[one]}, ${rows[0].sure} verified.`)
-    out.rows.push(...rows.map(f => horseRow(f, [f.sire_name, f.dam_name].filter(Boolean).join(' × '), f.link)))
+    out.rows.push(...rows.map(f => horseRow(f, parentsLine(f), f.link)))
     if (n > rows.length) out.more = `/horse/${h.id}?foals=all#results`
   } else if (end.do === 'grandfoals') {
     const picked = await db()<{ id: number; of: number }[]>`with recursive down(id, depth, role) as (select ${h.id}::int, 0, '' union
@@ -232,7 +234,7 @@ async function finish(out: Answer, h: Found, called: string, end: End, hi: boole
     const plural = { male: { sire: 'pote', dam: 'nawase', any: 'pote aur nawase' }, female: { sire: 'potiyan', dam: 'nawasiyan', any: 'potiyan aur nawasiyan' }, any: { sire: 'pota poti', dam: 'nawasa nawasi', any: 'pota poti aur nawasa nawasi' } }[end.sex ?? 'any'][end.via ?? 'any']
     const word = end.great ? end.via === 'sire' && end.sex ? end.sex === 'male' ? n === 1 ? 'parpota' : 'parpote' : n === 1 ? 'parpoti' : 'parpotiyan' : n === 1 ? 'teesri pidhi ka bachcha' : 'teesri pidhi ke bachche' : n === 1 ? only1 : plural, of = end.sex === 'female' ? 'ki' : n === 1 ? 'ka' : 'ke'
     out.say.push(!n ? hi ? `${called} ${of} ${word} record mein nahi hain.` : `No ${en}${through} of ${called} are recorded.` : hi ? `${called} ${of} ${n} ${word} record mein ${n === 1 ? 'hai' : 'hain'}.` : `${called} has ${n} recorded ${en}${through}.`)
-    out.rows.push(...rows.map(f => horseRow(f, [f.sire_name, f.dam_name].filter(Boolean).join(' × '))))
+    out.rows.push(...rows.map(f => horseRow(f, parentsLine(f))))
   } else {
     const found = await siblingsOf(h.id, end.sex ?? null)
     const full = found.filter(r => r.shared === 2).length, half = found.length - full, picked = found.filter(r => !end.only || (end.only === 'full') === (r.shared === 2))
