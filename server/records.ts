@@ -54,6 +54,15 @@ export async function breederOf(t: Tx, f: FormData, owner: number | null, now?: 
   return now && !place && name === now.name ? now.id : outsider(t, name, { place })
 }
 
+/** With a verified dam and no breeder on record, the breeder is the owner of the dam on the day of birth. A breeder somebody entered is never changed. */
+export async function breederFromDam(t: Tx, me: Me, foal: number) {
+  const [f] = await t<(Birth & { dam: number })[]>`select h.born, h.born_year_only, g.parent_id as dam from horses h join parentage g on g.foal_id = h.id and g.role = 'dam' and g.status = 'verified' where h.id = ${foal} and h.breeder_id is null`
+  const breeder = f && damApprover(await owners(t, f.dam), f)
+  if (!breeder) return
+  await t`update horses set breeder_id = ${breeder} where id = ${foal}`
+  await log(t, me, foal, 'Breeder taken from the owner of the dam at birth')
+}
+
 export async function duplicateOf(t: Tx, name: string, sex: string, born: string | null) {
   const [d] = await t<{ id: number; name: string }[]>`select id, name from horses where (name_key = ${nameKey(name)} or sound = sound_key(${name})) and sex = ${sex}
     ${born ? t`and (born is null or extract(year from born) = ${+born.slice(0, 4)})` : t``} order by id limit 1`
@@ -91,6 +100,7 @@ export async function link(t: Tx, me: Me, foal: Birth & { id: number }, role: 's
   const ok = by === me.id
   await t`insert into parentage (foal_id, role, parent_id, status, approver_id, covered_on, decided_at) values (${foal.id}, ${role}, ${parent}, ${ok ? 'verified' : 'pending'}, ${by}, ${covered}, ${ok ? new Date() : null})
     on conflict (foal_id, role) do update set parent_id = excluded.parent_id, status = excluded.status, approver_id = excluded.approver_id, covered_on = excluded.covered_on, decided_at = excluded.decided_at`
+  if (ok && role === 'dam') await breederFromDam(t, me, foal.id)
   await log(t, me, foal.id, `Named ${p.name} (${publicId(parent)}) as ${role}`)
   return { parent, ok }
 }
