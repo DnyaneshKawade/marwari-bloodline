@@ -31,7 +31,7 @@ export default async function Farm({ params, searchParams }: P) {
   if (!p) notFound()
   const n = await farmCounts(p.id, me?.id ?? 0), path = `/farm/${p.id}`, name = p.farm || p.name, mine = me?.id === p.id, left = farmSteps(p).filter(x => !x.done)
   // An empty tab is not shown. "All" stays, so that a farm without horses says so.
-  const tabs = (['all', ...Object.keys(KINDS) as Kind[], 'earlier'] as Shelf[]).filter(x => x === 'all' || n[x]).map(x => ({ id: x, n: n[x], name: t(x === 'all' ? 'All' : x === 'earlier' ? 'Owned earlier' : KINDS[x]), to: x === 'all' ? path : `${path}?show=${x}` }))
+  const tabs = (['all', ...Object.keys(KINDS) as Kind[], 'bred', 'earlier'] as Shelf[]).filter(x => x === 'all' || n[x]).map(x => ({ id: x, n: n[x], name: t(x === 'all' ? 'All' : x === 'bred' ? 'Bred here' : x === 'earlier' ? 'Owned earlier' : KINDS[x]), to: x === 'all' ? path : `${path}?show=${x}` }))
   const now = n[asked] ? asked : 'all', rows = await farmHorses(p.id, now, s.all ? MOST : FIRST)
   const where = p.state && p.address ? `${p.address}, ${p.place}` : p.place, hello = `${t('Hello, I saw {name} on Marwari Studbook.', { name })} ${siteUrl}${path}`
   const share = { title: name, text: `${name} on Marwari Studbook`, url: siteUrl + path }

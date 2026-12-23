@@ -5,7 +5,7 @@ import { agree, settleFoals, settleSire } from './coverings'
 import { mayAnswer } from './approver'
 import { Say, num, text } from './form'
 import { moveOwner, ownerJoined } from './ownership'
-import { lockHorse, log } from './records'
+import { breederFromDam, lockHorse, log } from './records'
 import { forgetFiles } from './uploads'
 
 /** What a handler gets. Everything runs in one transaction, so an answer is saved completely or not at all. */
@@ -19,7 +19,7 @@ const parent = (role: 'sire' | 'dam'): Decision => ({
   async apply({ t, me, id, yes, form }) {
     const [r] = await t`update parentage set status = ${yes ? 'verified' : 'rejected'}, approver_id = ${me.id}, decided_at = now() where foal_id = ${id} and role = ${role} and parent_id = ${num(form, 'parent')} and status = 'pending' and ${mayAnswer(t, me)} returning 1`
     if (!r) throw gone()
-    if (yes && role === 'dam') await settleSire(t, id)
+    if (yes && role === 'dam') { await settleSire(t, id); await breederFromDam(t, me, id) }
     await log(t, me, id, `${yes ? 'Verified' : 'Rejected'} the ${role}`)
   },
 })

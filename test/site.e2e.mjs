@@ -448,7 +448,7 @@ await claimShow(virat, raja, 'Second Show'); await sahay.go('/approvals'); await
 const farmPage = '/farm/' + viratPage.split('/')[2], followers = u => u.p.locator('.protop li').nth(1).locator('b').innerText(), horsesOf = async u => +(await u.p.locator('.protop li b').first().innerText())
 await guest.go(farmPage); check('the number of followers shows from nought', await followers(guest) === '0'); check('all horses are in the grid', await guest.p.locator('.tile').count() === Math.min(24, await horsesOf(guest)))
 const wa = new URL(await guest.p.getByRole('link', { name: 'Message' }).getAttribute('href')); check('Message opens WhatsApp with a first message', wa.host === 'wa.me' && wa.pathname === '/919829012345' && wa.searchParams.get('text').includes('I saw Virat Stud on Marwari Studbook.') && wa.searchParams.get('text').includes(farmPage))
-const named = await guest.p.locator('.shelves a').evaluateAll(l => l.map(a => [a.firstChild.textContent, +a.querySelector('small').textContent.replace(/,/g, ''), a.getAttribute('href')])); let right = named.length > 2 && named.filter(x => !['All', 'Owned earlier'].includes(x[0])).reduce((n, x) => n + x[1], 0) === named[0][1]
+const named = await guest.p.locator('.shelves a').evaluateAll(l => l.map(a => [a.firstChild.textContent, +a.querySelector('small').textContent.replace(/,/g, ''), a.getAttribute('href')])); let right = named.length > 2 && named.filter(x => !['All', 'Bred here', 'Owned earlier'].includes(x[0])).reduce((n, x) => n + x[1], 0) === named[0][1]
 for (const [tab, n, to] of named) { await guest.go(to); right &&= n > 0 && await guest.p.locator('.tile').count() === Math.min(24, n) && (await guest.p.locator('.shelves [aria-current]').innerText()).startsWith(tab) } check('each tab shows as many horses as it says', right)
 await guest.go(farmPage + '?show=mare'); const oneMare = await guest.p.locator('.tile').first().getAttribute('href'); await guest.p.locator('.tile').first().click(); await guest.p.waitForURL('**' + oneMare); check('a photo in the mares tab opens the page of a mare', (await guest.main()).includes('Mare'))
 await guest.go(farmPage); await guest.p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await guest.p.locator('.shelves a', { hasText: 'Mares' }).click(); await guest.p.waitForURL('**show=mare'); await guest.p.locator('.shelves [aria-current]', { hasText: 'Mares' }).waitFor(); check('the tabs stay in view and a new tab begins at its first horse', await guest.p.evaluate(() => { const bar = document.querySelector('.shelves').getBoundingClientRect(), first = document.querySelector('.tile').getBoundingClientRect(); return bar.top >= 0 && bar.bottom < innerHeight && first.top >= bar.bottom - 2 && first.top < innerHeight }))
@@ -456,6 +456,18 @@ await guest.go(farmPage); await guest.p.getByRole('link', { name: 'Follow', exac
 await rohit.go(farmPage); await rohit.p.getByRole('button', { name: 'Follow', exact: true }).click(); await rohit.p.getByRole('button', { name: 'Following' }).waitFor(); check('following counts at once', await followers(rohit) === '1'); await rohit.p.waitForLoadState('networkidle'); await guest.go(farmPage); check('and for everybody', await followers(guest) === '1')
 await rohit.go(farmPage); await rohit.p.getByRole('button', { name: 'Following' }).click(); await rohit.p.getByRole('button', { name: 'Follow', exact: true }).waitFor(); await rohit.p.waitForLoadState('networkidle'); await rohit.go(farmPage); check('and can be stopped', await followers(rohit) === '0' && await rohit.p.getByRole('button', { name: 'Follow', exact: true }).count() === 1)
 await virat.go(farmPage); check('the owner edits and shares instead', await virat.p.getByRole('link', { name: 'Edit profile' }).count() === 1 && await virat.p.getByRole('button', { name: 'Share profile' }).count() === 1 && await virat.p.getByText('Follow', { exact: true }).count() === 0)
+
+// Bred here: the breeder comes from the owner of the dam
+{
+const born = async id => { await guest.go('/horse/' + id); return (await guest.part('owner')).replace(/\s+/g, ' ') }, atFarm = async () => { await guest.go(farmPage + '?show=bred'); return guest.p.locator('.tile[href="/horse/' + beta + '"]').count() }
+const maa = await virat.add({ name: 'Janam Maa', sex: 'female', born: '2014-03-03' }), beta = await rohit.add({ name: 'Janam Beta', born: '2023-05-01', dam: { id: maa } })
+check('no breeder before the dam is verified', (await born(beta)).includes('Breeder Not known') && await atFarm() === 0)
+await virat.go('/approvals'); await virat.answer('Janam Beta', 'Approve'); check('then it is the owner of the dam at birth', /Breeder [^(]*Virat/.test(await born(beta)))
+check('and the farm shows it, though another member owns it', await atFarm() === 1)
+await rohit.go(`/horse/${beta}/edit`); await rohit.p.locator('label', { has: rohit.p.locator('[name=breeder][value=unknown]') }).click(); await rohit.send('Save'); check('the owner can clear it', (await born(beta)).includes('Breeder Not known') && await atFarm() === 0)
+const own = await virat.add({ name: 'Janam Ghar', born: '2022-05-01', dam: { id: maa } }); check('at once when the dam is their own', /Breeder [^(]*Virat/.test(await born(own)))
+const named = await virat.add({ name: 'Janam Dost', born: '2020-05-01', breeder: 'Thakur Moolsingh', dam: { id: maa } }); check('a breeder that was entered stays', (await born(named)).includes('Thakur Moolsingh'))
+}
 
 // Many at once, and the lists
 {
