@@ -8,6 +8,7 @@ import { coatUrl } from '@/domain/colours'
 import { rupees } from '@/domain/stud'
 import { KINDS, NO_FILTERS, filterUrl, inUse, readFilters, toggle, type Kind } from '@/domain/search'
 import { filtersOf } from '@/domain/sentence'
+import { getMe } from '@/server/auth'
 import { getT } from '@/server/language'
 import { placesNamed } from '@/server/place-names'
 import { horseAreas, searchHorses, similar, totals } from '@/server/queries/search'
@@ -21,7 +22,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const meant = f.q && !count ? filtersOf(f.q, placesNamed) : null
   if (meant) redirect(filterUrl({ ...f, ...Object.fromEntries(Object.entries(meant).filter(([, v]) => Array.isArray(v) ? v.length : v)), q: meant.q }))
   return <>{plain ? <section className="hero"><div className="w"><div className="herotext"><h1>{t('Trace any Marwari horse')}</h1><p>{t('See its bloodline, foals and owners, and what has been verified.')}</p><SearchBox />
-      <div className="row"><Link className="ghost" href="/farms"><Icon name="farm" />{t('Stud farms')}</Link><Link className="ghost" href="/ask"><Icon name="ask" />{t('Ask the studbook')}</Link></div>
+      <div className="row"><Link className="ghost" href="/farms"><Icon name="farm" />{t('Stud farms')}</Link><Link className="ghost" href="/ask"><Icon name="ask" />{t('Ask the studbook')}</Link>{await getMe() ? <Link className="ghost" href="/following"><Icon name="list" />{t('News from farms')}</Link> : null}</div>
       {sum!.horses ? <dl><div><dt>{t('Horses')}</dt><dd>{sum!.horses.toLocaleString('en-IN')}</dd></div><div><dt>{t('Stud farms')}</dt><dd>{sum!.farms.toLocaleString('en-IN')}</dd></div><div><dt>{t('DNA verified')}</dt><dd>{sum!.dna.toLocaleString('en-IN')}</dd></div></dl> : null}</div>
       <div className="heroart" aria-hidden="true"><div className="arch">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={coatUrl('skewbald')} alt="" width={916} height={900} fetchPriority="high" /></div></div></div></section>
     : <div className="w listhead"><h1>{f.q ? t('Results for “{q}”', { q: f.q }) : t(f.type.length === 1 ? KINDS[f.type[0]] : 'Horses')}</h1><SearchBox start={f.q} key={filterUrl(f)} filters={f} /></div>}
