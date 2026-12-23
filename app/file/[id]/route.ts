@@ -1,4 +1,4 @@
-import { canEdit, canSee } from '@/domain/access'
+import { canEdit, canSee, seesAll, seesHorse } from '@/domain/access'
 import { can } from '@/domain/rights'
 import { getMe } from '@/server/auth'
 import { db } from '@/server/db'
@@ -14,9 +14,12 @@ export async function GET(r: Request, { params }: { params: Promise<{ id: string
   if (!h && f.kind !== 'farm') return no
   const open = !h || (f.kind === 'photo' && !h.hold)
   if (!open) { const me = await getMe(); if (!(f.kind === 'dna' ? canEdit(me, h) || (h.dna === 'sent' && can(me, 'dna')) : canSee(me, h))) return no }
-  const small = f.kind !== 'dna' && new URL(r.url).searchParams.has('small')
+  const wants = new URL(r.url).searchParams.has('small')
+  // Without an approved login only the small size, so that nobody carries the photos away in full.
+  if (open && !wants) { const me = await getMe(); if (!(h ? seesHorse(me, h) : seesAll(me))) return new Response('Please log in', { status: 403, headers: { 'Cache-Control': 'no-store' } }) }
+  const small = f.kind !== 'dna' && wants
   const d = await openFile(id, small)
   if (!d) return no
-  return new Response(new Uint8Array(d.data), { headers: { 'Content-Type': d.small ? 'image/webp' : f.mime, 'Cache-Control': open ? 'public, max-age=2592000, immutable' : 'private, no-store', 'Content-Security-Policy': "default-src 'none'; sandbox",
+  return new Response(new Uint8Array(d.data), { headers: { 'Content-Type': d.small ? 'image/webp' : f.mime, 'Cache-Control': open ? `${wants ? 'public' : 'private'}, max-age=2592000, immutable` : 'private, no-store', 'Content-Security-Policy': "default-src 'none'; sandbox",
     'Content-Disposition': f.mime === 'application/pdf' ? 'attachment; filename="dna-report.pdf"' : 'inline' } })
 }

@@ -100,6 +100,18 @@ export async function suggest(q: string, sex?: 'male' | 'female') {
   const near = !horses.length && !farms.length && key.length > 2 ? await similar(q, sex) : []
   return { farms: [...farms], horses: [...horses, ...near].map(hitOf), similar: near.length > 0 }
 }
+/** What a visitor finds: a few horses and farms by their own name, and nothing else about them. */
+export async function glimpse(q: string): Promise<Awaited<ReturnType<typeof suggest>>> {
+  const sql = db(), key = nameKey(q)
+  if (key.length < 2) return { horses: [], farms: [], similar: false }
+  const [horses, farms] = await Promise.all([
+    sql<Horse[]>`select * from horse_now where id in (select id from horses where hold is null and (name_key like ${'%' + key + '%'} or id = ${idIn(q)}) order by (name_key = ${key}) desc, (name_key like ${key + '%'}) desc, id limit ${GLIMPSE}) order by (name_key = ${key}) desc, (name_key like ${key + '%'}) desc, id`,
+    sql<{ id: number; name: string }[]>`select id, farm as name from people where farm ilike ${like(q)} and phone is not null and role = 'member' and status = 'active' order by id limit 2`,
+  ])
+  const near = !horses.length && !farms.length && key.length > 2 ? await similar(q, undefined, GLIMPSE) : []
+  return { farms: farms.map(f => ({ ...f, place: '', checked: false })), horses: [...horses, ...near].map(h => ({ id: h.id, name: h.name, late: h.late, photo: h.photo, colour: h.colour, code: publicId(h.id), year: '', owner: '', parents: '' })), similar: near.length > 0 }
+}
+const GLIMPSE = 5
 export const hitOf = (h: Horse): Hit => ({ id: h.id, name: h.name, late: h.late, code: publicId(h.id), year: h.born?.slice(0, 4) ?? 'year not known', owner: h.owner_farm || h.owner_name || 'owner not known', photo: h.photo, colour: h.colour, parents: parentsLine(h) })
 
 /** Totals for the home page, counted at most once a minute. */

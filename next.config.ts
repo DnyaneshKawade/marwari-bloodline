@@ -16,6 +16,10 @@ const config: NextConfig = {
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
     ],
   }, {
+    // Not to be found on Google, but still readable, so that a link sent on WhatsApp shows its picture and name.
+    source: '/:dir(horse|farm|farms|ask|card|file|saved|members|api)/:rest*',
+    headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }],
+  }, {
     source: '/:dir(coat|logo.svg)/:file*',
     headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
   }],

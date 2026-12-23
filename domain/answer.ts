@@ -12,7 +12,7 @@ export type Answer = {
   facts?: { label: string; values: string[] }[]; heads?: string[]
   /** The answer tells all about one horse, farm or member, in several paragraphs. */
   story?: boolean
-  call?: { phone: string; name: string }; map?: string
+  /** phone: only for admin. For others the number is asked for at the tap. */ call?: { farm: number; phone?: string; name: string }; map?: string
   more?: string; examples?: boolean
   /** The answer is a list that the next question can narrow, and where this one goes on. */
   list?: boolean; next?: number
