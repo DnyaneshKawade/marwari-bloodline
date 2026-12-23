@@ -144,7 +144,7 @@ await guest.go('/farms'); await guest.p.selectOption('main select', 'Rajasthan')
 // Profiles
 const profileCover = async u => (await u.p.locator('.cover img').getAttribute('src'))
 const coverPhoto = () => virat.p.locator('#photos figure:has(.iscover) img').getAttribute('src')
-await virat.go(`/horse/${raja}/edit`); const first = await coverPhoto(); await virat.p.locator('#photos input[type=file]').setInputFiles(jpg); await virat.p.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await virat.p.locator('#photos figure').nth(1).waitFor()
+await virat.go(`/horse/${raja}/edit`); const first = await coverPhoto(); await virat.p.locator('#photos .addany input[type=file]').setInputFiles(jpg); await virat.p.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await virat.p.locator('#photos figure').nth(1).waitFor()
 check('the first photo stays the cover', await coverPhoto() === first)
 await virat.p.getByRole('button', { name: 'Make cover' }).click(); await virat.p.waitForFunction(s => document.querySelector('#photos figure:has(.iscover) img').getAttribute('src') !== s, first); check('another photo can be the cover', await virat.p.locator('.iscover').count() === 1)
 await virat.go('/horse/' + raja); check('photos are removed only on the edit page', !(await virat.part('photos')).includes('Remove') && await virat.p.locator('#photos form').count() === 0)
@@ -170,9 +170,9 @@ await guest.go('/?height=66-&height=58-60'); check('filter by several heights', 
 await virat.go(`/horse/${tall}/edit`); await virat.p.fill('[name=height]', '168'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main .err').waitFor(); check('an impossible height is refused', (await virat.main()).includes('from 20 to 80'))
 // Five photos, also from a page that was opened before the fifth
 await virat.go(`/horse/${raja}/edit`); const late = await virat.c.newPage(); await late.goto(`${site}/horse/${raja}/edit`)
-for (let n = 3; n <= 5; n++) { await virat.p.locator('#photos input[type=file]').setInputFiles(jpg); await virat.p.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await virat.p.locator('#photos figure').nth(n - 1).waitFor() }
+for (let n = 3; n <= 5; n++) { await virat.p.locator('#photos .addany input[type=file]').setInputFiles(jpg); await virat.p.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await virat.p.locator('#photos figure').nth(n - 1).waitFor() }
 check('five photos fill the horse', await virat.p.locator('#photos input[type=file]').count() === 0 && (await virat.p.innerText('#photos h2')).includes('5 / 5'))
-await late.locator('#photos input[type=file]').setInputFiles(jpg); await late.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await late.locator('#photos .err').waitFor(); check('a sixth photo is refused', (await late.innerText('#photos')).includes('5 photos')); await late.close()
+await late.locator('#photos .addany input[type=file]').setInputFiles(jpg); await late.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await late.locator('#photos .err').waitFor(); check('a sixth photo is refused', (await late.innerText('#photos')).includes('5 photos')); await late.close()
 const was = await coverPhoto(); await virat.p.locator('#photos figure').first().getByRole('button', { name: 'Remove', exact: true }).click(); await virat.p.locator('.confirm[open]').getByRole('button', { name: 'Cancel' }).click(); check('removing asks first', await virat.p.locator('#photos figure').count() === 5)
 await virat.p.locator('#photos figure').first().getByRole('button', { name: 'Remove', exact: true }).click(); await virat.p.locator('.confirm[open]').getByRole('button', { name: 'Yes, remove' }).click(); await virat.p.locator('#photos figure').nth(4).waitFor({ state: 'detached' }); check('without its cover, another photo takes the place', await coverPhoto() !== was && await virat.p.locator('.iscover').count() === 1)
 await guest.go('/horse/' + raja); check('contact buttons show the chosen number only', (await guest.p.getByRole('link', { name: 'Call' }).getAttribute('href')) === 'tel:+919829012345' && !(await guest.p.content()).includes('90000000'))
@@ -413,14 +413,19 @@ await virat.go('/duplicates'); check('only admin joins horses', !(await virat.p.
 await admin.go('/duplicates'); check('likely duplicates are found', (await admin.main()).includes('Sher Dil'))
 await admin.go(`/duplicates?a=${sher}&b=${raja}`); check('different birth years are pointed out', (await admin.main()).includes('born in different years'))
 await admin.go(`/duplicates?a=${sher}&b=${mohini}`); check('a stallion and a mare cannot be joined', (await admin.main()).includes('cannot be joined'))
+const sidesOf = async id => { await admin.go(`/horse/${id}/edit`); return admin.p.locator('#photos select').evaluateAll(l => l.map(x => x.value).sort().join()) }
+await rohit.go(`/horse/${sher}/edit`); await rohit.p.locator('#photos select').selectOption('left'); await rohit.p.waitForFunction(() => document.querySelectorAll('#photos .slot').length === 3)
+await virat.go(`/horse/${sher2}/edit`); for (const n of [3, 2]) { await virat.p.locator('#photos .slot input[type=file]').first().setInputFiles(jpg); await virat.p.waitForFunction(n => document.querySelectorAll('#photos .slot').length === n, n) }
 await admin.go(`/duplicates?a=${sher}&b=${sher2}`); await admin.p.locator(`.twins [name=keep][value=a]`).evaluate(e => e.click()); await admin.p.locator('.twins [name=pick_owner][value=a]').evaluate(e => e.click()); await admin.p.locator('.twins [name=pick_name][value=b]').evaluate(e => e.click()); await admin.p.locator('.twins [name=sure]').check(); await admin.send('Join into one horse')
 t = await admin.main(); check('the joined horse has the choices and the facts of both', admin.p.url().endsWith('/horse/' + sher) && t.includes('Sher Dilawar') && t.includes('Rohit Stud') && t.includes('63 inches') && t.includes('Old King') && t.includes('Sher Cub'))
+check('after a join each side has one photo, and none is lost', await sidesOf(sher) === ',left,right')
 await guest.go('/horse/' + sher2); check('the old address leads to the horse', guest.p.url().endsWith('/horse/' + sher)); check('the old ID is found in the search', (await (await guest.c.request.get(`${site}/api/search?q=MBR-${sher2.padStart(4, '0')}`)).text()).includes('Sher Dilawar'))
 await rohit.go('/saved'); check('who saved the one that went has the other', await rohit.p.locator(`.tile[href="/horse/${sher}"]`).count() === 1 && await rohit.p.locator('.tile').count() === 1)
 await rohit.go('/approvals'); check('an open question goes to the owner who was chosen', (await rohit.main()).includes('Is Sher Dilawar the sire of Sher Cub?'))
 await admin.go('/duplicates'); await admin.p.getByRole('button', { name: 'Undo', exact: true }).first().click(); await admin.p.getByRole('button', { name: 'Yes, undo' }).first().click(); await admin.p.getByRole('button', { name: 'Undo', exact: true }).waitFor({ state: 'detached' })
 await guest.go('/horse/' + sher2); t = await guest.main(); check('a join can be undone: the other horse is back with its foal', guest.p.url().endsWith('/horse/' + sher2) && t.includes('Sher Cub') && t.includes('Rohit Known') && !t.includes('63 inches'))
 await guest.go('/horse/' + sher); t = await guest.main(); check('and the first is as it was', t.includes('63 inches') && !t.includes('Old King') && !t.includes('Sher Cub') && !t.includes('Sher Dilawar'))
+check('undoing it gives the sides back', await sidesOf(sher) === 'left' && await sidesOf(sher2) === 'left,right')
 await admin.go(`/duplicates?a=${sher}&b=${sher2}`); await admin.p.getByRole('button', { name: 'These are two different horses' }).click(); await admin.p.waitForURL(x => x.pathname === '/duplicates' && !x.search); check('a pair that is two horses is not shown again', !(await admin.main()).includes('Sher Dil'))
 const held = await virat.add({ name: 'Sher Dil', year: '2014' }); await admin.go('/approvals'); await admin.p.locator(`a[href='/duplicates?a=${sher}&b=${held}']`).click(); await admin.p.getByRole('heading', { name: 'Are these the same horse?' }).waitFor(); check('a held entry leads to the comparison', true)
 
@@ -456,6 +461,20 @@ await guest.go(farmPage); await guest.p.getByRole('link', { name: 'Follow', exac
 await rohit.go(farmPage); await rohit.p.getByRole('button', { name: 'Follow', exact: true }).click(); await rohit.p.getByRole('button', { name: 'Following' }).waitFor(); check('following counts at once', await followers(rohit) === '1'); await rohit.p.waitForLoadState('networkidle'); await guest.go(farmPage); check('and for everybody', await followers(guest) === '1')
 await rohit.go(farmPage); await rohit.p.getByRole('button', { name: 'Following' }).click(); await rohit.p.getByRole('button', { name: 'Follow', exact: true }).waitFor(); await rohit.p.waitForLoadState('networkidle'); await rohit.go(farmPage); check('and can be stopped', await followers(rohit) === '0' && await rohit.p.getByRole('button', { name: 'Follow', exact: true }).count() === 1)
 await virat.go(farmPage); check('the owner edits and shares instead', await virat.p.getByRole('link', { name: 'Edit profile' }).count() === 1 && await virat.p.getByRole('button', { name: 'Share profile' }).count() === 1 && await virat.p.getByText('Follow', { exact: true }).count() === 0)
+
+// Four photos from fixed sides
+{
+const id = await virat.add({ name: 'Chaar Taraf', born: '2016-06-06', photo: jpg }), shots = virat.p.locator('#photos figure'), slots = virat.p.locator('#photos .slot'), side = n => shots.nth(n).locator('select')
+await virat.go(`/horse/${id}/edit`); check('a slot with an outline for each side', await slots.count() === 4 && await slots.locator('svg.outline').count() === 4)
+await slots.first().locator('input[type=file]').setInputFiles(jpg); await shots.nth(1).waitFor(); check('a chosen photo is sent at once and fills its slot', await slots.count() === 3 && await virat.p.locator('#photos select').evaluateAll(l => l.map(x => x.value).join()) === ',left')
+await side(0).selectOption('front'); await virat.p.waitForFunction(() => document.querySelectorAll('#photos .slot').length === 2); check('an earlier photo can be given a side', !(await virat.p.innerText('#photos')).includes('undefined'))
+await side(0).selectOption('left'); await virat.p.waitForFunction(() => [...document.querySelectorAll('#photos select')].map(x => x.value).sort().join() === ',left'); check('a side has one photo', await slots.count() === 3)
+await side(1).selectOption('back'); await virat.p.waitForFunction(() => document.querySelectorAll('#photos .slot').length === 2)
+await guest.go('/horse/' + id); check('the profile names the side', await guest.p.locator('#photos .tile').innerText() === 'Back')
+await virat.p.reload(); for (let n = 3; n <= 5; n++) { await virat.p.locator('#photos .addany input[type=file]').setInputFiles(jpg); await virat.p.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await shots.nth(n - 1).waitFor() }
+check('the four count among the five', await virat.p.locator('#photos input[type=file]').count() === 0 && (await virat.p.innerText('#photos h2')).includes('5 / 5'))
+await virat.p.setViewportSize({ width: 360, height: 800 }); check('the photo forms fit a small phone', await virat.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+}
 
 // Terms and the complaints contact
 {

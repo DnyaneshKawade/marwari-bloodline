@@ -1,14 +1,17 @@
 'use server'
 import { canEdit } from '../../domain/access'
-import { MAX_PHOTOS } from '../../domain/photos'
-import { db } from '../db'
+import { MAX_PHOTOS, SIDES, isSide } from '../../domain/photos'
+import { type Tx, db } from '../db'
 import { Say, type State, member, num, run, text } from '../form'
 import { lockHorse, log } from '../records'
 import { forgetFiles, readFile, saveFile } from '../uploads'
 
+/** A side has one photo. The photo that had it before stays, without a side. */
+const freeSide = (t: Tx, horse: number, side: string) => t`update files set side = null where horse_id = ${horse} and side = ${side}`
+
 export async function addFile(_: State, f: FormData) {
   return run(async () => {
-    const me = await member(), id = num(f, 'horse'), kind = f.get('kind') === 'dna' ? 'dna' : 'photo'
+    const me = await member(), id = num(f, 'horse'), kind = f.get('kind') === 'dna' ? 'dna' : 'photo', asked = text(f, 'side'), side = kind === 'photo' && isSide(asked) ? asked : null
     const u = await readFile(f, 'file', kind === 'dna')
     if (!u) throw new Say('Choose a file first.')
     await db().begin(async t => {
@@ -18,7 +21,8 @@ export async function addFile(_: State, f: FormData) {
       if (kind === 'photo' && n.n >= MAX_PHOTOS) throw new Say('A horse can have 5 photos. Remove one first.')
       if (kind === 'dna' && n.n >= 5) throw new Say('A horse can have 5 DNA reports. Ask admin if you need to send more.')
       if (kind === 'dna' && h.dna === 'verified') throw new Say('The DNA of this horse is already verified.')
-      await saveFile(t, me, { horse: id }, kind, u)
+      const file = await saveFile(t, me, { horse: id }, kind, u)
+      if (side) { await freeSide(t, id, side); await t`update files set side = ${side} where id = ${file}` }
       if (kind === 'dna') await t`update horses set dna = 'sent' where id = ${id}`
       await log(t, me, id, kind === 'dna' ? 'Sent a DNA report' : 'Added a photo')
     })
@@ -40,6 +44,21 @@ export async function removePhoto(_: State, f: FormData) {
     })
     await forgetFiles(gone)
     return { ok: 'Photo removed.' }
+  })
+}
+
+/** Says which side a photo shows, or that it shows none of the four. */
+export async function setSide(_: State, f: FormData) {
+  return run(async () => {
+    const me = await member(), id = num(f, 'horse'), file = text(f, 'file'), side = text(f, 'side')
+    if (!/^[0-9a-f-]{36}$/.test(file) || side && !isSide(side)) throw new Say('This photo was not found.')
+    await db().begin(async t => {
+      if (!canEdit(me, await lockHorse(t, id))) throw new Say('Only the owner can do this.')
+      if (side) await freeSide(t, id, side)
+      if (!(await t`update files set side = ${side || null} where id = ${file} and horse_id = ${id} and kind = 'photo' returning 1`).length) throw new Say('This photo was not found.')
+      await log(t, me, id, side && isSide(side) ? `Marked a photo: ${SIDES[side]}` : 'Took the side off a photo')
+    })
+    return {}
   })
 }
 

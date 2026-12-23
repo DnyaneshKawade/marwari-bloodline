@@ -11,10 +11,12 @@ import { LocationField } from '@/components/LocationField'
 import { LongText } from '@/components/LongText'
 import { isOwner } from '@/domain/access'
 import { MIN_MARE_DAYS, MIN_STALLION_DAYS, TYPES, ageOn, kind, today } from '@/domain/breeding'
-import { MAX_PHOTOS } from '@/domain/photos'
+import { MAX_PHOTOS, SIDES, emptySides } from '@/domain/photos'
 import { horseSteps } from '@/domain/steps'
+import { Outline } from '@/components/Outline'
+import { SideChoice } from '@/components/SideChoice'
 import { StudFields } from '@/components/StudFields'
-import { addFile, makeCover, removePhoto } from '@/server/actions/files'
+import { addFile, makeCover, removePhoto, setSide } from '@/server/actions/files'
 import { breederOfHorse, filesOf, parentsOf, pregnancyOf } from '@/server/queries/horses'
 import { editHorse, removeHorse } from '@/server/actions/horses'
 import { db } from '@/server/db'
@@ -25,17 +27,19 @@ export default async function Edit({ params }: { params: Promise<{ id: string }>
   const [t, photos, bred, reports, parents, foal, [busy]] = await Promise.all([getT(), filesOf(h.id, 'photo'), breederOfHorse(h.id), filesOf(h.id, 'dna'), parentsOf([h.id]), h.sex === 'female' ? pregnancyOf(h.id) : null,
     db()`select 1 from transfers where horse_id = ${h.id} union all select 1 from claims where horse_id = ${h.id} union all select 1 from sales where horse_id = ${h.id} and to_id = ${h.owner_id}`])
   const has = (r: string) => parents.some(p => p.role === r && p.status !== 'rejected'), steps = horseSteps(h, { photo: !!photos.length, sire: has('sire'), dam: has('dam') }), left = steps.filter(x => !x.done)
-  const breeds = !h.gelding && (age === null || age >= (h.sex === 'male' ? MIN_STALLION_DAYS : MIN_MARE_DAYS)), path = `/horse/${h.id}`, id = <input type="hidden" name="horse" value={h.id} />
+  const breeds = !h.gelding && (age === null || age >= (h.sex === 'male' ? MIN_STALLION_DAYS : MIN_MARE_DAYS)), path = `/horse/${h.id}`, empty = emptySides(photos), id = <input type="hidden" name="horse" value={h.id} />
   return <div className="w page"><h1>{t('Edit {name}', { name: h.name })}</h1>
     <nav className="row tools" aria-label={t('More')}>{busy ? null : <Link className="ghost" href={`${path}/transfer`}><Icon name="move" />{t('Change owner')}</Link>}{breeds ? <Link className="ghost" href={`${path}/coverings`}><Icon name="list" />{t('Covering register')}</Link> : null}
       {h.sex === 'female' && breeds && !foal && !h.late ? <Link className="ghost" href={`${path}/foal`}><Icon name="plus" />{t('Add in foal')}</Link> : null}<Link className="ghost" href={`${path}#shows`}><Icon name="award" />{t('Show records')}</Link>{admin ? <Link className="ghost" href={`/duplicates?a=${h.id}`}><Icon name="pair" />Join a duplicate</Link> : null}</nav>
     {left.length ? <div className="panel strength"><div><h3>{t('{n} of {all} details added', { n: steps.length - left.length, all: steps.length })}</h3><p>{t('A complete record is easier to trust.')}</p></div><div className="meter" aria-hidden="true">{steps.map(x => <i key={x.name} className={x.done ? 'on' : ''} />)}</div>
       <div className="row">{left.map(x => { const body = <><Icon name="plus" size={16} />{t(x.name)}</>; return x.to[0] === '#' ? <a key={x.name} className="chip" href={x.to}>{body}</a> : <Link key={x.name} className="chip" href={x.to}>{body}</Link> })}</div></div> : null}
-    <section id="photos"><h2>{t('Photos')} <small className="hint">{photos.length} / {MAX_PHOTOS}</small></h2><div className="shots">{photos.map((p, i) => <figure key={p.id}>
+    <section id="photos"><h2>{t('Photos')} <small className="hint">{photos.length} / {MAX_PHOTOS}</small></h2>{empty.length ? <p>{t('Stand the horse as in the drawing. Photos from all four sides show clearly which horse it is.')}</p> : null}<div className="shots">{photos.map((p, i) => <figure key={p.id}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`/file/${p.id}?small`} alt={`${h.name}, ${i + 1}`} loading="lazy" decoding="async" />{p.cover ? <b className="iscover"><Icon name="check" size={18} />{t('Cover photo')}</b> : <Form action={makeCover}>{id}<input type="hidden" name="file" value={p.id} /><button className="ghost">{t('Make cover')}</button></Form>}
+      <SideChoice key={p.side} now={p.side} action={setSide}>{id}<input type="hidden" name="file" value={p.id} /></SideChoice>
       <Confirm action={removePhoto} forGood ask={t('Remove this photo?')}>{id}<input type="hidden" name="file" value={p.id} /></Confirm></figure>)}
-      {photos.length < MAX_PHOTOS ? <Form key={photos.length} action={addFile} className="fields">{id}<input type="hidden" name="kind" value="photo" /><PhotoField name="file" label={t('Add a photo')} required /><button>{t('Add photo')}</button></Form> : null}</div></section>
+      {empty.map(s => <Form key={s + photos.length} action={addFile} className="fields slot">{id}<input type="hidden" name="kind" value="photo" /><input type="hidden" name="side" value={s} /><PhotoField name="file" label={t(SIDES[s])} required now><Outline side={s} /></PhotoField></Form>)}
+      {photos.length < MAX_PHOTOS ? <Form key={photos.length} action={addFile} className="fields addany">{id}<input type="hidden" name="kind" value="photo" /><PhotoField name="file" label={t('Add a photo')} required /><button>{t('Add photo')}</button></Form> : null}</div></section>
     <h2 id="details">{t('Details')}</h2><Form action={editHorse} className="fields editing"><input type="hidden" name="horse" value={h.id} />
     <label>{t('Name')}<input name="name" required maxLength={40} defaultValue={h.name} /></label>
     <fieldset className="seg"><legend>{t('Which is it?')}</legend>{Object.entries(TYPES).map(([k, n]) => <label key={k}><input type="radio" name="type" value={k} defaultChecked={n === kind(h)} />{t(n)}</label>)}</fieldset><Colours value={h.colour} typed={h.colour_name} />
