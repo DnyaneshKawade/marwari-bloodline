@@ -1,7 +1,7 @@
 import { COLOURS } from './colours.ts'
 
 /** Languages of the site, each by the name its readers use. */
-export const LANGUAGES = { en: 'English', hi: 'हिन्दी', pa: 'ਪੰਜਾਬੀ', gu: 'ગુજરાતી', ta: 'தமிழ்', te: 'తెలుగు', kn: 'ಕನ್ನಡ', ml: 'മലയാളം' } as const
+export const LANGUAGES = { en: 'English', hi: 'हिन्दी', mr: 'मराठी', pa: 'ਪੰਜਾਬੀ', gu: 'ગુજરાતી', ta: 'தமிழ்', te: 'తెలుగు', kn: 'ಕನ್ನಡ', ml: 'മലയാളം' } as const
 export type Language = keyof typeof LANGUAGES
 export const isLanguage = (s: string | undefined): s is Language => !!s && Object.hasOwn(LANGUAGES, s)
 

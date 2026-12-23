@@ -416,7 +416,7 @@ await guest.go('/horse/' + prabhas); t = await guest.main(); check('language sta
 const open = ['/', '/ask', '/ask?h=' + prabhas, '/horse/' + prabhas, '/farms', '/login', '/register'], own = ['/add', '/profile', '/settings', '/approvals', `/horse/${gelding}/edit`, `/horse/${raja}/stud`, `/horse/${kingId}/coverings`, `/horse/${raja}/transfer`]
 await virat.p.setViewportSize({ width: 360, height: 740 })
 await Promise.all([[guest, open], [virat, own]].map(async ([u, paths]) => {
-  for (const l of ['hi', 'pa', 'gu', 'ta', 'te', 'kn', 'ml']) { if (u === guest) { await u.go('/'); await u.p.selectOption('.language select', l) } else { await u.go('/settings'); await u.p.locator(`.langs [value=${l}]`).evaluate(e => e.click()) } await u.p.waitForFunction(l => document.documentElement.lang === l, l)
+  for (const l of ['hi', 'mr', 'pa', 'gu', 'ta', 'te', 'kn', 'ml']) { if (u === guest) { await u.go('/'); await u.p.selectOption('.language select', l) } else { await u.go('/settings'); await u.p.locator(`.langs [value=${l}]`).evaluate(e => e.click()) } await u.p.waitForFunction(l => document.documentElement.lang === l, l)
     for (const path of paths) { await u.go(path); await u.p.evaluate(() => document.querySelectorAll('[data-step]').forEach(e => { e.hidden = false }))
       check(`fits a small phone in ${l} ${path}`, await u.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); const cut = await u.p.evaluate(tooWide); if (cut) console.log(l, path, cut); check(`no words are cut in ${l} ${path}`, !cut)
       const english = (await u.main()).match(/\b(sire|dam|stallion|mare|colt|filly|gelding|the|your|add|save|choose)\b/gi); if (english) console.log(l, path, english.join()); check(`no English left in ${l} ${path}`, !english) } }
