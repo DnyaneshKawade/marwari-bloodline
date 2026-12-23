@@ -510,6 +510,14 @@ await rohit.p.getByRole('link', { name: 'New foal: Khabar Foal' }).click(); awai
 await guest.go('/following'); check('news is for members', new URL(guest.p.url()).pathname === '/login'); await guest.go('/'); check('a visitor is not sent there', !(await guest.p.locator('main a[href="/following"]').count()))
 }
 
+// The foals of a stallion in numbers
+{
+const ganak = await virat.add({ name: 'Ganak', born: '2008-01-01' }), report = () => guest.p.locator('.foalreport'), look = async () => { await guest.go('/horse/' + ganak); await guest.tab('results') }
+const one = await virat.add({ name: 'Ganak Ek', born: '2020-01-01', colour: 'black', sire: { id: ganak } }); await virat.add({ name: 'Ganak Do', born: '2020-06-01', colour: 'black', sire: { id: ganak } }); await look(); check('two foals need no numbers', await report().count() === 0)
+await virat.add({ name: 'Ganak Teen', born: '2021-06-01', colour: 'bay', sire: { id: ganak } }); await look(); const rows = await report().locator('.bars li').allInnerTexts(); check('foals are counted by year and colour', rows.map(x => x.replace(/\s+/g, ' ').trim()).join('|') === '2021 1|2020 2|Black 2|Kumed (bay) 1')
+await claimShow(virat, one, 'Ganak Fair'); await look(); check('a show result that nobody checked does not count', !(await report().innerText()).includes('Ganak Fair')); await admin.answer('Ganak Fair', 'Verify'); await look(); check('a verified one does', (await report().innerText()).includes('1 foal with a verified show result') && (await report().innerText()).includes('First, Stallion'))
+}
+
 // Asking for a covering
 {
 const king = await virat.add({ name: 'Arzi King', born: '2015-01-01', stud: true }), rani = await rohit.add({ name: 'Arzi Rani', sex: 'female', born: '2016-01-01' }), dusri = await rohit.add({ name: 'Arzi Dusri', sex: 'female', born: '2016-02-01' }); await rohit.add({ name: 'Arzi Bachchi', sex: 'female', born: ago(300) })
@@ -641,7 +649,7 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
 const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, .seg label, .account, .language, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1 || e.matches('.language') && e.getBoundingClientRect().left < (document.querySelector('.top summary')?.getBoundingClientRect().right ?? 0))).map(e => e.textContent.trim()).join('; ')
 await guest.go('/'); await guest.p.selectOption('.language select', 'hi'); await guest.p.waitForFunction(() => document.documentElement.lang === 'hi'); check('language changes the page', (await guest.main()).includes('घोड़े'))
 await guest.go('/horse/' + prabhas); t = await guest.main(); check('language stays, in everyday words', t.includes('पिता') && !/\b(sire|dam|stallion|mare|colt|filly)\b/i.test(t))
-const open = ['/', '/ask', '/ask?h=' + prabhas, '/horse/' + prabhas, '/farms', farmPage, '/login', '/register'], own = [farmPage, '/saved', '/saved/' + raja, '/approvals', `/horse/${gelding}/edit`, `/horse/${raja}/edit`, `/horse/${kingId}/coverings`, `/horse/${raja}/transfer`], third = ['/add', '/profile', '/settings', '/requests', '/following', `/horse/${raja}/request`]
+const open = ['/', '/ask', '/ask?h=' + prabhas, '/horse/' + prabhas, '/horse/' + raja, '/farms', farmPage, '/login', '/register'], own = [farmPage, '/saved', '/saved/' + raja, '/approvals', `/horse/${gelding}/edit`, `/horse/${raja}/edit`, `/horse/${kingId}/coverings`, `/horse/${raja}/transfer`], third = ['/add', '/profile', '/settings', '/requests', '/following', `/horse/${raja}/request`]
 for (const u of [virat, rohit]) await u.p.setViewportSize({ width: 360, height: 740 })
 await Promise.all([[guest, open], [virat, own], [rohit, third]].map(async ([u, paths]) => {
   for (const l of ['hi', 'mr', 'pa', 'gu', 'ta', 'te', 'kn', 'ml']) { if (u === guest) { await u.go('/'); await u.p.selectOption('.language select', l) } else { await u.go('/settings'); await u.p.locator(`.langs [value=${l}]`).evaluate(e => e.click()) } await u.p.waitForFunction(l => document.documentElement.lang === l, l)

@@ -4,6 +4,7 @@ import type { Side } from '../../domain/photos'
 import type { Horse, Link, Node, Show, Status } from '../../domain/types'
 import { PREGNANCY } from '../../domain/breeding'
 import { KINDS, type Kind } from '../../domain/search'
+import { BEST_FIRST } from '../../domain/shows'
 import { db, type Sql } from '../db'
 import { ofTypes } from './search'
 
@@ -29,6 +30,20 @@ export type FoalCounts = Record<Kind | 'all' | 'sure', number>
 export async function foalCounts(id: number): Promise<FoalCounts> {
   const sql = db(), kinds = (Object.keys(KINDS) as Kind[]).map(k => sql`(count(*) filter (where true ${ofTypes([k])}))::int as ${sql(k)}`)
   return (await sql<FoalCounts[]>`select count(*)::int as all, (count(*) filter (where g.status = 'verified'))::int as sure, ${kinds.reduce((a, b) => sql`${a}, ${b}`)} from parentage g join horses h on h.id = g.foal_id where g.parent_id = ${id} and g.status <> 'rejected' and h.hold is null`)[0]
+}
+
+export type FoalReport = { years: { of: string; n: number }[]; colours: { of: string; n: number }[]; winners: { id: number; name: string; late: boolean; result: string; class: string; show: string; year: number; more: number }[]; won: number }
+/** The foals of a horse by year and colour, and what they won. Rejected and held ones do not count, as in the numbers above. */
+export async function foalReport(id: number): Promise<FoalReport> {
+  const sql = db(), foals = sql`select h.id, h.name, h.late, h.born, h.colour from parentage g join horses h on h.id = g.foal_id where g.parent_id = ${id} and g.status <> 'rejected' and h.hold is null`
+  const [years, colours, winners] = await Promise.all([
+    sql<{ of: string; n: number }[]>`select coalesce(to_char(born, 'YYYY'), '') as of, count(*)::int as n from (${foals}) f group by 1 order by 1 desc`,
+    sql<{ of: string; n: number }[]>`select colour as of, count(*)::int as n from (${foals}) f group by 1 order by 2 desc, 1`,
+    // Only results that were checked, and one line for each foal: its best known by the order of the results.
+    sql<(FoalReport['winners'][number] & { won: number })[]>`select x.*, (count(*) over ())::int as won from (select distinct on (f.id) f.id, f.name, f.late, s.result, s.class, s.show, s.year, (count(*) over (partition by f.id) - 1)::int as more
+      from (${foals}) f join shows s on s.horse_id = f.id and s.status = 'verified' order by f.id, array_position(${[...BEST_FIRST]}::text[], s.result), s.year desc) x order by array_position(${[...BEST_FIRST]}::text[], x.result), x.year desc limit 20`,
+  ])
+  return { years, colours, winners, won: winners[0]?.won ?? 0 }
 }
 
 const siblings = (id: number, sex: string | null) => db()`select o.foal_id as id, count(*)::int as shared, min(o.role) as by from parentage m join parentage o on o.role = m.role and o.parent_id = m.parent_id and o.foal_id <> m.foal_id and o.status <> 'rejected'

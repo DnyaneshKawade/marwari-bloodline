@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { ViewTransition, type ReactNode } from 'react'
 import { Confirm } from '@/components/Confirm'
 import { FollowButton, FollowProblem, FollowState } from '@/components/Follow'
+import { FoalsReport } from '@/components/FoalsReport'
 import { Form } from '@/components/Form'
 import { Icon } from '@/components/Icon'
 import { Pedigree } from '@/components/Pedigree'
@@ -35,7 +36,7 @@ import { cardUrl } from '@/server/card'
 import { getT, getWords } from '@/server/language'
 import { db } from '@/server/db'
 import { GENERATIONS } from '@/domain/relation'
-import { breederOfHorse, ancestorsOf, filesOf, foalCounts, foalsOf, getHorse, ownersOf, parentsOf, pregnancyOf, showsOf, siblingHorses } from '@/server/queries/horses'
+import { breederOfHorse, ancestorsOf, filesOf, foalCounts, foalReport, foalsOf, getHorse, ownersOf, parentsOf, pregnancyOf, showsOf, siblingHorses } from '@/server/queries/horses'
 import { follows } from '@/server/queries/farm'
 import { changesOf } from '@/server/queries/log'
 import { joinedInto } from '@/server/queries/joins'
@@ -59,7 +60,7 @@ export default async function HorsePage({ params, searchParams }: P) {
   if (!h || !canSee(me, h)) notFound()
   const type = typeof asked.foals === 'string' && Object.hasOwn(KINDS, asked.foals) ? asked.foals as Kind : undefined, most = type || asked.foals === 'all' ? 500 : FEW
   const t = await getT(), active = me?.status === 'active', edit = active && canEdit(me, h), owner = active && isOwner(me, h), sql = db(), admin = active && me.role === 'admin'
-  const [parents, nodes, foals, n, kin, history, foal, photos, lister, [move], [claim], shows, keeper, followed, breeder, [sale], changes] = await Promise.all([parentsOf([h.id]), ancestorsOf(h.id, GENERATIONS), foalsOf(h.id, most, type), foalCounts(h.id), siblingHorses(h.id, KIN), ownersOf(h.id), h.sex === 'female' ? pregnancyOf(h.id) : null, filesOf(h.id, 'photo'),
+  const [parents, nodes, foals, n, report, kin, history, foal, photos, lister, [move], [claim], shows, keeper, followed, breeder, [sale], changes] = await Promise.all([parentsOf([h.id]), ancestorsOf(h.id, GENERATIONS), foalsOf(h.id, most, type), foalCounts(h.id), foalReport(h.id), siblingHorses(h.id, KIN), ownersOf(h.id), h.sex === 'female' ? pregnancyOf(h.id) : null, filesOf(h.id, 'photo'),
     h.listed_by !== h.owner_id ? getPerson(h.listed_by) : null, edit ? sql<{ name: string; from_id: number }[]>`select p.name, t.from_id from transfers t join people p on p.id = t.to_id where horse_id = ${h.id}` : [], sql`select 1 from claims where horse_id = ${h.id}`, showsOf(h.id), h.owner_id ? getPerson(h.owner_id) : null, me && h.owner_id ? follows(me.id, h.owner_id) : false, breederOfHorse(h.id), active ? sql<{ phone: string | null }[]>`select phone from sales where horse_id = ${h.id} and to_id = ${h.owner_id} and (by_id = ${me.id} or ${admin})` : [], changesOf(h.id)])
   const id = <input type="hidden" name="horse" value={h.id} />, path = `/horse/${h.id}`, url = siteUrl + path, years = ageShown(h, today()), wins = shows.filter(s => s.status === 'verified').length
 
@@ -97,7 +98,8 @@ export default async function HorsePage({ params, searchParams }: P) {
   const results = <section><h2>{t(n.all === 1 ? 'Results: {n} foal' : 'Results: {n} foals', { n: n.all })}</h2><p className="hint">{t(h.sex === 'male' ? '{n} verified by the stallion owner' : '{n} verified by the mare owner', { n: n.sure })}</p>
     {n.all > FEW ? <nav className="row" aria-label={t('Type')}>{([undefined, ...Object.keys(KINDS) as Kind[]]).filter(k => !k || n[k]).map(k => <Link key={k ?? 'all'} className="chip" scroll={false} replace prefetch={false} aria-current={k === type ? 'true' : undefined} href={`${path}${k ? '?foals=' + k : ''}#results`}>{t(k ? KINDS[k] : 'All')} {n[k ?? 'all']}</Link>)}</nav> : null}
     <Tiles later rows={foals} note={k => <>{other(k) ? <small>{other(k)}</small> : null}<small className={k.link === 'verified' ? 'good' : 'open'}>{t(k.link === 'verified' ? 'Verified' : 'Not verified')}</small></>} />
-    {!type && n.all > foals.length ? <p><Link className="btn quiet" href={`${path}?foals=all#results`} scroll={false} replace>{t('See all {n}', { n: n.all })}</Link></p> : null}</section>
+    {!type && n.all > foals.length ? <p><Link className="btn quiet" href={`${path}?foals=all#results`} scroll={false} replace>{t('See all {n}', { n: n.all })}</Link></p> : null}
+    {n.all > 2 || report.won ? <FoalsReport r={report} all={n.all} /> : null}</section>
   const records = <section><h2>{t('Show records')}</h2>{shows.length ? <ul className="wins">{shows.map(s => <li key={s.id}><Icon name="award" size={30} /><div><b>{t(s.result)}</b><span>{t(s.class)}</span><span>{[s.show, s.place, s.year].filter(Boolean).join(', ')}</span>
         <Mark look={s.status === 'verified' ? 'yes' : 'wait'}>{t(s.status === 'verified' ? 'Verified' : 'Not verified')}</Mark></div>{edit ? <Confirm action={removeShow} label={t('Remove {name}', { name: `${s.show} ${s.year}` })} ask={t('Remove {name}?', { name: `${s.show} ${s.year}` })}>{id}<input type="hidden" name="show" value={s.id} /></Confirm> : null}</li>)}</ul> : null}
         {edit ? <details><summary className="btn quiet"><Icon name="plus" />{t('Add a show record')}</summary><Form action={addShow} className="fields panel">{id}<label>{t('Name of the show')}<input name="show" required maxLength={80} placeholder="Marwari Horse Show" /></label><label>{t('City')}<input name="place" maxLength={60} /></label><label>{t('Year')}<input name="year" required inputMode="numeric" maxLength={4} /></label>
