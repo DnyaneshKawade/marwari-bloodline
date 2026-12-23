@@ -1,3 +1,4 @@
+import { mailReady } from '@/server/mail'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
@@ -10,7 +11,7 @@ export default function Privacy() {
     <h2>Against copying</h2><p>So that nobody can copy the whole studbook, we note which horses and lists each member opens, for eight days, and admin sees who opened very many. For visitors we keep a code instead of the internet address. It changes every day and is deleted the next day.</p>
     <h2>What stays private</h2><p>The mobile number you registered with is seen only by you and admin. The number of a buyer who has not joined yet is seen only by the person who recorded the sale and admin. Your email address is not shown to other members. DNA reports and microchip numbers are seen only by the horse&apos;s owner, the member who listed the horse while its owner has not joined, and admin.</p>
     <h2>Google login</h2><p>If you use it, Google gives us your name, email address and an account id. We use them only to log you in. We never get your Google password, and we cannot read your mail, contacts or files.</p>
-    <h2>Login by email</h2><p>If you log in with a code, we send it to your email address through Gmail, a service of Google. We keep only a scrambled form of the code, for 10 minutes. We send no advertising.</p>
+    {mailReady ? <><h2>Login by email</h2><p>If you log in with a code, we send it to your email address through Gmail, a service of Google. We keep only a scrambled form of the code, for 10 minutes. We send no advertising.</p></> : null}
     <h2>Ask the studbook</h2><p>Your question is answered on our own server from the records that members can see. It is not sent to any AI company, and we do not save it. For one day we count how many questions came from your account or internet address.</p>
     <h2>Notifications</h2><p>Only if you turn them on, we keep the address that your browser gives us for sending them. A message goes through the service of your browser&apos;s maker, such as Google, Apple or Mozilla. It is encrypted, so they cannot read it. Turning notifications off or logging out removes the address.</p>
     <h2>Location</h2><p>We never ask your phone for its location. The state, district, taluka and address that you write are seen by members, the state and district by everyone. The exact place of a farm is shown only if its owner adds a Google Maps link.</p>

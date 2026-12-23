@@ -1,6 +1,6 @@
 # Log in with Google or a code by email
 
-Task: #143.
+Task: #143. Google only for now: #153.
 
 ## Rules
 
@@ -20,7 +20,9 @@ Task: #143.
 
 ## Settings
 
-`MAIL_USER` and `MAIL_PASSWORD` (a Gmail app password). Without them the old registration stays and admin sees the reason in Settings.
+`MAIL_USER` and `MAIL_PASSWORD` (a Gmail app password). Without them Google is the only way in for new members, and members with a password use "I have a password". Registering with a password comes back only when Google is not set up either. Admin sees the state of both under /admin.
+
+DK decided on 2026-12-23 to start with Google only. Codes by email come later.
 
 ## Database
 
