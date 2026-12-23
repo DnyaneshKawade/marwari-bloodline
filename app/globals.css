@@ -246,3 +246,4 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 .farmtick{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--yes);color:var(--bg);margin-left:6px;vertical-align:-3px;flex:none}.ownline .farmtick{color:var(--bg)!important}.farmtick .icon{stroke-width:3.2}
 .checked summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:44px;cursor:pointer;list-style:none}.checked summary::-webkit-details-marker{display:none}.checked p{margin:4px 0 0}
 .what .whole{white-space:nowrap}.checked .link{text-decoration:underline;text-underline-offset:4px}
+#changes details .line li:first-child::before{background:var(--sand)}
