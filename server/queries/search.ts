@@ -1,6 +1,6 @@
 import 'server-only'
 import { publicId } from '../../domain/access'
-import { nameKey } from '../../domain/breeding'
+import { nameKey, parentsLine } from '../../domain/breeding'
 import { AGES, HEIGHTS, stateOf, type Filters, type Kind } from '../../domain/search'
 import type { Wish } from '../../domain/find'
 import type { Hit, Horse } from '../../domain/types'
@@ -42,7 +42,7 @@ export async function searchHorses(f: Filters, page = 1) {
   const whole = f.state.filter(s => !f.district.some(d => stateOf(d) === s))
   const where = sql`hold is null ${f.q ? sql`and id in ${matches(f.q)}` : all} ${ofTypes(f.type)}
     ${f.state.length ? placed((state, district) => sql`${state} = any(${whole}) or ${district} || ', ' || ${state} = any(${f.district})`) : all}
-    ${f.colour.length ? sql`and colour = any(${f.colour})` : all} ${any(f.age.map(a => sql`born <= current_date - make_interval(years => ${AGES[a][1]}) and born > current_date - make_interval(years => ${AGES[a][2]})`))}
+    ${f.colour.length ? sql`and colour = any(${f.colour})` : all} ${f.age.length ? sql`and not late` : all} ${any(f.age.map(a => sql`born <= current_date - make_interval(years => ${AGES[a][1]}) and born > current_date - make_interval(years => ${AGES[a][2]})`))}
     ${any(f.height.map(a => sql`height >= ${HEIGHTS[a][1]} and height < ${HEIGHTS[a][2]}`))}
     ${f.dna ? sql`and dna = 'verified'` : all} ${f.stud ? sql`and at_stud` : all}`
   const [picked, [{ n }]] = await Promise.all([
@@ -57,7 +57,7 @@ export async function findHorses(w: Wish, among: number[] | null, most: number, 
   const sql = db(), all = sql``, { age, born, height, fee, sort } = w, months = (n: number) => sql`current_date - make_interval(months => ${n}::int)`
   const where = sql`hold is null ${among ? sql`and h.id = any(${among})` : all} ${w.q ? sql`and h.id in ${matches(w.q)}` : all} ${ofTypes(w.type)} ${w.colour.length ? sql`and colour = any(${w.colour})` : all}
     ${w.place.length ? placed((state, district, taluka) => sql`false ${w.place.reduce((a, p) => sql`${a} or (${state} = ${p.state} ${p.district ? sql`and ${district} = ${p.district}` : all} ${p.taluka ? sql`and ${taluka} = ${p.taluka}` : all})`, all)}`) : all}
-    ${age?.from !== undefined ? sql`and born <= ${months(age.from)}` : all} ${age?.to !== undefined ? sql`and born > ${months(age.to)}` : all}
+    ${age ? sql`and not late` : all} ${age?.from !== undefined ? sql`and born <= ${months(age.from)}` : all} ${age?.to !== undefined ? sql`and born > ${months(age.to)}` : all}
     ${born?.from !== undefined ? sql`and born >= make_date(${born.from}::int, 1, 1)` : all} ${born?.to !== undefined ? sql`and born < make_date(${born.to}::int + 1, 1, 1)` : all}
     ${height?.from !== undefined ? sql`and height >= ${height.from}` : all} ${height?.to !== undefined ? sql`and height <= ${height.to}` : all}
     ${fee || w.stud || sort === 'cheapest' || sort === 'dearest' ? sql`and at_stud` : all} ${fee?.from !== undefined ? sql`and stud_fee >= ${fee.from}` : all} ${fee?.to !== undefined ? sql`and stud_fee <= ${fee.to}` : all}
@@ -93,7 +93,7 @@ export async function suggest(q: string, sex?: 'male' | 'female') {
   const near = !horses.length && !farms.length && key.length > 2 ? await similar(q, sex) : []
   return { farms: [...farms], horses: [...horses, ...near].map(hitOf), similar: near.length > 0 }
 }
-export const hitOf = (h: Horse): Hit => ({ id: h.id, name: h.name, code: publicId(h.id), year: h.born?.slice(0, 4) ?? 'year not known', owner: h.owner_farm || h.owner_name || 'owner not known', photo: h.photo, colour: h.colour, parents: [h.sire_name, h.dam_name].filter(Boolean).join(' × ') })
+export const hitOf = (h: Horse): Hit => ({ id: h.id, name: h.name, late: h.late, code: publicId(h.id), year: h.born?.slice(0, 4) ?? 'year not known', owner: h.owner_farm || h.owner_name || 'owner not known', photo: h.photo, colour: h.colour, parents: parentsLine(h) })
 
 /** Totals for the home page, counted at most once a minute. */
 const g = globalThis as unknown as { totals?: { at: number; v: Promise<{ horses: number; farms: number; dna: number }> } }

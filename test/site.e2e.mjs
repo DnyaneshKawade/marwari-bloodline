@@ -274,6 +274,10 @@ check('narrows the relatives of a horse', (await askIt('Raja ke bachche Kerala m
 check('tells the details of one horse', (await askIt('Raja ka rang')).includes('Raja ka rang'))
 check('does not answer the opposite', (await askIt('stallions without dna')).includes('cannot leave something out'))
 check('a question cannot carry code', (await askIt('<img src=x onerror=alert(1)> ka baap')).length > 0 && !(await guest.p.locator('.answer img[src=x]').count()))
+// A horse that has died.
+await virat.go(`/horse/${raja}/edit`); await virat.p.locator('label', { has: virat.p.locator('[name=late]') }).click(); await virat.send('Save'); await guest.go('/horse/' + raja); check('a late horse is called so', await guest.p.innerText('h1') === 'Late Raja' && !(await guest.main()).includes('Available for stud service'))
+await guest.go('/horse/' + prabhas); check('also in the bloodline', (await guest.p.innerText('.tree')).includes('Late Raja')); await guest.go('/ask'); t = await askIt('Prabhas ka baap'); check('and in the assistant', t.includes('Late Raja hai')); check('which knows it', (await askIt('kya Raja zinda hai')).includes('nahi raha'))
+await virat.go(`/horse/${raja}/edit`); await virat.p.locator('label', { has: virat.p.locator('[name=late]') }).click(); await virat.send('Save'); await guest.go('/horse/' + raja); check('and a mistake can be corrected', await guest.p.innerText('h1') === 'Raja')
 // Admin looks at the site as a member, and can change nothing.
 const manage = async who => { await admin.go('/members'); const li = admin.p.locator('.people li', { hasText: who }); await li.locator('summary').click(); return li }
 await (await manage('Virat Stud')).locator('[name=reason]').fill('Cannot see his horses'); await admin.p.getByRole('button', { name: 'See as Virat Test' }).click(); await admin.p.locator('.looking').waitFor()

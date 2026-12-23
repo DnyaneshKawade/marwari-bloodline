@@ -14,7 +14,7 @@ export async function setInFoal(_: State, f: FormData) {
       await t`select pg_advisory_xact_lock(1)`
       const h = await lockHorse(t, id)
       if (!canEdit(me, h)) throw new Say('Only the owner can do this.')
-      if (h.sex !== 'female') throw new Say('Only a mare or filly can be in foal.')
+      if (h.sex !== 'female' || h.late) throw new Say('Only a mare or filly can be in foal.')
       const age = ageOn(h, covered)
       if (age !== null && age < MIN_MARE_DAYS) throw new Say('{name} was under 30 months old on that date.', { name: h.name })
       const s = await readParent(t, me, f, 'stallion', 'male')
