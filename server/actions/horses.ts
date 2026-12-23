@@ -1,7 +1,7 @@
 'use server'
-import { canEdit, publicId } from '../../domain/access'
+import { canEdit, isOwner, publicId } from '../../domain/access'
 import { TYPES, sexOf, type HorseType, damApprover, nameKey, parentProblem, sireApprover, typeProblem } from '../../domain/breeding'
-import { canStand } from '../../domain/stud'
+import { canStand, rupees } from '../../domain/stud'
 import type { Horse } from '../../domain/types'
 import { tooMany } from '../auth'
 import { settleSire } from '../coverings'
@@ -76,8 +76,12 @@ export async function editHorse(_: State, f: FormData) {
       }
       const [bred] = await t<{ id: number; name: string }[]>`select p.id, p.name from horses x join people p on p.id = x.breeder_id where x.id = ${id}`
       const breeder = await breederOf(t, f, h.owner_id, bred)
-      const stands = h.at_stud && canStand({ sex, gelding, late, ...b })
-      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, about = ${lines(f, 'about', 2000)}, height = ${tall.height}, measured_on = ${tall.measured_on}, microchip = ${microchip}, at_state = ${at.state}, at_district = ${at.district}, at_taluka = ${at.taluka}, at_address = ${at.address}, at_place = ${at.place}, breeder_id = ${breeder}, sex = ${sex}, gelding = ${gelding}, late = ${late}, at_stud = ${stands}, stud_fee = ${stands ? h.stud_fee : null}, stud_note = ${stands ? h.stud_note : ''} where id = ${id}`
+      // The form has these fields only for the owner and admin. Being late, or no stallion any more, ends stud service by itself.
+      const terms = f.has('at_stud') && (isOwner(me, h) || me.role === 'admin') ? stud(f) : { at_stud: h.at_stud, stud_fee: h.stud_fee, stud_note: h.stud_note }, male = sex === 'male' && !gelding && !late
+      if (male && terms.at_stud && !canStand({ sex, gelding, late, ...b })) throw new Say('{name} is too young for stud service. A colt can be offered from about two years.', { name })
+      const at_stud = male && terms.at_stud, stud_fee = at_stud ? terms.stud_fee : null, stud_note = at_stud ? terms.stud_note : ''
+      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, about = ${lines(f, 'about', 2000)}, height = ${tall.height}, measured_on = ${tall.measured_on}, microchip = ${microchip}, at_state = ${at.state}, at_district = ${at.district}, at_taluka = ${at.taluka}, at_address = ${at.address}, at_place = ${at.place}, breeder_id = ${breeder}, sex = ${sex}, gelding = ${gelding}, late = ${late}, at_stud = ${at_stud}, stud_fee = ${stud_fee}, stud_note = ${stud_note} where id = ${id}`
+      if (at_stud !== h.at_stud || stud_fee !== h.stud_fee || stud_note !== h.stud_note) await log(t, me, id, at_stud ? `At stud, covering charge ${stud_fee ? rupees(stud_fee) : 'on request'}` : 'Not at stud')
       if (late !== h.late) await log(t, me, id, late ? 'Marked as late' : 'No longer marked as late')
       if (late) await t`delete from pregnancies where mare_id = ${id}`
       // A new birth date can change who had to approve the parents.
