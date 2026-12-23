@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Form } from '@/components/Form'
 import { Icon } from '@/components/Icon'
 import { FREE_BYTES, WAITING_KINDS, WARN_AT, megabytes, percentUsed, waited, warnings } from '@/domain/admin'
+import { saveContact } from '@/server/actions/contact'
 import { googleOff } from '@/server/google'
 import { needAdmin } from '@/server/page'
 import { byWeek, databaseBytes, siteState, waitingByKind } from '@/server/queries/admin'
+import { complaintsContact } from '@/server/queries/contact'
 import { store } from '@/server/store'
 
 // Only admin sees this page, so it is in English.
@@ -14,8 +17,8 @@ const short = (s: string) => new Date(s).toLocaleDateString('en-IN', { day: 'num
 
 /** What needs attention, what was added and whether the site is well, on one page. */
 export default async function Admin() {
-  const me = await needAdmin(), [waiting, weeks, bytes, site] = await Promise.all([waitingByKind(me), byWeek(), databaseBytes(), siteState()])
-  const now = new Date(), used = percentUsed(bytes), alarms = warnings({ bytes, backup: site.backup, daily: site.daily }, now), total = waiting.reduce((n, w) => n + w.n, 0)
+  const me = await needAdmin(), [waiting, weeks, bytes, site, contact] = await Promise.all([waitingByKind(me), byWeek(), databaseBytes(), siteState(), complaintsContact()])
+  const now = new Date(), used = percentUsed(bytes), alarms = warnings({ bytes, backup: site.backup, daily: site.daily, contact: contact.email }, now), total = waiting.reduce((n, w) => n + w.n, 0)
   return <div className="w page admin"><h1>Admin</h1>
     {alarms.map(a => <p className="note alarm" role="alert" key={a}>{a}</p>)}
     <section><h2>{total ? `${total} waiting for you` : 'Nothing is waiting for you'}</h2>{total ? <ul className="rows">{Object.keys(WAITING_KINDS).flatMap(k => waiting.filter(w => w.kind === k)).map(w => <li key={w.kind}><Link href={`/approvals#${w.kind}`}><b className="howmany">{w.n}</b><span><b>{WAITING_KINDS[w.kind]}</b>{w.oldest ? <small>{waited(w.oldest, now)}</small> : null}</span><Icon name="next" size={18} /></Link></li>)}</ul> : null}</section>
@@ -26,5 +29,7 @@ export default async function Admin() {
       <dt>Last backup</dt><dd>{site.backup ? day(site.backup) : 'Not noted yet'}<small>{site.backup ? 'Runs every Monday and Thursday at 2 AM.' : 'The date appears here after the next one, Monday or Thursday at 2 AM.'}</small></dd>
       <dt>Reminders</dt><dd>{site.daily ? `Last sent out on ${day(site.daily)}` : 'Not run yet'}<small>Every morning.</small></dd>
       <dt>Google login</dt><dd>{googleOff ? 'Off' : 'On'}{googleOff ? <small>{googleOff}</small> : null}</dd></dl></section>
+    <section id="contact"><h2>Complaints contact</h2><p>Shown to everybody on the <Link href="/terms#complaints">Terms page</Link>. Indian law asks for a real name and an address that somebody reads.</p>
+      <Form action={saveContact} className="fields"><label>Name<input name="name" defaultValue={contact.name} required maxLength={60} /></label><label>Email<input name="email" type="email" defaultValue={contact.email} required maxLength={120} /></label><div><button>Save</button></div></Form></section>
     <section><h2>Tools</h2><ul className="rows"><li><Link href="/members"><Icon name="user" /><span><b>Members</b></span><Icon name="next" size={18} /></Link></li><li><Link href="/duplicates"><Icon name="pair" /><span><b>Duplicate horses</b></span><Icon name="next" size={18} /></Link></li><li><Link href="/log"><Icon name="edit" /><span><b>Activity log</b></span><Icon name="next" size={18} /></Link></li><li><Link href="/notices"><Icon name="bell" /><span><b>Notices to members</b></span><Icon name="next" size={18} /></Link></li>{(['members', 'horses'] as const).map(x => <li key={x}><a href={`/admin/download/${x}`} download><Icon name="list" /><span><b>{x === 'members' ? 'Members' : 'Horses'} as an Excel file</b><small>{x === 'members' ? 'With mobile numbers, so keep it safe. No passwords.' : 'With sire, dam and owner. No DNA reports.'}</small></span></a></li>)}</ul></section></div>
 }

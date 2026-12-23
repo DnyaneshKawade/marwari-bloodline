@@ -221,7 +221,7 @@ for (const old of ['/near', '/match']) { await guest.go(old); check('an old link
 // The bar at the bottom of a phone, and the links in the footer
 for (const [who, u, tabs] of [['member', virat, [['Horses', '/'], ['Add', '/add'], [/^Approvals/, '/approvals'], ['Settings', '/settings']]], ['guest', guest, [['Horses', '/'], ['Join', '/register'], ['Farms', '/farms'], ['Log in', '/login']]]]) {
   await u.go('/privacy'); await u.p.locator('.tabs button').click(); check(`${who}: bottom Search opens`, await u.p.locator('dialog[open] input').first().isVisible()); await u.p.keyboard.press('Escape')
-  for (const [bar, links] of [['.tabs', tabs], ['footer', [['Stud farms', '/farms'], ['Privacy', '/privacy']]]]) for (const [name, path] of links) {
+  for (const [bar, links] of [['.tabs', tabs], ['footer', [['Stud farms', '/farms'], ['Terms', '/terms'], ['Privacy', '/privacy']]]]) for (const [name, path] of links) {
     await u.go(path === '/privacy' ? '/farms' : '/privacy'); await u.p.locator(bar).getByRole('link', { name, exact: typeof name === 'string' }).click()
     const ok = await u.p.waitForURL(x => x.pathname === path).then(() => u.p.locator('main h1').first().waitFor()).then(() => true, () => false); check(`${who}: ${bar} ${name} opens its page`, ok) }
 }
@@ -456,6 +456,19 @@ await guest.go(farmPage); await guest.p.getByRole('link', { name: 'Follow', exac
 await rohit.go(farmPage); await rohit.p.getByRole('button', { name: 'Follow', exact: true }).click(); await rohit.p.getByRole('button', { name: 'Following' }).waitFor(); check('following counts at once', await followers(rohit) === '1'); await rohit.p.waitForLoadState('networkidle'); await guest.go(farmPage); check('and for everybody', await followers(guest) === '1')
 await rohit.go(farmPage); await rohit.p.getByRole('button', { name: 'Following' }).click(); await rohit.p.getByRole('button', { name: 'Follow', exact: true }).waitFor(); await rohit.p.waitForLoadState('networkidle'); await rohit.go(farmPage); check('and can be stopped', await followers(rohit) === '0' && await rohit.p.getByRole('button', { name: 'Follow', exact: true }).count() === 1)
 await virat.go(farmPage); check('the owner edits and shares instead', await virat.p.getByRole('link', { name: 'Edit profile' }).count() === 1 && await virat.p.getByRole('button', { name: 'Share profile' }).count() === 1 && await virat.p.getByText('Follow', { exact: true }).count() === 0)
+
+// Terms and the complaints contact
+{
+await guest.go('/terms'); t = await guest.main(); check('the terms say that the dummy address does not work yet', t.includes('complaints@example.com') && t.includes('does not work yet'))
+await guest.p.getByRole('link', { name: 'हिन्दी में पढ़ें' }).click(); await guest.p.getByRole('heading', { name: 'नियम', exact: true }).waitFor(); check('they are in Hindi too', (await guest.main()).includes('शिकायत'))
+const fresh = await person(); await fresh.go('/register'); check('the registration form links to the terms', await fresh.p.locator('main a[href="/terms"]').count() === 1)
+await virat.go('/settings'); check('and so does Settings', await virat.p.locator('main a[href="/terms"]').count() === 1)
+await admin.go('/admin'); check('admin is warned about the dummy', (await admin.main()).includes('still a dummy'))
+const save = async (name, email) => { await admin.p.fill('#contact [name=name]', name); await admin.p.fill('#contact [name=email]', email); await admin.p.locator('#contact button').click() }
+await save('Asha Desk', 'desk@studbook'); await admin.p.locator('#contact .err').waitFor(); check('half an address is refused', true)
+await save('Asha Desk', 'desk@studbook.in'); await admin.p.locator('#contact .ok').waitFor(); await guest.go('/terms'); t = await guest.main(); check('the new contact shows at once', t.includes('Asha Desk') && t.includes('desk@studbook.in') && !t.includes('does not work yet'))
+await admin.go('/admin'); check('and the warning is gone', !(await admin.main()).includes('still a dummy'))
+}
 
 // Bred here: the breeder comes from the owner of the dam
 {
