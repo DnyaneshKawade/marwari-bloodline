@@ -1,0 +1,1 @@
+export const MAX_SAVED = 500, MAX_LISTS = 30, LIST_NAME = 40
