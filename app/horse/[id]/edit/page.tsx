@@ -17,6 +17,7 @@ import { Outline } from '@/components/Outline'
 import { SideChoice } from '@/components/SideChoice'
 import { VideoFields } from '@/components/VideoFields'
 import { videosOf } from '@/server/queries/videos'
+import { SaleFields } from '@/components/SaleFields'
 import { StudFields } from '@/components/StudFields'
 import { addFile, makeCover, removePhoto, setSide } from '@/server/actions/files'
 import { breederOfHorse, filesOf, parentsOf, pregnancyOf } from '@/server/queries/horses'
@@ -49,6 +50,7 @@ export default async function Edit({ params }: { params: Promise<{ id: string }>
     <div className="two"><label>{t('Date of birth')}<input name="born" type="date" max={today()} defaultValue={h.born_year_only ? '' : h.born ?? ''} /></label><label>{t('Or only the birth year')}<input name="year" inputMode="numeric" maxLength={4} defaultValue={h.born_year_only ? h.born?.slice(0, 4) : ''} /></label></div>
     <label className="tick"><input type="checkbox" name="late" value="yes" defaultChecked={h.late} />{t('Late (this horse has died)')}</label>
     {stands ? <div className="forstud" id="stud"><StudFields on={h.at_stud} fee={h.stud_fee} note={h.stud_note} />{me.id === h.owner_id && !h.owner_contact ? <p className="hint">{t('Your number is hidden, so mare owners cannot call you.')} <Link href="/profile">{t('Show a contact number')}</Link></p> : null}</div> : null}
+    {stands && !h.late ? <div className="fields" id="sale"><SaleFields on={h.for_sale} price={h.sale_price} note={h.sale_note} />{me.id === h.owner_id && !h.owner_contact ? <p className="hint">{t('Your number is hidden, so buyers cannot call you.')} <Link href="/profile">{t('Show a contact number')}</Link></p> : null}</div> : null}
     <BreederFields start={!bred ? 'unknown' : bred.id === h.owner_id ? 'same' : 'other'} name={bred && bred.id !== h.owner_id ? bred.name : ''} />
     <LongText name="about" label={t('Description, if you like')} max={2000} start={h.about} placeholder={t('Nature, height, training, achievements, anything a buyer or breeder would ask')} />
     <LocationField optional legend={t('Where the horse is')} start={{ state: h.at_state, district: h.at_district, taluka: h.at_taluka }} address={h.at_address} /><p className="hint">{t("Leave the location empty if the horse is at its owner's place.")}</p>

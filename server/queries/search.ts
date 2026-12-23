@@ -53,7 +53,7 @@ export async function searchHorses(f: Filters, page = 1) {
     ${f.state.length ? placed((state, district) => sql`${state} = any(${whole}) or ${district} || ', ' || ${state} = any(${f.district})`) : all}
     ${f.colour.length ? sql`and colour = any(${f.colour})` : all} ${f.age.length ? sql`and not late` : all} ${any(f.age.map(a => sql`born <= current_date - make_interval(years => ${AGES[a][1]}) and born > current_date - make_interval(years => ${AGES[a][2]})`))}
     ${any(f.height.map(a => sql`height >= ${HEIGHTS[a][1]} and height < ${HEIGHTS[a][2]}`))}
-    ${f.dna ? sql`and dna = 'verified'` : all} ${f.stud ? sql`and at_stud` : all}
+    ${f.dna ? sql`and dna = 'verified'` : all} ${f.stud ? sql`and at_stud` : all} ${f.sale ? sql`and for_sale` : all}
     ${within({ fee: limits(f.fee) ?? undefined, age: limits(f.months) ?? undefined, height: limits(f.inches) ?? undefined, born: limits(f.born) ?? undefined })}`
   const [picked, [{ n }]] = await Promise.all([
     sql<{ id: number }[]>`select id from horses where ${where} order by born desc nulls last, id desc limit ${PAGE} offset ${(page - 1) * PAGE}`,

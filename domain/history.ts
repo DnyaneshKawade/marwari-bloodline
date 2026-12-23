@@ -12,7 +12,7 @@ const PUBLIC: [RegExp, string, boolean?][] = [
   [/^Sent a DNA report$/, later('DNA report sent')], [/^DNA report: verified$/, later('DNA verified'), true], [/^DNA report: mismatch$/, later('DNA did not match'), true],
   [/^Joined with the duplicate /, later('Joined with a duplicate entry'), true], [/^Took the join of /, later('Separated from a duplicate entry'), true],
   [/^Edited details.*: was .+, born /, later('Name or birth date changed')],
-  [/^Added (?!show record: |a photo$)/, later('Added to the studbook')],
+  [/^Added (?!show record: |a photo$|a video link$)/, later('Added to the studbook')],
 ]
 export function publicChange(what: string): Change | null {
   for (const [line, text, byAdmin] of PUBLIC) { const m = line.exec(what); if (m) return { text, name: m.groups?.name, byAdmin } }

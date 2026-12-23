@@ -666,6 +666,16 @@ for (const x of ['Fair in Pushkar', 'Only Gujarat', 'Only Rajasthan', 'Next week
 check('a removed notice is gone', (await shown(rohit)).length === 0); await admin.go('/log'); t = await admin.main(); check('notices are in the log', t.includes('Wrote a notice for Rajasthan') && t.includes('Removed a notice: Fair in Pushkar'))
 }
 
+// Horses for sale
+{
+  const pick = v => virat.p.locator('#sale label', { has: virat.p.locator(`[name=for_sale][value=${v}]`) }).click(), edit = () => virat.go('/horse/' + raja + '/edit'), offer = u => u.p.locator('#sale')
+  await edit(); check('the price shows only for a horse for sale', !await virat.p.locator('[name=price]').isVisible()); await pick('yes'); await virat.p.fill('[name=price]', 'many'); await virat.send('Save'); check('a wrong price is refused', (await virat.main()).includes('Enter the price in rupees'))
+  await virat.p.fill('[name=price]', '2,50,000'); await virat.p.fill('[name=sale_note]', 'Only to a good home'); await virat.send('Save'); await virat.p.waitForURL(u => !u.pathname.endsWith('/edit')); await rohit.go('/horse/' + raja); check('a member sees the price and the terms', /For sale[\s\S]*₹2,50,000[\s\S]*good home/.test(await offer(rohit).innerText()))
+  await rohit.go('/horses?sale=1'); check('the filter finds it, with its price', await rohit.p.locator('.card').count() === 1 && (await rohit.main()).includes('₹2,50,000')); await out.go('/horse/' + raja); check('a visitor does not see the price', !(await out.p.content()).includes('2,50,000'))
+  await rohit.go('/horse/' + raja); await rohit.p.getByRole('tab', { name: 'Details' }).click().catch(() => {}); check('the price is not in the public list of changes', !(await rohit.p.locator('#changes').innerText().catch(() => '')).includes('price'))
+  await edit(); await virat.p.fill('[name=price]', ''); await virat.send('Save'); await virat.p.waitForURL(u => !u.pathname.endsWith('/edit')); await virat.go('/horse/' + raja); check('without a price the owner is asked', (await offer(virat).innerText()).includes('Ask the owner'))
+  await edit(); await pick('no'); await virat.send('Save'); await virat.p.waitForURL(u => !u.pathname.endsWith('/edit')); await virat.go('/horse/' + raja); check('and it can be taken back', await offer(virat).count() === 0)
+}
 // Videos from other sites
 {
   const asked = []; await virat.c.route(/instagram\.com|youtube|facebook\.com/, r => { asked.push(r.request().url()); return r.fulfill({ contentType: 'text/html', body: 'player' }) })
@@ -692,7 +702,7 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
   const crawler = await person(); await crawler.c.setExtraHTTPHeaders({ 'x-forwarded-for': '203.0.113.9' }); await crawler.go('/'); check('no person sees the trap', await crawler.p.locator('a[href="/horses/export"]').count() === 1 && !await crawler.p.locator('a[href="/horses/export"]').isVisible())
   await crawler.c.request.get(site + '/horses/export'); await crawler.go('/horse/' + raja); check('a program that follows it has to log in', (await crawler.main()).includes('Many horses were opened'))
   await robot.c.request.get(site + '/horses/export'); await robot.go('/horse/' + raja); check('a member is not stopped by it', !shut(await robot.main())); await admin.go('/admin'); check('but admin is told', (await admin.p.locator('#busy').innerText()).includes('hidden link'))
-  const searches = await Promise.all(Array.from({ length: 130 }, () => robot.c.request.get(site + '/api/search?q=raja').then(r => r.status()))); check('searches without a pause are refused', searches.includes(429) && searches.filter(x => x === 200).length <= 90)
+  const searches = await Promise.all(Array.from({ length: 200 }, () => robot.c.request.get(site + '/api/search?q=raja').then(r => r.status()))); check('searches without a pause are refused', searches.includes(429) && searches.filter(x => x === 200).length <= 180) // the minute may change in between, so up to twice 90 are answered
 }
 // The home of a member
 {
