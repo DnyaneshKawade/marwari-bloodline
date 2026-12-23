@@ -1,9 +1,10 @@
 'use server'
 import { canEdit, publicId } from '../../domain/access'
-import { PREGNANCY, TYPES, sexOf, type HorseType, damApprover, days, nameKey, parentProblem, sireApprover, typeProblem } from '../../domain/breeding'
+import { TYPES, sexOf, type HorseType, damApprover, nameKey, parentProblem, sireApprover, typeProblem } from '../../domain/breeding'
 import { canStand } from '../../domain/stud'
 import type { Horse } from '../../domain/types'
 import { tooMany } from '../auth'
+import { settleSire } from '../coverings'
 import { db } from '../db'
 import { Say, type State, birth, chip, colour, date, height, member, lines, location, num, run, stud, text } from '../form'
 import { breederOf, crowded, duplicateOf, insertHorse, link, lockHorse, log, outsider, owners, readParent, setStud } from '../records'
@@ -36,13 +37,7 @@ export async function addHorse(_: State, f: FormData) {
       if (terms?.at_stud && f.get('late') !== 'yes') await setStud(t, me, { id, name, sex, gelding, ...b }, terms)
       const foal = { id, ...b }
       const s = sire && await link(t, me, foal, 'sire', sire, covered), d = dam && await link(t, me, foal, 'dam', dam, null)
-      // The stallion owner already confirmed this covering, so the foal needs no second approval.
-      if (s && d?.ok && b.born && !b.born_year_only) {
-        const [p] = await t<{ covered_on: string; approver_id: number | null }[]>`select covered_on, approver_id from pregnancies where mare_id = ${d.parent} and stallion_id = ${s.parent} and status = 'verified'`
-        if (p && Math.abs(days(p.covered_on, b.born) - PREGNANCY.usual) < 45) {
-          await t`update parentage set status = 'verified', approver_id = ${p.approver_id}, covered_on = ${p.covered_on}, decided_at = now() where foal_id = ${id} and role = 'sire'`
-        }
-      }
+      if (s && d) await settleSire(t, id)
       // The foal is here, so its mare is no longer waiting for it.
       if (d && b.born && !b.born_year_only) await t`delete from pregnancies where mare_id = ${d.parent} and covered_on < ${b.born}`
       if (photo) await saveFile(t, me, { horse: id }, 'photo', photo)
@@ -70,7 +65,7 @@ export async function editHorse(_: State, f: FormData) {
         const [v] = await t`select 1 from parentage where status = 'verified' and approver_id is distinct from ${me.id} and (foal_id = ${id} or parent_id = ${id})`
         if (v || h.dna === 'verified') throw new Say('This horse has verified records, so only admin can change its name or birth.')
       }
-      if (sex !== h.sex && (await t`select 1 from parentage where parent_id = ${id} and status <> 'rejected' union all select 1 from pregnancies where mare_id = ${id} or stallion_id = ${id}`).length) throw new Say('This horse already has foals or coverings, so a stallion or colt cannot become a mare or filly, or the other way round.')
+      if (sex !== h.sex && (await t`select 1 from parentage where parent_id = ${id} and status <> 'rejected' union all select 1 from pregnancies where mare_id = ${id} or stallion_id = ${id} union all select 1 from coverings where status <> 'rejected' and (mare_id = ${id} or stallion_id = ${id})`).length) throw new Say('This horse already has foals or coverings, so a stallion or colt cannot become a mare or filly, or the other way round.')
       const parents = await t<(Horse & { role: string; covered_on: string | null })[]>`select h.*, g.role, g.covered_on from parentage g join horse_now h on h.id = g.parent_id where g.foal_id = ${id} and g.status <> 'rejected'`
       const s = parents.find(p => p.role === 'sire') ?? null, d = parents.find(p => p.role === 'dam') ?? null
       const bad = parentProblem(b, s, d, s?.covered_on ?? null)
@@ -104,7 +99,7 @@ export async function removeHorse(_: State, f: FormData) {
       await t`select pg_advisory_xact_lock(1)`
       const h = await lockHorse(t, id)
       if (!canEdit(me, h) || f.get('sure') !== 'yes') throw new Say('Only the owner can do this.')
-      if ((await t`select 1 from parentage where parent_id = ${id} and status <> 'rejected' union all select 1 from pregnancies where stallion_id = ${id}`).length) throw new Say('This horse has foals in the register, so it cannot be removed.')
+      if ((await t`select 1 from parentage where parent_id = ${id} and status <> 'rejected' union all select 1 from pregnancies where stallion_id = ${id} union all select 1 from coverings where status = 'verified' and (mare_id = ${id} or stallion_id = ${id})`).length) throw new Say('This horse has foals or coverings in the register, so it cannot be removed.')
       const kept = await t<{ id: string; stored: boolean }[]>`select id, stored from files where horse_id = ${id}`
       await t`delete from horses where id = ${id}`
       await log(t, me, id, `Removed ${h.name}, born ${h.born ?? 'not known'}, owner ${h.owner_name ?? 'not known'}`)

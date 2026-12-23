@@ -1,6 +1,7 @@
 'use server'
 import { canEdit } from '../../domain/access'
 import { parentProblem } from '../../domain/breeding'
+import { settleSire } from '../coverings'
 import { db } from '../db'
 import { Say, type State, date, member, num, run } from '../form'
 import { crowded, link, lockHorse, log, readParent } from '../records'
@@ -19,6 +20,7 @@ export async function addParent(_: State, f: FormData) {
       const bad = parentProblem(h, role === 'sire' ? p : null, role === 'dam' ? p : null, covered)
       if (bad) throw new Say(...bad)
       await link(t, me, h, role, p, covered, role === 'dam' && !!(await crowded(t, p, h, id)))
+      await settleSire(t, id)
       if (h.dna === 'verified') await t`update horses set dna = 'sent' where id = ${id}` // the report must be checked against the new parent
     })
     return { to: '/horse/' + id }
