@@ -506,6 +506,7 @@
  "Third": "तीसरा",
  "This Google account is already connected to another member.": "यह Google खाता पहले से किसी और सदस्य से जुड़ा है।",
  "This account is blocked. Please contact admin.": "यह खाता ब्लॉक है। एडमिन से संपर्क करें।",
+ "This account is blocked. Reason: {reason}. Please contact admin.": "यह खाता ब्लॉक है। कारण: {reason}। एडमिन से संपर्क करें।",
  "This account uses Google. Press Continue with Google.": "यह खाता Google से चलता है। “Google से जारी रखें” दबाएँ।",
  "This birth date does not fit its foal {name}.": "यह जन्म तारीख इसके बच्चे {name} से मेल नहीं खाती।",
  "This browser cannot show notifications.": "यह ब्राउज़र सूचनाएँ नहीं दिखा सकता।",

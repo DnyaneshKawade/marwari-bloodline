@@ -1,8 +1,8 @@
 'use server'
 import type { Side } from '../../domain/join'
 import { db } from '../db'
-import { admin, num, run, type State } from '../form'
-import { join, refuse, unjoin } from '../joins'
+import { admin, num, run, type State, refuse } from '../form'
+import { join, unjoin } from '../joins'
 
 // Only admin can do these, so the answers are in English.
 export async function joinHorses(_: State, f: FormData) {

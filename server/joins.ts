@@ -4,7 +4,7 @@ import { type Birth, damApprover, ownerOn, sireApprover } from '../domain/breedi
 import { UNDO_DAYS, compare, joined, type Entry, type Side } from '../domain/join'
 import type { Me } from '../domain/types'
 import type { Sql, Tx } from './db'
-import { Say } from './form'
+import { Say, refuse } from './form'
 import { log, owners } from './records'
 
 type Row = Record<string, unknown>
@@ -16,8 +16,6 @@ type Undo = {
   dropped: Record<string, Row[]>
   moved: { foals: [number, string][]; files: string[]; covers: string[]; shows: number[]; reports: number[]; mares: number[]; asMare: number[]; asStallion: number[]; inFoal: boolean; open: string[] }
 }
-/** Only admin can meet these, so they are in English and not in the lists of words. */
-export const refuse = (why: string) => new Say(why)
 const OPEN = ['transfers', 'sales', 'claims']
 
 export const entry = async (t: Sql, id: number) => (await t<Entry[]>`select h.*, x.breeder_id, b.name as breeder, l.name as lister, s.parent_id as sire_id, d.parent_id as dam_id,

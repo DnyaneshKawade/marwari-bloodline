@@ -20,6 +20,8 @@ export class Say extends Error {
   values?: Values
   constructor(english: string, values?: Values) { super(english); this.values = values }
 }
+/** The same for what only admin can meet. It is in English and not in the lists of words. */
+export const refuse = (why: string) => new Say(why)
 type Values = Record<string, string | number>
 
 export type Result = { to?: string; ok?: string }

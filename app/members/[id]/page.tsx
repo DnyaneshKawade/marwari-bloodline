@@ -1,0 +1,37 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { Confirm } from '@/components/Confirm'
+import { Form } from '@/components/Form'
+import { Icon } from '@/components/Icon'
+import { STATUS } from '@/domain/members'
+import { resetPassword, setMember } from '@/server/actions/accounts'
+import { addNote, removeNote } from '@/server/actions/members'
+import { startView } from '@/server/actions/support'
+import { needAdmin } from '@/server/page'
+import { fullMember, notesOn, reportsAbout } from '@/server/queries/members'
+
+// Only admin sees this page, so it is in English.
+export const metadata: Metadata = { title: 'Member' }
+const day = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+
+export default async function MemberPage({ params }: { params: Promise<{ id: string }> }) {
+  const me = await needAdmin(), p = await fullMember(+(await params).id)
+  if (!p) notFound()
+  const [notes, reports] = await Promise.all([notesOn(p.id), reportsAbout(p.id)]), id = <input type="hidden" name="id" value={p.id} />, other = p.id !== me.id
+  const ways = [p.password && 'Password', p.google && 'Google'].filter(Boolean).join(' and ')
+  return <div className="w page admin"><p><Link href="/members">Members</Link></p><h1>{p.name}</h1><p>{[p.farm, p.place].filter(Boolean).join(', ')}</p>
+    {p.status === 'blocked' ? <p className="note alarm">Blocked. {p.block_reason ? `The member reads this reason: ${p.block_reason}.` : 'No reason was written.'}</p> : p.status === 'new' ? <p className="note">Waiting for your approval.</p> : null}
+    <div className="row"><a className="btn" href={`tel:+91${p.phone}`}><Icon name="phone" />Call {p.phone}</a>{p.status !== 'blocked' && p.role === 'member' ? <Link className="btn quiet" href={`/farm/${p.id}`}>Public page</Link> : null}</div>
+    <section><ul className="counts">{([[p.owned, 'Horses owned'], [p.listed, 'Horses listed'], [p.photos, 'Photos added'], [p.asked, 'Approvals waiting']] as const).map(([n, what]) => <li key={what}><span><b>{n.toLocaleString('en-IN')}</b><span>{what}</span></span></li>)}</ul></section>
+    <section><h2>Account</h2><dl className="facts"><dt>Status</dt><dd>{p.role === 'admin' ? 'Admin' : STATUS[p.status]}</dd><dt>Joined</dt><dd>{day(p.created_at)}</dd><dt>Last login</dt><dd>{p.last_login ? day(p.last_login) : 'Not known'}<small>A login lasts up to 90 days, so the member may have been here since.</small></dd><dt>Logs in with</dt><dd>{ways}</dd>{p.email ? <><dt>Email</dt><dd>{p.email}</dd></> : null}</dl>
+      <p><Link href={`/log?who=${p.id}`}>Everything this member did</Link></p></section>
+    <section><h2>Reports about their horses</h2>{reports.length ? <ul className="people">{reports.map(r => <li key={r.id}><b>{r.reason}</b><small><Link href={`/horse/${r.horse_id}`} prefetch={false}>{r.horse}</Link>, {r.open ? 'open' : 'closed'}. Sent by {r.who}, {day(r.at)}</small></li>)}</ul> : <p>Nobody reported a mistake.</p>}</section>
+    <section><h2>Private notes</h2><p className="hint">Only admin can read these. The member never sees them.</p>{notes.length ? <ul className="people">{notes.map(n => <li key={n.id}><span className="noted">{n.note}</span><small>{n.who}, {day(n.at)}</small><div><Confirm action={removeNote} ask="Remove this note?" text="Remove" yes="Yes, remove"><input type="hidden" name="id" value={n.id} /></Confirm></div></li>)}</ul> : null}
+      <Form key={notes[0]?.id ?? 0} action={addNote} className="fields">{id}<label>New note<textarea name="note" rows={3} maxLength={1000} required /></label><div><button>Save note</button></div></Form></section>
+    {other ? <section id="manage"><h2>Manage</h2>
+      {p.status === 'active' ? null : <Form action={setMember}>{id}<button name="status" value="active">{p.status === 'blocked' ? 'Unblock' : 'Approve'}</button></Form>}
+      {p.status === 'blocked' ? null : <details><summary className="btn quiet"><Icon name="lock" />Block</summary><Form action={setMember} className="fields panel">{id}<label>Why? The member reads this when logging in.<input name="reason" autoComplete="off" minLength={5} maxLength={200} required /></label><p className="hint">They are logged out on every phone at once. Their horses stay in the studbook, and you get their approvals.</p><div><button name="status" value="blocked">Block {p.name}</button></div></Form></details>}
+      <details><summary className="btn quiet">Set a new password</summary><Form action={resetPassword} className="fields panel">{id}<label>New password<input name="password" autoComplete="off" minLength={8} required /></label><div><button>Set password</button></div></Form></details>
+      {p.role === 'member' && p.status !== 'blocked' ? <details><summary className="btn quiet">See the site as this member</summary><Form action={startView} className="fields panel">{id}<label>What do you want to check?<input name="reason" autoComplete="off" minLength={5} maxLength={200} required /></label><p className="hint">You can look for 15 minutes and change nothing. The member sees the date and this reason under Settings.</p><div><button>See as {p.name}</button></div></Form></details> : null}</section> : null}</div>
+}
