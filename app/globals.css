@@ -234,3 +234,7 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 /* Several answers at once. The bar comes above the tabs once something is ticked. */
 .pickbox{justify-self:start;min-height:44px;align-items:center!important}.many{margin-top:4px}.many.on{position:sticky;bottom:calc(64px + var(--safe));z-index:5;background:var(--bg);border-top:1px solid var(--line);margin-inline:-18px;padding:10px 18px}.many .row{align-items:center}
 @media(min-width:860px){.many.on{bottom:0;margin-inline:0;padding-inline:0}}
+/* Notices of admin, below the header */
+.notices>div{background:var(--soft);border-bottom:1px solid var(--line)}.notices .w{display:flex;align-items:flex-start;gap:12px;padding-block:6px}.notices svg{flex:none}.notices .w>svg{margin-top:12px;color:var(--hot)}.notices p{flex:1;min-width:0;margin:0;padding-block:10px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.notices button{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;background:none;color:var(--ink);border:0;margin-right:-12px}
+.langmore summary{cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:44px;display:flex;align-items:center}
