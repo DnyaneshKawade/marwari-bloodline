@@ -24,7 +24,7 @@ export class Say extends Error {
 export const refuse = (why: string) => new Say(why)
 type Values = Record<string, string | number>
 
-export type Result = { to?: string; ok?: string }
+export type Result = { to?: string; ok?: string; values?: Values }
 
 export async function run(work: () => Promise<Result>): Promise<State> {
   const t = await getT()
@@ -39,7 +39,7 @@ export async function run(work: () => Promise<Result>): Promise<State> {
   // Whatever was saved may have put a question to somebody. They hear of it once this answer has gone out.
   after(tellWaiting)
   if (r.to) redirect(r.to)
-  return { ok: r.ok && t(r.ok) }
+  return { ok: r.ok && t(r.ok, r.values) }
 }
 
 /** Only admin can meet this, so it is in English. */

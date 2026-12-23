@@ -17,7 +17,7 @@ async function shrink(file: File) {
 }
 
 /** A form that keeps what was typed when the server answers with a problem. */
-export function Form({ action, children, className }: { action: (s: State, f: FormData) => Promise<State>; children: ReactNode; className?: string }) {
+export function Form({ action, children, className, id }: { id?: string; action: (s: State, f: FormData) => Promise<State>; children: ReactNode; className?: string }) {
   const t = useT(), [state, send, busy] = useActionState(async (s: State, f: FormData) => {
     // A lost connection must not lose the form. Redirects carry a digest and are passed on.
     try { return await action(s, f) } catch (e) { if ((e as { digest?: string }).digest) throw e; return { error: t('No connection. Your details are still here. Try again when you are online.') } }
@@ -25,7 +25,7 @@ export function Form({ action, children, className }: { action: (s: State, f: Fo
   // Making a photo small takes a phone some seconds, so waiting starts with the press and not with the sending.
   const [ready, setReady] = useState(true), [file, setFile] = useState(false), wait = busy || !ready, problem = useRef<HTMLParagraphElement>(null)
   useEffect(() => { if (state.error) problem.current?.scrollIntoView({ block: 'center' }) }, [state])
-  return <form className={className} aria-busy={wait} action={send} onSubmit={e => {
+  return <form id={id} className={className} aria-busy={wait} action={send} onSubmit={e => {
     e.preventDefault()
     if (wait) return
     const f = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)
