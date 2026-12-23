@@ -13,7 +13,8 @@ import { WARN_AT, percentUsed } from '@/domain/admin'
 import { googleOff, googleReady } from '@/server/google'
 import { getT, getWords } from '@/server/language'
 import { pushKey } from '@/server/notify'
-import { mailOff, mailReady } from '@/server/mail'
+import { mailReady } from '@/server/mail'
+import { onlyPasswords } from '@/server/ways'
 import { needMember } from '@/server/page'
 import { databaseBytes } from '@/server/queries/admin'
 import { looksAt } from '@/server/queries/log'
@@ -35,13 +36,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <Row href="/profile#contact" icon="phone" name={t('Contact number and email')}>{p.contact ? t('Members can see {number}', { number: p.contact }) : t('Your number is hidden')}</Row></ul></section>
     {me.status === 'active' ? <section id="notifications"><h2>{t('Notifications')}</h2><Notifications publicKey={publicKey} {...choice} /></section> : null}
     <section><h2>{t('Language')}</h2><LanguageChoice now={language} /></section>
-    <section id="login"><h2>{t(mailReady ? 'Login' : 'Login and password')}</h2><GoogleProblem code={google} />
+    <section id="login"><h2>{t(!onlyPasswords ? 'Login' : 'Login and password')}</h2><GoogleProblem code={google} />
       {googleOff && me.role === 'admin' ? <p className="note"><b>Google login is off.</b> {googleOff} Change it in Vercel under Settings, Environment Variables, then redeploy. Only admin sees this.</p> : null}
       {p.google ? <p className="ok">{t('Connected. You can log in with Google.')}</p> : googleReady ? <><p>{t('Connect your Google account, and you can log in without a password.')}</p><div><GoogleButton>{t('Connect Google')}</GoogleButton></div></> : null}
-      {mailOff && me.role === 'admin' ? <p className="note"><b>Login by email is off.</b> {mailOff} Change it in Vercel under Settings, Environment Variables, then redeploy. Only admin sees this.</p> : null}
       {!mailReady ? null : <>{email === 'taken' ? <p className="err">{t('Another member already uses this email address.')}</p> : null}{p.confirmed ? <p className="ok">{t(email === 'added' ? 'Your email was added. From now on you can log in with {email}.' : 'You can log in with a code sent to {email}.', { email: p.email! })}</p> : <p>{t('Add your email, and you can log in with a code instead of a password.')}</p>}
         <details key={p.email} open={!p.confirmed}><summary className="btn quiet">{t(p.confirmed ? 'Change email' : 'Add your email')}</summary><EmailForm add start={p.confirmed ? '' : p.email ?? ''} /></details><p className="hint">{t('Nobody else sees your email.')}</p></>}
-      {mailReady && !p.password ? null : <details><summary className="btn quiet"><Icon name="lock" />{t(p.password ? 'Change password' : 'Set a password')}</summary><Form action={savePassword} className="fields panel">
+      {!onlyPasswords && !p.password ? null : <details><summary className="btn quiet"><Icon name="lock" />{t(p.password ? 'Change password' : 'Set a password')}</summary><Form action={savePassword} className="fields panel">
         <input type="text" name="username" autoComplete="username" defaultValue={p.phone ?? ''} hidden readOnly />
         {p.password ? <label>{t('Your present password')}<input name="old" type="password" autoComplete="current-password" required maxLength={200} /></label> : null}
         <label>{t('New password, at least 8 characters')}<input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={200} /></label><div><button>{t('Save')}</button></div></Form></details>}</section>

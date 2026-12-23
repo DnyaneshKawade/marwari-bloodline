@@ -15,6 +15,7 @@ import { translator } from '@/domain/language'
 import { wordsFor } from '@/domain/notices'
 import { getMe } from '@/server/auth'
 import { mailReady } from '@/server/mail'
+import { onlyPasswords } from '@/server/ways'
 import { getWords } from '@/server/language'
 import { waitingCount } from '@/server/queries/approvals'
 import { noticesFor } from '@/server/queries/notices'
@@ -55,7 +56,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
       {me ? <NavLink href="/settings" className="account" label={t('Settings')}><Icon name="user" /><span>{me.name.split(' ')[0]}</span></NavLink>
         : <Link href="/login" className="login">{t('Log in')}</Link>}{me ? null : <LanguagePicker now={language} />}</div></header>
     {notices.length ? <Notices list={notices.map(n => ({ id: n.id, ...wordsFor(n.body, language) }))} member={!!me} /> : null}
-    <main id="main">{me?.status === 'new' ? <div className="w"><p className="note">{t('Your account is waiting for admin. Once it is approved you see everything and can add horses.')}{me.sure || !mailReady ? null : <> <a href="/settings#login">{t('Add your email, and it opens at once.')}</a></>}</p></div> : null}{children}</main><SaveProblem />
+    <main id="main">{me?.status === 'new' ? <div className="w"><p className="note">{t('Your account is waiting for admin. Once it is approved you see everything and can add horses.')}{me.sure || onlyPasswords ? null : <> <a href="/settings#login">{t(mailReady ? 'Add your email, and it opens at once.' : 'Connect Google, and it opens at once.')}</a></>}</p></div> : null}{children}</main><SaveProblem />
     <footer><div className="w"><p>{t('Records are added by members. Check the verified marks, and see the papers before you buy.')}</p><p className="row"><Link href="/farms">{t('Stud farms')}</Link><Link href="/fairs">{t('Fairs and shows')}</Link><Link href="/terms">{t('Terms')}</Link><Link href="/privacy">{t('Privacy')}</Link></p><a href="/horses/export" rel="nofollow" tabIndex={-1} aria-hidden="true" hidden>.</a></div></footer>
     <nav className="tabs" aria-label="Quick menu"><NavLink href="/"><Icon name="home" />{t('Home')}</NavLink><SearchButton><Icon name="search" />{t('Search')}</SearchButton><NavLink href={me ? '/add' : '/register'} className="main"><Icon name="plus" size={26} />{t(me ? 'Add' : 'Join')}</NavLink>
       {me ? <NavLink href="/approvals"><Icon name="bell" />{t('Approvals')}{badge}</NavLink> : <NavLink href="/farms"><Icon name="farm" />{t('Farms')}</NavLink>}<NavLink href={me ? '/settings' : '/login'}><Icon name={me ? 'settings' : 'user'} />{t(me ? 'Settings' : 'Log in')}</NavLink></nav>

@@ -11,6 +11,7 @@ import { NO_FILTERS, filterUrl, readFilters } from '@/domain/search'
 import { getMe } from '@/server/auth'
 import { getT } from '@/server/language'
 import { mailReady } from '@/server/mail'
+import { onlyPasswords } from '@/server/ways'
 import { waitingCount } from '@/server/queries/approvals'
 import { farmsToFollow, followedBy, maresDue, newestHorses, newsFor } from '@/server/queries/news'
 import { askedOf } from '@/server/queries/requests'
@@ -30,7 +31,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const [t, waiting, asked, due, farms, found] = await Promise.all([getT(), waitingCount(me), askedOf(me.id, 'pending'), maresDue(me.id), followedBy(me.id), newsFor(me.id, shown + 1)])
   const news = found.slice(0, shown), others = news.length ? [] : await farmsToFollow(me.id), newest = !news.length && others.length < FEW_FARMS ? await newestHorses(8) : [], approvals = waiting - asked.length
   const todo = (to: string, icon: 'bell' | 'calendar' | 'chat' | 'lock', name: string, note?: string) => <li key={to + name}><Link href={to} prefetch={false}><Icon name={icon} /><span><b>{name}</b>{note ? <small>{note}</small> : null}</span><Icon name="next" size={20} /></Link></li>
-  const todos = [mailReady && !me.sure && !me.look && todo('/settings#login', 'lock', t('Add your email to log in with'), t('Then you need no password.')),
+  const todos = [!onlyPasswords && !me.sure && !me.look && todo('/settings#login', 'lock', t(mailReady ? 'Add your email to log in with' : 'Connect Google'), t('Then you need no password.')),
     approvals > 0 && todo('/approvals', 'bell', approvals === 1 ? t('An approval is waiting for you') : t('{n} approvals are waiting for you', { n: approvals })),
     asked.length > 0 && todo('/approvals', 'chat', `${t('Covering requests')}: ${asked.length}`, asked.slice(0, 3).map(a => `${a.mare}, ${a.stallion}`).join('; ')),
     ...due.map(m => todo(`/horse/${m.id}`, 'calendar', t('Foal expected soon: {mare}', { mare: m.name }), t('Expected date: {date}', { date: showDate(m.due) })))].filter(Boolean)

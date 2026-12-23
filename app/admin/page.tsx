@@ -6,6 +6,7 @@ import { FREE_BYTES, WAITING_KINDS, WARN_AT, megabytes, percentUsed, waited, war
 import { A_DAY, FRESH_DAYS } from '@/domain/limits'
 import { saveContact } from '@/server/actions/contact'
 import { googleOff } from '@/server/google'
+import { mailOff } from '@/server/mail'
 import { busyReaders } from '@/server/limits'
 import { needAdmin } from '@/server/page'
 import { byWeek, databaseBytes, siteState, waitingByKind } from '@/server/queries/admin'
@@ -34,7 +35,8 @@ export default async function Admin() {
     <section><h2>Is the site well?</h2><dl className="facts"><dt>Storage</dt><dd>{used}% used<small>{megabytes(bytes)} of the free {megabytes(FREE_BYTES)} MB. {store() ? 'New photos are kept outside the database.' : `Photos and DNA reports take ${megabytes(site.photo_bytes)} MB.`} You are warned here at {WARN_AT}%.</small></dd>
       <dt>Last backup</dt><dd>{site.backup ? day(site.backup) : 'Not noted yet'}<small>{site.backup ? 'Runs every Monday and Thursday at 2 AM.' : 'The date appears here after the next one, Monday or Thursday at 2 AM.'}</small></dd>
       <dt>Reminders</dt><dd>{site.daily ? `Last sent out on ${day(site.daily)}` : 'Not run yet'}<small>Every morning.</small></dd>
-      <dt>Google login</dt><dd>{googleOff ? 'Off' : 'On'}{googleOff ? <small>{googleOff}</small> : null}</dd></dl></section>
+      <dt>Google login</dt><dd>{googleOff ? 'Off' : 'On'}{googleOff ? <small>{googleOff}</small> : null}</dd>
+      <dt>Login by email</dt><dd>{mailOff ? 'Off' : 'On'}{mailOff ? <small>{mailOff}</small> : null}</dd></dl></section>
     <section id="contact"><h2>Complaints contact</h2><p>Shown to everybody on the <Link href="/terms#complaints">Terms page</Link>. Indian law asks for a real name and an address that somebody reads.</p>
       <Form action={saveContact} className="fields"><label>Name<input name="name" defaultValue={contact.name} required maxLength={60} /></label><label>Email<input name="email" type="email" defaultValue={contact.email} required maxLength={120} /></label><div><button>Save</button></div></Form></section>
     <section><h2>Tools</h2><ul className="rows"><li><Link href="/members"><Icon name="user" /><span><b>Members</b></span><Icon name="next" size={18} /></Link></li><li><Link href="/duplicates"><Icon name="pair" /><span><b>Duplicate horses</b></span><Icon name="next" size={18} /></Link></li><li><Link href="/log"><Icon name="edit" /><span><b>Activity log</b></span><Icon name="next" size={18} /></Link></li><li><Link href="/notices"><Icon name="bell" /><span><b>Notices to members</b></span><Icon name="next" size={18} /></Link></li>{(['members', 'horses'] as const).map(x => <li key={x}><a href={`/admin/download/${x}`} download><Icon name="list" /><span><b>{x === 'members' ? 'Members' : 'Horses'} as an Excel file</b><small>{x === 'members' ? 'With mobile numbers, so keep it safe. No passwords.' : 'With sire, dam and owner. No DNA reports.'}</small></span></a></li>)}</ul></section></div>

@@ -14,6 +14,7 @@ import { Say, type State, admin, lines, location, member, num, refuse, run, sign
 import { finishCode, getSignup, mailCode } from '../email-login'
 import { freeEmail } from '../free-email'
 import { mailReady } from '../mail'
+import { onlyPasswords } from '../ways'
 import { blockedSay } from '../blocked'
 import { checkPassword, cleanEmail, cleanPhone, hashPassword } from '../password'
 import { log } from '../records'
@@ -51,7 +52,7 @@ function typedEmail(f: FormData) {
 export async function register(_: State, f: FormData) {
   return run(async () => {
     const pw = String(f.get('password') ?? '')
-    if (mailReady) throw new Say('Register with Google or your email.')
+    if (!onlyPasswords) throw new Say(mailReady ? 'Register with Google or your email.' : 'Continue with Google')
     if (pw.length < 8 || pw.length > 200) throw new Say('Use a password of at least 8 characters.')
     await join(f, { email: typedEmail(f), password: await hashPassword(pw) })
     return { to: '/' }
@@ -92,7 +93,7 @@ export async function login(_: State, f: FormData) {
     if (!phone && !email) throw new Say('Enter your 10-digit mobile number or your email address.')
     if (await tooMany('in:' + (phone || email), 8) || await tooMany('ip:' + await ip(), 40)) throw new Say('Too many tries. Please wait 15 minutes.')
     const [p] = await db()<{ id: number; password: string | null; status: string; block_reason: string }[]>`select id, password, status, block_reason from people where ${phone ? db()`phone = ${phone}` : db()`lower(email) = ${email}`}`
-    if (p && !p.password) throw new Say('This account has no password. Continue with Google or your email.')
+    if (p && !p.password) throw new Say(mailReady ? 'This account has no password. Continue with Google or your email.' : 'This account has no password. Continue with Google.')
     if (!p?.password || !(await checkPassword(pw, p.password))) throw new Say('The mobile number, email or password is not right.')
     if (p.status === 'blocked') throw new Say(...blockedSay(p.block_reason))
     await db()`delete from login_attempts where key = ${'in:' + (phone || email)}`

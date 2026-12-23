@@ -28,6 +28,7 @@ jobs:
       GOOGLE_CLIENT_SECRET: test-secret
       GOOGLE_TEST_URL: http://localhost:3999
       MAIL_TEST_URL: smtp://localhost:2525
+      GOOGLE_ONLY_URL: http://localhost:3001
       PUSH_TEST_URL: http://localhost:3998
     steps:
       - name: The title names its task
@@ -50,7 +51,9 @@ jobs:
         run: |
           node test/fake-google.mjs &
           npm start > site.log 2>&1 &
+          MAIL_TEST_URL= SITE_URL=$GOOGLE_ONLY_URL npm start -- -p 3001 > only.log 2>&1 &
           curl --retry 20 --retry-connrefused --retry-delay 1 -so /dev/null http://localhost:3000
+          curl --retry 20 --retry-connrefused --retry-delay 1 -so /dev/null http://localhost:3001
           npm run e2e || { cat site.log; exit 1; }
       - name: A backup can be made and restored
         run: |
