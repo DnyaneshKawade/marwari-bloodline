@@ -51,7 +51,7 @@ export async function markFarm(_: State, f: FormData) {
     const me = await admin(), id = num(f, 'id'), how = text(f, 'how'), day = how ? date(f, 'day') ?? today() : null
     if (how && how !== 'call' && how !== 'visit') throw refuse('Choose how you checked the farm.')
     await db().begin(async t => {
-      const [p] = await t<{ farm: string }[]>`update people set farm_check = ${how || null}, farm_checked_on = ${day} where id = ${id} and role = 'member' and phone is not null and (${!how} or (status = 'active' and farm <> '')) returning farm`
+      const [p] = await t<{ farm: string }[]>`update people set farm_check = ${how || null}, farm_checked_on = ${day}, phone_checked = phone_checked or ${!!how} where id = ${id} and role = 'member' and phone is not null and (${!how} or (status = 'active' and farm <> '')) returning farm`
       if (!p) throw refuse('Only an approved member with a farm name can have this mark.')
       await log(t, me, null, how ? `Verified the stud farm ${p.farm} by a ${how} on ${day}` : `Took the verified mark from ${p.farm}`, id)
     })

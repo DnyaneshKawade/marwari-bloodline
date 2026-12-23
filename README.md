@@ -67,6 +67,10 @@ Set `R2_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`), `R2_BUCKET`
 
 In Google Cloud, make an OAuth client of type Web application. Its redirect address is the site address followed by `/auth/google/callback`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and the button appears. When the site moves to its own domain, add the new redirect address too.
 
+### Login by email (optional)
+
+Set `MAIL_USER`, a Gmail address used only for the site, and `MAIL_PASSWORD`, an [app password](https://myaccount.google.com/apppasswords) of that account, which needs 2-Step Verification. New members then join with a code sent to their email instead of a password, and their account opens without admin. Gmail sends about 500 letters a day.
+
 Photos and reports are stored in PostgreSQL, so one database backup covers everything.
 
 ## Backup

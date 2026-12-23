@@ -27,5 +27,7 @@ export type Hit = { id: number; name: string; late: boolean; code: string; year:
 export type Me = { id: number; name: string; farm: string; role: 'member' | 'admin'; status: 'new' | 'active'
   /** The questions of admin that this member may answer too, see rights.ts. */
   helps: 'helper' | 'dna' | null
+  /** Google or a code sent by email has confirmed who this is. */ sure?: boolean
+  /** In the first days of an account that opened without admin. */ fresh?: boolean
   /** Set while admin looks at the site as this member. over: the time is up, and the login is admin's own again, but nothing can be saved until they leave. */
   look: { name: string; ends: string; over: boolean } | null }

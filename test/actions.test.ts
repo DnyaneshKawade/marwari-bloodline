@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 
 // These have their own checks: they work without a login, or only end or choose something for this very browser.
-const OPEN = ['register', 'registerGoogle', 'login', 'logout', 'setLanguage', 'leaveView']
+const OPEN = ['register', 'finishRegister', 'sendCode', 'checkCode', 'login', 'logout', 'setLanguage', 'leaveView']
 
 test('every action begins with the check that also keeps admin from saving while looking as a member', () => {
   const dir = new URL('../server/actions/', import.meta.url), seen: string[] = []

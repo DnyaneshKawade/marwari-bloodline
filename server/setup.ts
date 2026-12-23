@@ -31,6 +31,13 @@ export function googleProblem(env: Env): string | null {
   if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)) return 'GOOGLE_CLIENT_ID must end with .apps.googleusercontent.com, with nothing before or after it, not even a space.'
   return /\s/.test(secret) ? 'GOOGLE_CLIENT_SECRET has a space or a line break in it.' : null
 }
+/** Why no codes can be sent by email, or null when they can. The site works without them, with Google and passwords. */
+export function mailProblem(env: Env): string | null {
+  const user = (env.MAIL_USER ?? '').trim(), pw = (env.MAIL_PASSWORD ?? '').replace(/\s/g, '')
+  if (!user || !pw) return user ? 'MAIL_PASSWORD is missing.' : pw ? 'MAIL_USER is missing.' : 'MAIL_USER and MAIL_PASSWORD are not set for Production.'
+  if (!/^[^\s@]+@(gmail|googlemail)\.com$/i.test(user)) return 'MAIL_USER must be a full Gmail address, such as name@gmail.com.'
+  return /^[a-z]{16}$/i.test(pw) ? null : 'MAIL_PASSWORD must be the app password of 16 letters from myaccount.google.com/apppasswords, not the password of the Gmail account.'
+}
 /** Why the database refused, for the reasons that a wrong setting causes. */
 export function connectionProblem(e: { code?: string; message?: string }) {
   if (e.code === '28P01' || /password authentication|SASL/i.test(e.message ?? '')) return 'The database password is wrong. Reset it in Supabase and put the new one in DATABASE_URL.'

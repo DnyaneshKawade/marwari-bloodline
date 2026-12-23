@@ -2,12 +2,13 @@ import 'server-only'
 import { cookies, headers } from 'next/headers'
 import { createHash, randomBytes } from 'node:crypto'
 import { cache } from 'react'
+import { FRESH_DAYS } from '../domain/limits'
 import type { Me } from '../domain/types'
 import { db } from './db'
 
 const COOKIE = 'sid', DAYS = 90
-/** Cookies for the few minutes a Google login takes. "lax" lets them come back with Google's redirect. */
-export const ATTEMPT = 'google', SIGNUP = 'signup', BLOCKED = 'blocked'
+/** Cookies for the few minutes a login with Google or a code takes. "lax" lets them come back with Google's redirect. */
+export const ATTEMPT = 'google', SIGNUP = 'signup', MAILED = 'mailed', BLOCKED = 'blocked'
 export const shortCookie = { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 600 } as const
 export const newToken = () => randomBytes(32).toString('base64url')
 export const hashToken = (t: string) => createHash('sha256').update(t).digest('hex')
@@ -16,7 +17,7 @@ export const getMe = cache(async (): Promise<Me | null> => {
   const t = (await cookies()).get(COOKIE)?.value
   if (!t) return null
   // One question to the database, because every page asks it. m: the member that admin looks at the site as.
-  const [r] = await db()<(Omit<Me, 'look'> & { looks_as: string | null; ends_at: Date; over: boolean })[]>`select p.id, p.name, p.farm, p.role, p.status, p.helps, m.name as looks_as, v.ends_at, v.ends_at <= now() as over
+  const [r] = await db()<(Omit<Me, 'look'> & { looks_as: string | null; ends_at: Date; over: boolean })[]>`select p.id, p.name, p.farm, p.role, p.status, p.helps, p.google_sub is not null or p.email_verified as sure, p.role = 'member' and not p.phone_checked and p.created_at > now() - make_interval(days => ${FRESH_DAYS}) as fresh, m.name as looks_as, v.ends_at, v.ends_at <= now() as over
     from sessions s join people own on own.id = s.person_id
     left join support_views v on v.session_hash = s.token_hash and v.ended_at is null and own.role = 'admin'
     left join people m on m.id = v.member_id

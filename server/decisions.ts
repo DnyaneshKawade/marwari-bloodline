@@ -59,7 +59,13 @@ export const DECISIONS: Record<string, Decision> = {
   // The horse is already in the buyer's name, and the buyer has now joined with the number the seller gave.
   sale: {
     async apply({ t, me, id, yes }) {
-      const h = await lockHorse(t, id)
+      const h = await lockHorse(t, id), [who] = await t<{ phone_checked: boolean }[]>`select phone_checked from people where id = ${me.id}`
+      // Nobody has proved that this number is theirs, so admin looks at it like at any claim.
+      if (yes && !who.phone_checked && !h.owner_member && (await t`select 1 from sales where horse_id = ${id} and phone = (select phone from people where id = ${me.id})`).length) {
+        if (!(await t`insert into claims values (${id}, ${me.id}) on conflict do nothing returning 1`).length) throw new Say('A claim for this horse is already with admin.')
+        await log(t, me, id, 'Claimed as owner after a sale to their number')
+        return
+      }
       const [s] = await t`delete from sales where horse_id = ${id} and phone = (select phone from people where id = ${me.id}) returning 1`
       if (!s || h.owner_member) throw gone()
       if (yes) await ownerJoined(t, h, me.id)
@@ -89,7 +95,11 @@ export const DECISIONS: Record<string, Decision> = {
       const h = await lockHorse(t, id)
       const [c] = await t<{ person_id: number }[]>`delete from claims where horse_id = ${id} returning person_id`
       if (!c || h.owner_member) throw gone()
-      if (yes) await ownerJoined(t, h, c.person_id)
+      if (yes) {
+        await ownerJoined(t, h, c.person_id)
+        // Admin has called the number for this.
+        await t`update people set phone_checked = true where id = ${c.person_id}`
+      }
       await log(t, me, id, yes ? `Approved the ownership claim. Owner was ${h.owner_name ?? 'not known'}` : 'Refused the ownership claim')
     },
   },
