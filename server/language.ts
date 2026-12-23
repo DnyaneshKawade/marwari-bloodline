@@ -7,9 +7,11 @@ const load: Record<Exclude<Language, 'en'>, () => Promise<{ default: Words }>> =
   hi: () => import('../languages/hi.json'), pa: () => import('../languages/pa.json'), gu: () => import('../languages/gu.json'), ta: () => import('../languages/ta.json'),
   te: () => import('../languages/te.json'), kn: () => import('../languages/kn.json'), ml: () => import('../languages/ml.json'),
 }
+export const wordsOf = async (l: Language): Promise<Words> => l === 'en' ? {} : (await load[l]()).default
 /** The language this visitor chose, with its words. Read once for each page. */
 export const getWords = cache(async (): Promise<{ language: Language; words: Words }> => {
   const chosen = (await cookies()).get('language')?.value
-  return isLanguage(chosen) && chosen !== 'en' ? { language: chosen, words: (await load[chosen]()).default } : { language: 'en', words: {} }
+  const language = isLanguage(chosen) ? chosen : 'en'
+  return { language, words: await wordsOf(language) }
 })
 export const getT = async () => translator((await getWords()).words)
