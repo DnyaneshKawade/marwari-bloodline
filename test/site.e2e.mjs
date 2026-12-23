@@ -1,5 +1,6 @@
 // Runs the main journeys in a browser against a running site with an empty test database.
 // SITE_URL, ADMIN_PHONE and ADMIN_PASSWORD come from the environment; CHROME can name a browser.
+import { inflateRawSync } from 'node:zlib'
 import ece from 'http_ece'
 import { createECDH, randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
@@ -453,6 +454,27 @@ await guest.go(farmPage); await guest.p.getByRole('link', { name: 'Follow', exac
 await rohit.go(farmPage); await rohit.p.getByRole('button', { name: 'Follow', exact: true }).click(); await rohit.p.getByRole('button', { name: 'Following' }).waitFor(); check('following counts at once', await followers(rohit) === '1'); await rohit.p.waitForLoadState('networkidle'); await guest.go(farmPage); check('and for everybody', await followers(guest) === '1')
 await rohit.go(farmPage); await rohit.p.getByRole('button', { name: 'Following' }).click(); await rohit.p.getByRole('button', { name: 'Follow', exact: true }).waitFor(); await rohit.p.waitForLoadState('networkidle'); await rohit.go(farmPage); check('and can be stopped', await followers(rohit) === '0' && await rohit.p.getByRole('button', { name: 'Follow', exact: true }).count() === 1)
 await virat.go(farmPage); check('the owner edits and shares instead', await virat.p.getByRole('link', { name: 'Edit profile' }).count() === 1 && await virat.p.getByRole('button', { name: 'Share profile' }).count() === 1 && await virat.p.getByText('Follow', { exact: true }).count() === 0)
+
+// Many at once, and the lists
+{
+const [ek, doosra] = await Promise.all([person(), person()]); for (const [i, u] of [ek, doosra].entries()) await u.c.setExtraHTTPHeaders({ 'x-forwarded-for': '198.51.100.' + (i + 1) }); await ek.register('Ek Saath', '', '9000000081'); await doosra.register('Do Saath', '', '9000000082')
+const manyHorse = await virat.add({ name: 'Saath Wala', born: '2015-03-03' }); await claimShow(virat, manyHorse, 'Together Show')
+await admin.go('/approvals'); const tick = text => admin.p.locator('.ask', { hasText: text }).locator('.pickbox input'), approveAll = () => admin.p.locator('.many').getByRole('button', { name: /^Approve \d+$/ })
+check('no bar until something is ticked', await approveAll().count() === 0); check('a DNA report is not for many at once', await admin.p.locator('.ask', { hasText: 'Does this DNA report' }).locator('.pickbox').count() === 0)
+await tick('Ek Saath').check(); await tick('Do Saath').check(); await tick('Together Show').check(); check('the bar counts the ticks', (await approveAll().innerText()) === 'Approve 3')
+// One of the three is answered elsewhere first
+const other = await admin.c.newPage(); await other.goto(site + '/approvals'); await other.locator('.ask', { hasText: 'Do Saath' }).getByRole('button', { name: 'Approve' }).click(); await other.locator('.ask', { hasText: 'Do Saath' }).waitFor({ state: 'detached' }); await other.close()
+await approveAll().click(); await admin.p.getByText('2 approved, 1 not.').first().waitFor(); check('one that was answered does not stop the others', true)
+t = await headings(admin); check('the approved ones are gone', !t.includes('Ek Saath') && !t.includes('Saath Wala')); await admin.go('/log'); t = await admin.main(); check('each has its own entry in the log', t.includes('Approved member Ek Saath') && t.includes('Approved member Do Saath') && t.includes('Saath Wala'))
+const sheet = async list => { const r = await admin.c.request.get(`${site}/admin/download/${list}`), b = await r.body(); let at = 0, out = {}
+  while (b.readUInt32LE(at) === 0x04034b50) { const size = b.readUInt32LE(at + 18), n = b.readUInt16LE(at + 26), from = at + 30 + n; out[b.toString('utf8', at + 30, from)] = inflateRawSync(b.subarray(from, from + size)).toString(); at = from + size }
+  return { type: r.headers()['content-type'], name: r.headers()['content-disposition'], xml: out['xl/worksheets/sheet1.xml'] } }
+const members = await sheet('members'), horses = await sheet('horses')
+check('members come as an Excel file', members.type.includes('spreadsheetml') && /marwari-studbook-members-[\d-]+\.xlsx/.test(members.name) && members.xml.includes('Ek Saath') && members.xml.includes('9000000081')); check('horses too', horses.xml.includes('Saath Wala') && horses.xml.includes('/horse/' + manyHorse))
+check('no password or DNA file is in them', !/scrypt|\$2[aby]\$|password|google|note|report/i.test(members.xml.replace(/<row r="(?!1").*/s, '')) && !/scrypt|[0-9a-f]{64}/i.test(members.xml + horses.xml)); check('no formulas', !/<f[ >]/.test(members.xml + horses.xml))
+await admin.go('/log'); t = await admin.main(); check('a download is in the log', t.includes('Downloaded the list of members') && t.includes('Downloaded the list of horses'))
+check('nobody else can download', (await Promise.all([sahay, jaanch, virat, guest].flatMap(u => ['members', 'horses'].map(x => u.c.request.get(`${site}/admin/download/${x}`))))).every(r => r.status() === 404)); check('no other list exists', (await admin.c.request.get(site + '/admin/download/constructor')).status() === 404)
+}
 
 // Languages
 const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, .seg label, .account, .language, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1 || e.matches('.language') && e.getBoundingClientRect().left < (document.querySelector('.top summary')?.getBoundingClientRect().right ?? 0))).map(e => e.textContent.trim()).join('; ')
