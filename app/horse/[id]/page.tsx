@@ -10,6 +10,7 @@ import { Pedigree } from '@/components/Pedigree'
 import { Photos } from '@/components/Photos'
 import { Portrait } from '@/components/Portrait'
 import { ProfileTop, type Count } from '@/components/Profile'
+import { SaveButton, SavedLine } from '@/components/Save'
 import { ShareHorse } from '@/components/ShareHorse'
 import { Story } from '@/components/Story'
 import { DNA, DnaMark, Face, Mark, OWNER_SAYS, Owner, OwnerMark, Tiles, showBorn, showDate } from '@/components/ui'
@@ -117,7 +118,7 @@ export default async function HorsePage({ params, searchParams }: P) {
     {asked.added !== undefined && edit ? <p className="ok added" role="status"><Icon name="check" />{t('{name} has been added.', { name: h.name })}</p> : null}
     {h.hold ? <p className="note"><b>{t('Not public yet.')}</b> {h.hold} {t('Admin will check it')}</p> : null}
     <ProfileTop counts={counts} picture={<ViewTransition name={`horse-${h.id}`} share="morph" default="none"><span className="face"><Portrait h={{ ...h, photo: photos[0]?.id ?? null }} eager /></span></ViewTransition>} />
-    <div className="proname"><div><h1>{called(h, t)}</h1><p className="what">{[t(kind(h)), colourIn(t, h.colour, h.colour_name), publicId(h.id)].join(' · ')}</p></div>{edit || h.hold ? null : <ShareHorse key={h.id} {...share} round />}</div>
+    <div className="proname"><div><h1>{called(h, t)}</h1><p className="what">{[t(kind(h)), colourIn(t, h.colour, h.colour_name), publicId(h.id)].join(' · ')}</p></div>{h.hold ? null : <div className="signs"><SaveButton id={h.id} name={h.name} round />{edit ? null : <ShareHorse key={h.id} {...share} round />}</div>}</div>{h.hold ? null : <SavedLine id={h.id} />}
     {keeper ? <Link className="ownline" href={`/farm/${keeper.id}`}><Face p={keeper} /><span>{t('Owner')} <b>{keeper.farm || keeper.name}</b>{keeper.member ? null : ` (${t('not registered')})`}</span></Link> : <p className="own">{t('Owner')}: {t('Not known')}</p>}
     <div className="marks">{parent('sire')}{parent('dam')}<DnaMark h={h} /></div>
     {photos.length ? null : <p className="hint">{t('Painting. No photo yet')}</p>}

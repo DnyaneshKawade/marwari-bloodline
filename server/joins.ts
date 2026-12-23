@@ -101,6 +101,9 @@ export async function join(t: Tx, me: Me, kept: number, gone: number, picks: Rec
   await t`update files set cover = false where cover and horse_id = ${gone} and exists (select 1 from files where horse_id = ${kept} and cover)`
   moved.files = (await t<{ id: string }[]>`update files set horse_id = ${kept} where horse_id = ${gone} returning id`).map(r => r.id)
 
+  // Whoever saved the one that goes has the other from now on. Undoing a join leaves it that way.
+  await t`insert into saved_horses (person_id, horse_id, at) select person_id, ${kept}, at from saved_horses where horse_id = ${gone} on conflict do nothing`
+  await t`insert into list_horses (list_id, person_id, horse_id) select list_id, person_id, ${kept} from list_horses where horse_id = ${gone} on conflict do nothing`
   await t`update joins set kept_id = ${kept} where kept_id = ${gone}`
   await t`delete from horses where id = ${gone}`
   // Admin has looked at both, so nothing is held back any more.

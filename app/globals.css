@@ -238,3 +238,7 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 .notices>div{background:var(--soft);border-bottom:1px solid var(--line)}.notices .w{display:flex;align-items:flex-start;gap:12px;padding-block:6px}.notices svg{flex:none}.notices .w>svg{margin-top:12px;color:var(--hot)}.notices p{flex:1;min-width:0;margin:0;padding-block:10px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
 .notices button{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;background:none;color:var(--ink);border:0;margin-right:-12px}
 .langmore summary{cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:44px;display:flex;align-items:center}
+/* Saving a horse: a bookmark over its photo, or beside its name */
+.savable{position:relative;min-width:0}.savemark{position:absolute;top:6px;right:6px;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:#fffffff0;color:#2a1210}.saved .icon{fill:currentColor}.savemark.saved,.round.saved{color:var(--btn)}.round.saved .icon{color:var(--hot)}
+.signs{display:flex;gap:8px;flex:none}.savedline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0}.savedline .icon{fill:currentColor;color:var(--hot)}.savedline a{padding-block:10px}
+.saveproblem{position:fixed;inset:auto 18px calc(84px + var(--safe));z-index:40;margin:0;max-width:480px}

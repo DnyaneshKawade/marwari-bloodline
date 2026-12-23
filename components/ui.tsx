@@ -4,6 +4,7 @@ import { CardLink } from './CardLink'
 import { Icon } from './Icon'
 import { getT } from '@/server/language'
 import { Portrait } from './Portrait'
+import { SaveButton } from './Save'
 import { publicId } from '@/domain/access'
 import { called, kind, parentsLine } from '@/domain/breeding'
 import type { T } from '@/domain/language'
@@ -28,15 +29,15 @@ export async function OwnerMark({ role, status }: { role: 'sire' | 'dam'; status
 }
 export async function Card({ h, mark, eager }: { h: Horse; mark?: ReactNode; eager?: boolean }) {
   const t = await getT(), parents = parentsLine(h, t)
-  return <CardLink href={`/horse/${h.id}`}><ViewTransition name={`horse-${h.id}`} share="morph" default="none"><span className="pic"><Portrait h={h} eager={eager} /></span></ViewTransition>
-    <span className="cardtext"><b>{called(h, t)}</b><span>{t(kind(h))}, {t(yearOf(h))}</span>{parents ? <span className="by">{parents}</span> : null}{mark ?? <DnaMark h={h} />}</span></CardLink>
+  return <div className="savable"><CardLink href={`/horse/${h.id}`}><ViewTransition name={`horse-${h.id}`} share="morph" default="none"><span className="pic"><Portrait h={h} eager={eager} /></span></ViewTransition>
+    <span className="cardtext"><b>{called(h, t)}</b><span>{t(kind(h))}, {t(yearOf(h))}</span>{parents ? <span className="by">{parents}</span> : null}{mark ?? <DnaMark h={h} />}</span></CardLink><SaveButton id={h.id} name={h.name} /></div>
 }
 export const Cards = ({ rows, mark }: { rows: Horse[]; mark?: (h: Horse) => ReactNode }) => <div className="cards">{rows.map((h, i) => <Card key={h.id} h={h} mark={mark?.(h)} eager={i < 4} />)}</div>
 
 /** Photos side by side with the name on each. `note` is what stands under the name. Rows that are not in sight at first load their photos later. */
 export async function Tiles<H extends Horse>({ rows, note, later }: { rows: H[]; note?: (h: H) => ReactNode; later?: boolean }) {
   const t = await getT()
-  return <div className="tiles">{rows.map((h, i) => <CardLink key={h.id} className="tile" href={`/horse/${h.id}`}><Portrait h={h} eager={!later && i < 4} /><span><b>{called(h, t)}</b>{note ? note(h) : h.at_stud ? <small className="good">{t('For stud service')}</small> : null}</span></CardLink>)}</div>
+  return <div className="tiles">{rows.map((h, i) => <div key={h.id} className="savable"><CardLink className="tile" href={`/horse/${h.id}`}><Portrait h={h} eager={!later && i < 4} /><span><b>{called(h, t)}</b>{note ? note(h) : h.at_stud ? <small className="good">{t('For stud service')}</small> : null}</span></CardLink><SaveButton id={h.id} name={h.name} /></div>)}</div>
 }
 
 export async function Owner({ id, name, farm, member }: { id: number | null; name: string | null; farm: string | null; member: boolean | null }) {
