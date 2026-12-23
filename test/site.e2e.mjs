@@ -4,6 +4,7 @@ import { inflateRawSync } from 'node:zlib'
 import ece from 'http_ece'
 import { createECDH, randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
+import { createServer as createMail } from 'node:net'
 import { chromium } from 'playwright'
 import { writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -12,6 +13,18 @@ import sharp from 'sharp'
 const site = process.env.SITE_URL ?? 'http://localhost:3000'
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
 let failed = 0
+// Takes the letters of the site, as Gmail would. The newest one for each address is kept.
+const letters = new Map()
+createMail(s => {
+  let to = '', data = null; s.write('220 test\r\n'); s.on('error', () => {})
+  s.on('data', d => {
+    for (const line of String(d).split('\r\n')) {
+      if (data !== null) { if (line !== '.') data += line + '\n'; else { letters.set(to, data); data = null; s.write('250 ok\r\n') } continue }
+      if (/^RCPT/i.test(line)) to = /<(.+?)>/.exec(line)[1]
+      if (/^DATA/i.test(line)) { data = ''; s.write('354 go\r\n') } else if (/^QUIT/i.test(line)) s.end('221 bye\r\n'); else if (line) s.write('250 ok\r\n')
+    }
+  })
+}).listen(2525)
 const check = (name, ok) => { console.log(ok ? 'PASS' : 'FAIL', name); if (!ok) failed++ }
 const jpg = tmpdir() + '/horse.jpg', pdf = tmpdir() + '/report.pdf'
 await sharp({ create: { width: 2400, height: 1800, channels: 3, background: '#a5672c' } }).withExif({ IFD0: { Copyright: 'secret-place' } }).jpeg().toFile(jpg)
@@ -30,8 +43,10 @@ async function person() {
     async part(id) { await u.tab(id); return p.locator('#' + id).innerText() },
     async send(button) { const at = p.url(); await p.getByRole('button', { name: button, exact: true }).click(); await Promise.race([p.waitForURL(x => x.href !== at), p.locator('main form .err, main form .ok').first().waitFor()]); await p.waitForLoadState() },
     async where(...at) { for (const [i, k] of ['state', 'district', 'taluka'].entries()) await p.selectOption(`[name=${k}]`, { label: at[i] }); if (at[3]) await p.fill('[name=address]', at[3]) },
-    async register(name, farm, phone) { await u.go('/register'); await u.where('Rajasthan', 'Pali', 'Pali', 'Pali'); for (const [k, v] of Object.entries({ name, farm, phone, password: 'password-1' })) await p.fill(`[name=${k}]`, v); await u.send('Register') },
-    async login(phone, pw) { await u.go('/login'); await p.fill('[name=login]', phone); await p.fill('[name=password]', pw); await u.send('Log in') },
+    /** Asks for a code on the open page and types it. */
+    async code(email, wrong) { letters.delete(email); await p.locator('main [name=email]').fill(email); await u.send('Send me a code'); const code = /Your code is (\d{6})/.exec(letters.get(email))?.[1]; await p.fill('[name=code]', wrong ?? code); await u.send('Continue'); return code },
+    async register(name, farm, phone) { await u.go('/register'); await u.code(phone + '@example.com'); await u.where('Rajasthan', 'Pali', 'Pali', 'Pali'); for (const [k, v] of Object.entries({ name, farm, phone })) await p.fill(`[name=${k}]`, v); await u.send('Register') },
+    async login(phone, pw) { await u.go('/login'); if (!pw) return u.code(phone + '@example.com'); await p.getByText('I have a password').click(); await p.fill('[name=login]', phone); await p.fill('[name=password]', pw); await u.send('Log in') },
     async add(f) {
       await u.go('/add')
       await p.locator('label', { has: p.locator(`[name=whose][value=${f.owner ? 'other' : 'mine'}]`) }).click(); if (f.owner) await p.fill('[name=owner]', f.owner)
@@ -57,14 +72,16 @@ async function person() {
   }
   return u
 }
+let extra = 9000000500
+/** Opens as many accounts as one internet address may in a day. The next one waits for admin. */
+const crowd = async at => { for (let i = 0; i < 5; i++) { const u = await person(); await u.c.setExtraHTTPHeaders({ 'x-forwarded-for': at }); await u.register('Bheed Test', '', String(++extra)); await u.c.close() } }
 // guest is an approved member without horses, who sees all that members see. out is not logged in.
 const [admin, rohit, virat, guest, out] = await Promise.all([person(), person(), person(), person(), person()])
 await admin.login(process.env.ADMIN_PHONE, process.env.ADMIN_PASSWORD)
 check('admin logs in', (await admin.p.innerText('header')).includes('Admin'))
 await rohit.register('Rohit Test', 'Rohit Stud', '9000000011'); await virat.register('Virat Test', 'Virat Stud', '9000000012')
-check('new member waits for admin', (await rohit.main()).includes('waiting for admin'))
-await admin.answer('Rohit Test', 'Approve'); await admin.answer('Virat Test', 'Approve')
-await guest.c.setExtraHTTPHeaders({ 'x-forwarded-for': '192.0.2.19' }); await guest.register('Mehman Test', '', '9000000019'); await admin.answer('Mehman Test', 'Approve'); await guest.c.route(/^https:..wa\.me/, r => r.fulfill({ status: 204 }))
+check('an account with a code opens at once', !(await rohit.main()).includes('waiting for admin')); await admin.go('/approvals'); check('admin has nothing to approve', !(await admin.main()).includes('Rohit Test'))
+await guest.c.setExtraHTTPHeaders({ 'x-forwarded-for': '192.0.2.19' }); await guest.register('Mehman Test', '', '9000000019'); await guest.c.route(/^https:..wa\.me/, r => r.fulfill({ status: 204 }))
 /** Taps Message or Call and says where the buttons lead once the number has come. */
 const reach = async (u, button = 'Message') => { await u.p.locator('.proacts, .answer').first().getByRole('button', { name: button, exact: true }).click(); await u.p.locator('main a[href^="tel:"]').first().waitFor(); return { tel: await u.p.locator('main a[href^="tel:"]').first().getAttribute('href'), wa: await u.p.locator('main a[href^="https://wa.me/"]').first().getAttribute('href') } }
 
@@ -179,7 +196,7 @@ check('five photos fill the horse', await virat.p.locator('#photos input[type=fi
 await late.locator('#photos .addany input[type=file]').setInputFiles(jpg); await late.locator('#photos').getByRole('button', { name: 'Add photo' }).click(); await late.locator('#photos .err').waitFor(); check('a sixth photo is refused', (await late.innerText('#photos')).includes('5 photos')); await late.close()
 const was = await coverPhoto(); await virat.p.locator('#photos figure').first().getByRole('button', { name: 'Remove', exact: true }).click(); await virat.p.locator('.confirm[open]').getByRole('button', { name: 'Cancel' }).click(); check('removing asks first', await virat.p.locator('#photos figure').count() === 5)
 await virat.p.locator('#photos figure').first().getByRole('button', { name: 'Remove', exact: true }).click(); await virat.p.locator('.confirm[open]').getByRole('button', { name: 'Yes, remove' }).click(); await virat.p.locator('#photos figure').nth(4).waitFor({ state: 'detached' }); check('without its cover, another photo takes the place', await coverPhoto() !== was && await virat.p.locator('.iscover').count() === 1)
-await guest.go('/horse/' + raja); check('no number is in the page before a tap', !(await guest.p.content()).includes('9829012345')); { const caller = await person(); await caller.login('9000000019', 'password-1'); await caller.go('/horse/' + raja); /* The test browser takes no more clicks on a page that opened the phone, so this is another one. */ check('a tap opens the chosen number only', (await reach(caller, 'Call')).tel === 'tel:+919829012345' && !(await caller.p.content()).includes('90000000')); await caller.c.close() }
+await guest.go('/horse/' + raja); check('no number is in the page before a tap', !(await guest.p.content()).includes('9829012345')); { const caller = await person(); await caller.login('9000000019'); await caller.go('/horse/' + raja); /* The test browser takes no more clicks on a page that opened the phone, so this is another one. */ check('a tap opens the chosen number only', (await reach(caller, 'Call')).tel === 'tel:+919829012345' && !(await caller.p.content()).includes('90000000')); await caller.c.close() }
 await virat.go(`/horse/${raja}/stud`); check('the old address leads to the edit page', new URL(virat.p.url()).pathname.endsWith('/edit')); await virat.p.locator('label', { has: virat.p.locator('[name=at_stud][value=yes]') }).click(); await virat.p.fill('[name=fee]', 'abc'); await virat.send('Save'); check('a wrong charge is refused', (await virat.main()).includes('in rupees'))
 await virat.p.fill('[name=fee]', '₹ 25,000'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.waitForURL('**/horse/' + raja)
 await guest.go('/horse/' + raja); check('covering charge is public', (await guest.main()).includes('₹25,000')); await guest.go('/?stud=1'); check('at stud filter', await guest.p.locator('.card').count() === 1)
@@ -205,19 +222,24 @@ await rohit.go('/horse/' + raja); await rohit.tab('details'); await rohit.p.getB
 await admin.answer('Wrong photo', 'Dealt with'); check('report reaches admin', true)
 // Email login
 const mira = await person(), asha = await person(), leave = u => u.c.clearCookies()
-await mira.go('/register'); await mira.where('Rajasthan', 'Pali', 'Pali', 'Pali'); for (const [k, v] of Object.entries({ name: 'Mira Test', phone: '9000000013', email: 'Mira@Example.com', password: 'password-1' })) await mira.p.fill(`[name=${k}]`, v); await mira.send('Register')
-await leave(mira); await mira.login('mira@example.COM', 'password-1'); check('log in with email', (await mira.p.innerText('header')).includes('Mira'))
-await leave(mira); await mira.login('mira@example.com', 'wrong-pass'); check('wrong password is refused for email', (await mira.main()).includes('not right'))
+await mira.go('/register'); check('no password is asked', await mira.p.locator('[name=password]').count() === 0); await mira.code('Mira@Example.com'.toLowerCase(), '000000x'); check('a code has 6 digits', (await mira.main()).includes('6 digits'))
+const real = /Your code is (\d{6})/.exec(letters.get('mira@example.com'))[1], bad = real === '111111' ? '222222' : '111111'
+await mira.p.fill('[name=code]', bad); await mira.p.getByRole('button', { name: 'Continue', exact: true }).click(); await mira.p.getByText('This code is not right').waitFor(); check('a wrong code is refused', true)
+await mira.p.fill('[name=code]', real.slice(0, 3) + ' ' + real.slice(3)); await mira.p.getByRole('button', { name: 'Continue', exact: true }).click(); await mira.p.waitForURL('**/register/details'); check('the right one leads on', (await mira.main()).includes('mira@example.com is confirmed'))
+await mira.where('Rajasthan', 'Pali', 'Pali', 'Pali'); await mira.p.fill('[name=name]', 'Mira Test'); await mira.p.fill('[name=phone]', '9000000011'); await mira.send('Register'); check('a number in use is refused', (await mira.main()).includes('already has an account')); await mira.p.fill('[name=phone]', '9000000013'); await mira.send('Register')
+await leave(mira); await mira.go('/login'); await mira.code('mira@example.com'); check('log in with a code', (await mira.p.innerText('header')).includes('Mira'))
+{ const guess = await person(); await guess.go('/login'); const code = await guess.code('mira@example.com', bad); for (let i = 0; i < 4; i++) { await guess.p.fill('[name=code]', bad); await guess.p.getByRole('button', { name: 'Continue', exact: true }).click(); await guess.p.waitForLoadState('networkidle') }
+  await guess.p.fill('[name=code]', code); await guess.p.getByRole('button', { name: 'Continue', exact: true }).click(); await guess.p.waitForLoadState('networkidle'); await guess.go('/settings'); check('five wrong tries end a code', guess.p.url().endsWith('/login')); await guess.c.close() }
 if (process.env.GOOGLE_TEST_URL) { // a stand-in for Google, started next to the site
   const google = async (u, sub, email) => { await u.c.addCookies([{ name: 'as', value: encodeURIComponent(JSON.stringify({ sub, email, name: 'Asha G' })), url: process.env.GOOGLE_TEST_URL }]); await u.p.getByRole('link', { name: /Google/ }).click(); await u.p.waitForURL(x => x.href.startsWith(site) && !x.pathname.startsWith('/auth')); await u.p.waitForLoadState() }
-  await asha.go('/login'); await google(asha, 'g-1', 'mira@example.com'); check('new Google person finishes registering', asha.p.url().endsWith('/register/google') && await asha.p.inputValue('[name=name]') === 'Asha G')
-  await asha.where('Rajasthan', 'Pali', 'Pali', 'Pali'); await asha.p.fill('[name=phone]', '9000000013'); await asha.send('Register'); check('Google cannot take over a number in use', (await asha.main()).includes('connect Google in Settings'))
-  await asha.p.fill('[name=phone]', '9000000014'); await asha.p.getByRole('button', { name: 'Register', exact: true }).click(); await asha.p.waitForURL(site + '/'); check('registered with Google, waits for admin', (await asha.main()).includes('waiting for admin'))
+  await asha.go('/login'); await google(asha, 'g-1', 'asha@example.com'); check('new Google person finishes registering', asha.p.url().endsWith('/register/details') && await asha.p.inputValue('[name=name]') === 'Asha G')
+  await asha.where('Rajasthan', 'Pali', 'Pali', 'Pali'); await asha.p.fill('[name=phone]', '9000000013'); await asha.send('Register'); check('Google cannot take over a number in use', (await asha.main()).includes('already has an account'))
+  await asha.p.fill('[name=phone]', '9000000014'); await asha.p.getByRole('button', { name: 'Register', exact: true }).click(); await asha.p.waitForURL(site + '/'); check('registered with Google, open at once', !(await asha.main()).includes('waiting for admin'))
   await leave(asha); await asha.go('/login'); await google(asha, 'g-1', 'changed@example.com'); check('Google login finds the member again', (await asha.p.innerText('header')).includes('Asha'))
-  await leave(asha); await asha.login('9000000014', 'password-1'); check('a Google member is told to use Google', (await asha.main()).includes('uses Google'))
-  await leave(mira); await mira.login('mira@example.com', 'password-1'); t = await mira.main(); check('a confirmed email leaves the one who only typed it', t.includes('uses Google')); await mira.login('9000000013', 'password-1')
+  await leave(asha); await asha.login('9000000014', 'password-1'); check('a Google member is told to use Google', (await asha.main()).includes('has no password'))
   await mira.go('/settings'); await google(mira, 'g-1', 'x@example.com'); check('one Google account, one member', (await mira.main()).includes('already connected to another'))
-  await google(mira, 'g-2', 'mira2@example.com'); check('Google connects to an old account', (await mira.main()).includes('Connected.'))
+  await google(mira, 'g-2', 'mira2@example.com'); check('Google connects to an old account', (await mira.main()).includes('Connected.')); await leave(asha); await asha.go('/login'); await asha.code('asha@example.com'); check('one account for Google and a code', (await asha.p.innerText('header')).includes('Asha'))
+  await leave(mira); await mira.go('/login'); await google(mira, 'g-3', 'mira@example.com'); check('another Google account gets nothing by the address', mira.p.url().endsWith('/register/details')); await leave(mira); await mira.go('/login'); await google(mira, 'g-4', '9000000012@example.com'); check('Google opens the account made with a code', (await mira.p.innerText('header')).includes('Virat')); await leave(mira)
   const at = site + '/auth/google/callback?code=x&state='; await guest.p.goto(at + 'made-up'); check('a login nobody started is refused', guest.p.url().includes('google=failed'))
 }
 for (const path of ['/', '/farms', '/horse/' + prabhas, '/login', '/?q=raja', '/farm/3']) { await guest.p.setViewportSize({ width: 360, height: 800 }); await guest.go(path); check('fits a small phone ' + path, await guest.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) }
@@ -238,7 +260,11 @@ await virat.go(`/horse/${raja}/edit`); await virat.p.getByText('Remove this hors
 await rohit.go(`/horse/${wrong}/edit`); check('only the owner can remove a horse', (await rohit.main()).includes('Not found'))
 await virat.go(`/horse/${wrong}/edit`); await virat.p.getByText('Remove this horse').click(); await virat.p.getByText('Yes, remove Veer').click(); await virat.p.locator('.report').getByRole('button', { name: 'Remove', exact: true }).click(); await virat.p.waitForURL('**/farm/*'); await guest.go('/horse/' + wrong); check('a horse listed by mistake can be removed', (await guest.main()).includes('Not found'))
 // Settings
-await virat.go('/privacy'); await virat.p.locator('header .account').click(); await virat.p.waitForURL('**/settings'); t = await virat.main(); check('Settings has it all in one place', ['Virat Stud', 'My details', 'Contact number and email', 'Members can see 9829012345', 'Language', 'Change password', 'Log out'].every(x => t.includes(x)))
+{ // Admin helps somebody who cannot open their email: a password, set after a call.
+  await admin.go('/members?q=9000000012'); await admin.p.locator('.members a').first().click(); await admin.p.locator('#manage summary', { hasText: 'Set a new password' }).click(); const f = admin.p.locator('#manage form', { has: admin.p.locator('[name=password]') }); await f.locator('[name=password]').fill('password-1'); await f.locator('button').click(); await admin.p.getByText('New password set.').first().waitFor()
+  await virat.go('/settings'); check('a new password from admin logs out everywhere', virat.p.url().endsWith('/login')); await virat.login('9000000012', 'password-1')
+}
+await virat.go('/privacy'); await virat.p.locator('header .account').click(); await virat.p.waitForURL('**/settings'); t = await virat.main(); check('Settings has it all in one place', ['Virat Stud', 'My details', 'Members can see 9829012345', 'Language', 'Change password', 'Log out'].every(x => t.includes(x)))
 const elsewhere = await person(); await elsewhere.login('9000000012', 'password-1'); await virat.p.getByText('Change password').click(); await virat.p.fill('[name=old]', 'wrong-pass'); await virat.p.fill('[name=password]', 'new-password-9'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main .err').waitFor(); check('a new password needs the present one', (await virat.main()).includes('present password is not right'))
 await virat.p.fill('[name=old]', 'password-1'); await virat.p.fill('[name=password]', 'new-password-9'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main .ok', { hasText: 'Password saved' }).waitFor(); await elsewhere.go('/settings'); await virat.go('/settings'); check('a new password logs out other phones only', elsewhere.p.url().includes('/login') && virat.p.url().endsWith('/settings'))
 // Questions about a bloodline
@@ -262,7 +288,7 @@ t = await guest.p.content(); check('the number of the buyer is not public', !t.i
 await virat.go('/approvals'); check('a foal born after the sale is no longer asked of the seller', !(await virat.main()).includes('Late Foal'))
 await virat.go('/horse/' + homebred); await virat.p.getByRole('button', { name: 'Undo the sale', exact: true }).click(); await virat.p.getByRole('button', { name: 'Yes, undo' }).click(); await virat.p.getByRole('button', { name: 'Undo the sale', exact: true }).waitFor({ state: 'detached' }); check('a mistaken sale can be undone', /Owner\s+Virat Stud/.test(await owned()))
 await virat.go('/approvals'); check('and the question comes back', (await virat.main()).includes('Late Foal')); await sell('2024-05-01')
-const kishan = await person(); await kishan.register('Kishan Rathore', 'Rathore Stud', '9000000077'); await admin.answer('Rathore Stud', 'Approve'); await kishan.answer('Accept Homebred Heer', 'Accept horse')
+const kishan = await person(); await kishan.register('Kishan Rathore', 'Rathore Stud', '9000000077'); await kishan.answer('Accept Homebred Heer', 'Accept horse'); await guest.go('/horse/' + homebred); check('an unchecked number does not get the horse at once', !(await guest.part('owner')).includes('Rathore Stud')); await admin.answer('Kishan Rathore', 'Approve')
 check('a sold horse is at the place of the new owner', !(await facts(homebred)).includes('Near the lake')); check('the buyer joins and takes the horse', /Owner\s+Rathore Stud/.test(await owned())); await kishan.go('/approvals'); check('and confirms its later foals', (await kishan.main()).includes('Late Foal'))
 await virat.go(`/horse/${homebred}/transfer`); check('the seller can no longer change it', (await virat.main()).includes('Not found'))
 // Bloodline: fits a phone, and two fingers or the buttons change its size.
@@ -302,7 +328,7 @@ await (await manage('Virat Stud', 'See the site')).locator('[name=reason]').fill
 check('a bar says whose view it is', (await admin.p.innerText('.looking')).includes('You see the site as Virat Test')); await admin.go(`/horse/${raja}`); check('admin sees what the member sees', await admin.p.locator('.proacts a', { hasText: 'Edit' }).count() === 1)
 await admin.go('/members'); check('admin pages are closed meanwhile', (await admin.main()).includes('Not found')); await admin.go('/profile'); await admin.p.locator('main form', { has: admin.p.locator('[name=farm]') }).getByRole('button', { name: 'Save', exact: true }).click(); await admin.p.locator('main .err').waitFor(); check('nothing can be saved', (await admin.main()).includes('nothing was saved'))
 await admin.p.locator('.looking button').click(); await admin.p.waitForURL('**/members'); check('admin is back in the own account', (await admin.main()).includes('Members') && !(await admin.p.locator('.looking').count()))
-await admin.go('/log'); t = await admin.main(); check('the log has reason and end', t.includes('Cannot see his horses') && t.includes('Stopped looking as Virat Test')); check('and approvals', (await admin.go('/log?q=Approved'), await admin.main()).includes('Approved member Rohit Test'))
+await admin.go('/log'); t = await admin.main(); check('the log has reason and end', t.includes('Cannot see his horses') && t.includes('Stopped looking as Virat Test')); check('and approvals', (await admin.go('/log?q=Approved'), await admin.main()).includes('Approved the ownership claim'))
 await admin.go('/log?from=2020-01-01&to=2020-01-02'); check('the log can be asked for a day', (await admin.main()).includes('Nothing was recorded')); await virat.go('/settings'); check('the member sees that admin looked', (await virat.main()).includes('Cannot see his horses'))
 await virat.go('/admin'); check('the admin page is closed to members', (await virat.main()).includes('Not found'))
 await virat.go('/log'); check('the log is closed to members', (await virat.main()).includes('Not found'))
@@ -379,11 +405,11 @@ await manage('Virat Stud'); const viratPage = new URL(admin.p.url()).pathname; a
 check('a private note is kept', t.includes('Papers seen on') && await admin.p.inputValue('[name=note]') === ''); check('the page tells about the member', /Last login\s+\d+ \w+ \d{4}/.test(t) && /\d+\s+Horses owned/.test(t))
 let leaked = false; for (const u of [virat, guest]) for (const path of ['/farm/' + viratPage.split('/')[2], '/settings', viratPage]) { await u.go(path); leaked ||= (await u.p.content()).includes('Papers seen') } check('nobody else reads it', !leaked && (await guest.go(viratPage), await guest.main()).includes('Not found'))
 await admin.go(viratPage); await admin.p.getByRole('button', { name: 'Remove', exact: true }).click(); await admin.p.getByRole('button', { name: 'Yes, remove' }).click(); await admin.p.locator('.noted').waitFor({ state: 'detached' }); check('and it can be removed', true)
-const troll = await person(); await troll.register('Troll Test', '', '9000000088'); await admin.go('/approvals'); await admin.p.locator('.ask', { hasText: 'Troll Test' }).getByRole('link', { name: 'Block' }).click(); await admin.p.waitForURL('**/members/*'); let why = await manage('9000000088', 'Block')
+const troll = await person(); /* More accounts than one address may open in a day, so this one waits. */ await crowd('198.51.100.1'); await troll.c.setExtraHTTPHeaders({ 'x-forwarded-for': '198.51.100.1' }); await troll.register('Troll Test', '', '9000000088'); await admin.go('/approvals'); await admin.p.locator('.ask', { hasText: 'Troll Test' }).getByRole('link', { name: 'Block' }).click(); await admin.p.waitForURL('**/members/*'); let why = await manage('9000000088', 'Block')
 await why.locator('[name=reason]').evaluate(e => e.removeAttribute('minlength')); await why.locator('[name=reason]').fill('no'); await why.locator('button').click(); await admin.p.locator('main .err').waitFor(); check('a block needs a reason', (await admin.main()).includes('Write why'))
 await why.locator('[name=reason]').fill('False horses added.'); await why.locator('button').click(); await admin.p.getByRole('button', { name: 'Unblock' }).waitFor(); await troll.go('/settings'); check('a blocked member is logged out', troll.p.url().endsWith('/login'))
-await troll.login('9000000088', 'wrong-password'); check('a stranger does not learn about the block', !(await troll.main()).includes('False horses')); await troll.login('9000000088', 'password-1'); check('the member reads the reason', (await troll.main()).includes('This account is blocked. Reason: False horses added. Please contact admin.'))
-await admin.p.getByRole('button', { name: 'Unblock' }).click(); await admin.p.getByText('False horses').waitFor({ state: 'detached' }); await troll.login('9000000088', 'password-1'); check('and can come back', troll.p.url() === site + '/')
+await troll.login('9000000088', 'wrong-password'); check('a stranger does not learn about the block', !(await troll.main()).includes('False horses')); await troll.login('9000000088'); check('the member reads the reason', (await troll.main()).includes('This account is blocked. Reason: False horses added. Please contact admin.'))
+await admin.p.getByRole('button', { name: 'Unblock' }).click(); await admin.p.getByText('False horses').waitFor({ state: 'detached' }); await troll.login('9000000088'); check('and can come back', troll.p.url() === site + '/')
 if (process.env.GOOGLE_TEST_URL) {
   why = await manage('9000000014', 'Block'); await why.locator('[name=reason]').fill('Asked for it'); await why.locator('button').click(); await admin.p.getByRole('button', { name: 'Unblock' }).waitFor()
   const g = await person(); await g.c.addCookies([{ name: 'as', value: encodeURIComponent(JSON.stringify({ sub: 'g-1', email: 'changed@example.com', name: 'Asha G' })), url: process.env.GOOGLE_TEST_URL }]); await g.go('/login'); await g.p.getByRole('link', { name: /Google/ }).click(); await g.p.waitForURL('**/login?google=blocked'); check('the reason comes after a Google login too', (await g.main()).includes('Reason: Asked for it.'))
@@ -440,7 +466,7 @@ const claimShow = async (u, id, show) => { await u.go('/horse/' + id); await u.t
 const [sahay, jaanch, naya] = await Promise.all([person(), person(), person()])
 await sahay.register('Sahay Test', '', '9000000091'); await jaanch.register('Jaanch Test', '', '9000000092'); await admin.answer('Sahay Test', 'Approve'); await admin.answer('Jaanch Test', 'Approve')
 const sahayHorse = await sahay.add({ name: 'Sahay Ka Moti', born: '2016-02-02' }); await claimShow(sahay, sahayHorse, 'Own Show'); await claimShow(virat, raja, 'Fair Show'); await virat.go(`/horse/${raja}/edit`)
-await virat.p.locator('form', { hasText: 'Attach a photo or PDF' }).locator('input[type=file]').setInputFiles(pdf); await virat.p.getByRole('button', { name: 'Send report' }).click(); await virat.p.getByRole('link', { name: 'Open report' }).first().waitFor(); const rajaReport = site + await virat.p.getByRole('link', { name: 'Open report' }).first().getAttribute('href'); await naya.register('Naya Test', '', '9000000093')
+await virat.p.locator('form', { hasText: 'Attach a photo or PDF' }).locator('input[type=file]').setInputFiles(pdf); await virat.p.getByRole('button', { name: 'Send report' }).click(); await virat.p.getByRole('link', { name: 'Open report' }).first().waitFor(); const rajaReport = site + await virat.p.getByRole('link', { name: 'Open report' }).first().getAttribute('href'); await naya.c.setExtraHTTPHeaders({ 'x-forwarded-for': '198.51.100.1' }); await naya.register('Naya Test', '', '9000000093')
 check('a member has no questions of admin', await headings(sahay) === ''); await helperRole('9000000091', 'helper'); await helperRole('9000000092', 'dna')
 t = await headings(sahay); check('a helper gets members and shows, but no DNA report', t.includes('New member: Naya Test') && t.includes('Raja win this') && !t.includes('DNA report')); check('and nothing about their own horse', !t.includes('Sahay Ka Moti')); check('and cannot block or open a member', await sahay.p.locator('main a[href^="/members"]').count() === 0)
 check('the admin pages stay closed to a helper', (await Promise.all(['/admin', '/members', '/log', '/duplicates'].map(x => sahay.c.request.get(site + x)))).every(x => x.status() === 404))
@@ -482,13 +508,13 @@ await virat.p.setViewportSize({ width: 360, height: 800 }); check('the photo for
 
 // An account is closed at the request of the member
 {
-const jaane = await person(); await jaane.c.setExtraHTTPHeaders({ 'x-forwarded-for': '198.51.100.9' }); await jaane.register('Jaane Wala', 'Jaane Stud', '9000000097'); await admin.answer('Jaane Stud', 'Approve')
+const jaane = await person(); await jaane.c.setExtraHTTPHeaders({ 'x-forwarded-for': '198.51.100.9' }); await jaane.register('Jaane Wala', 'Jaane Stud', '9000000097'); 
 const maa = await jaane.add({ name: 'Jaane Maa', sex: 'female', born: '2014-02-02' }), foal = await rohit.add({ name: 'Jaane Beta', born: '2022-02-02', dam: { id: maa } }), page = await (async () => { await jaane.go('/settings'); return jaane.p.locator('main a.me').getAttribute('href') })()
 await admin.go(page.replace('farm', 'members')); await admin.p.getByText('Close this account').click(); const close = admin.p.locator('#close')
 check('admin reads what is deleted and what stays', (await close.innerText()).includes('This cannot be undone.') && (await close.innerText()).includes('The 1 horse they own') && (await close.innerText()).includes('open approval'))
 await close.locator('[name=asked]').check(); await close.locator('[name=sure]').check(); await close.getByRole('button').click(); await admin.p.waitForURL('**/members')
 await admin.go('/members?q=Jaane'); check('the member is gone from the list', !(await admin.main()).includes('Jaane Stud')); await jaane.go('/settings'); check('and is logged out at once', jaane.p.url().includes('/login'))
-await jaane.p.fill('[name=login]', '9000000097'); await jaane.p.fill('[name=password]', 'password-1'); await jaane.p.locator('main form button').last().click(); await jaane.p.locator('main .err').waitFor(); check('and cannot log in again', true)
+await jaane.login('9000000097'); check('and has no account to log in to', jaane.p.url().endsWith('/register/details')); await jaane.c.clearCookies()
 await guest.go('/horse/' + maa); check('the horse stays with the name of its owner', (await guest.part('owner')).includes('Jaane') && !(await guest.p.content()).includes('9000000097'))
 await admin.answer('Jaane Beta', 'Approve'); await guest.go('/horse/' + foal); check('an open question went to admin, and the bloodline stays', (await guest.part('bloodline')).includes('Jaane Maa'))
 await guest.go(page); check('the farm page says that nobody is registered', (await guest.main()).includes('Not registered'))
@@ -597,7 +623,7 @@ const named = await virat.add({ name: 'Janam Dost', born: '2020-05-01', breeder:
 
 // Many at once, and the lists
 {
-const [ek, doosra] = await Promise.all([person(), person()]); for (const [i, u] of [ek, doosra].entries()) await u.c.setExtraHTTPHeaders({ 'x-forwarded-for': '198.51.100.' + (i + 1) }); await ek.register('Ek Saath', '', '9000000081'); await doosra.register('Do Saath', '', '9000000082')
+const [ek, doosra] = await Promise.all([person(), person()]); for (const u of [ek, doosra]) await u.c.setExtraHTTPHeaders({ 'x-forwarded-for': '198.51.100.1' }); await ek.register('Ek Saath', '', '9000000081'); await doosra.register('Do Saath', '', '9000000082')
 const manyHorse = await virat.add({ name: 'Saath Wala', born: '2015-03-03' }); await claimShow(virat, manyHorse, 'Together Show')
 await admin.go('/approvals'); const tick = text => admin.p.locator('.ask', { hasText: text }).locator('.pickbox input'), approveAll = () => admin.p.locator('.many').getByRole('button', { name: /^Approve \d+$/ })
 check('no bar until something is ticked', await approveAll().count() === 0); check('a DNA report is not for many at once', await admin.p.locator('.ask', { hasText: 'Does this DNA report' }).locator('.pickbox').count() === 0)
@@ -708,8 +734,10 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
   let got = await many(robot, 80, i => '/horses?q=raja' + i); check('a visitor who asks without end is stopped', got.slice(0, 50).every(x => !shut(x)) && shut(got.at(-1)) && got.filter(x => !shut(x)).length < 75)
   await robot.go('/horses?q=somebody'); check('and is asked to log in', (await robot.main()).includes('Many horses were opened') && await robot.p.locator('.locked a[href^="/login?next="]').count() === 1); await robot.go('/horse/' + raja); check('one kind does not close the other', (await robot.main()).includes('Log in to see the bloodline'))
   const other = await person(); await other.c.setExtraHTTPHeaders({ 'x-forwarded-for': '203.0.113.8' }); await other.go('/horses?q=raja'); check('nobody else is stopped', await other.p.locator('.glimpses a').count() > 0)
-  await robot.register('Nakal Test', 'Nakal Stud', '9000000017'); await admin.answer('Nakal Test', 'Approve'); await admin.go('/admin'); check('admin is not told about usual readers', !(await admin.main()).includes('Opened very many horses'))
-  await robot.go('/horses?q=raja'); got = await many(robot, 230, i => '/horses?page=' + (i + 2)); check('a member is stopped too, much later', got.slice(0, 180).every(x => !shut(x)) && shut(got.at(-1))); await robot.go('/horses?q=raja'); check('what was open before stays open', await robot.p.locator('.card').count() > 0)
+  await robot.register('Nakal Test', 'Nakal Stud', '9000000017'); await admin.go('/admin'); check('admin is not told about usual readers', !(await admin.main()).includes('Opened very many horses'))
+  await robot.go('/horses?q=raja'); got = await many(robot, 110, i => '/horses?page=' + (i + 300)); check('a new member is stopped sooner', got.slice(0, 60).every(x => !shut(x)) && shut(got.at(-1))); await admin.go('/admin'); check('and admin is told early', await admin.p.locator('#busy li', { hasText: 'Nakal Stud' }).count() === 1)
+  await admin.p.locator('#busy li a', { hasText: 'Nakal Stud' }).click(); await admin.p.waitForURL('**/members/*'); await admin.p.locator('#manage summary', { hasText: 'Verify this stud farm' }).click(); await admin.p.locator('[name=how][value=call]').check(); await admin.p.getByRole('button', { name: 'Give the mark' }).click(); await admin.p.getByText('Verified stud farm.').waitFor(); check('a call counts as a checked number', (await admin.main()).includes('Checked by admin'))
+  await robot.go('/horses?q=raja'); got = await many(robot, 230, i => '/horses?page=' + (i + 2)); check('a member is stopped too, much later', got.slice(0, 100).every(x => !shut(x)) && shut(got.at(-1))); await robot.go('/horses?q=raja'); check('what was open before stays open', await robot.p.locator('.card').count() > 0)
   await admin.go('/admin'); const told = admin.p.locator('#busy li', { hasText: 'Nakal Stud' }); check('admin is told who it was', /0 horses, 200 lists|horses, 20\d lists/.test(await told.innerText())); await told.locator('a').click(); await admin.p.waitForURL('**/members/*'); check('and can block the account from there', await admin.p.getByRole('button', { name: 'Block' }).count() + await admin.p.getByText('Block').count() > 0)
   const crawler = await person(); await crawler.c.setExtraHTTPHeaders({ 'x-forwarded-for': '203.0.113.9' }); await crawler.go('/'); check('no person sees the trap', await crawler.p.locator('a[href="/horses/export"]').count() === 1 && !await crawler.p.locator('a[href="/horses/export"]').isVisible())
   await crawler.c.request.get(site + '/horses/export'); await crawler.go('/horse/' + raja); check('a program that follows it has to log in', (await crawler.main()).includes('Many horses were opened'))
@@ -741,15 +769,15 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
   check('one letter gives nothing, two a few', api.horses.length === 0 && more.horses.length > 0 && more.horses.length <= 5 && more.horses.every(h => !h.owner && !h.parents && !h.year)); check('an owner does not lead to horses', byOwner.horses.length === 0 || byOwner.similar)
   await out.p.locator('main .searchbar button').click(); await out.p.waitForURL('**/horses?q=raja'); check('Search shows them on a page', await out.p.locator('.glimpses a').count() > 0 && (await out.main()).includes('Log in to see all horses'))
   await out.go('/?type=mare&state=Rajasthan'); check('a filtered list needs a login', await out.p.locator('.card, .glimpses a').count() === 0); await out.p.locator('.locked').getByRole('link', { name: 'Log in' }).click(); await out.p.waitForURL('**/login?next=**')
-  await out.p.fill('[name=login]', '9000000019'); await out.p.fill('[name=password]', 'password-1'); await out.send('Log in'); check('and opens after it', out.p.url() === site + '/horses?type=mare&state=Rajasthan' && (await out.main()).includes('Homebred Heer')); await out.c.clearCookies()
-  await out.go('/login?next=//example.com'); check('the login leads nowhere else', await out.p.inputValue('[name=next]') === '/')
+  await out.code('9000000019@example.com'); check('and opens after it', out.p.url() === site + '/horses?type=mare&state=Rajasthan' && (await out.main()).includes('Homebred Heer')); await out.c.clearCookies()
+  await out.go('/login?next=//example.com'); check('the login leads nowhere else', await out.p.locator('[name=next]').first().inputValue() === '/')
   await out.go('/farms'); check('the farms need a login', !(await out.main()).includes('Virat Stud')); await out.go('/ask?q=Raja+ka+baap'); check('and the assistant', !(await out.main()).includes('Old King') && await out.p.locator('.locked').count() === 1)
   const photo = await guest.go('/horse/' + raja).then(() => guest.p.locator('.cover').getAttribute('href')), get = (u, path) => u.c.request.get(site + path)
   check('a visitor gets only the small photo', (await get(out, photo)).status() === 403 && (await get(out, photo + '?small')).ok() && (await get(guest, photo)).ok())
   for (const path of ['/horse/' + raja, farmPage, '/farms', photo + '?small', (await get(out, `/card/${raja}?as=wide&l=en`)).url().replace(site, '')]) check('not to be listed by Google ' + path.replace(/[0-9a-f-]{36}/, ''), /noindex/.test((await get(out, path)).headers()['x-robots-tag'] ?? ''))
   const map = await source(out, '/sitemap.xml'), robots = await source(out, '/robots.txt'); check('the sitemap names no horse or farm', !/\/(horse|farm)s?\b/.test(map) && map.includes('/terms')); check('AI collectors are refused, the pages stay readable', robots.includes('GPTBot') && !/Disallow: \/(horse|farm)\/?$/m.test(robots))
   check('a shared link has a picture and a name', /og:image" content="[^"]+\/card\//.test(html = await source(out, '/horse/' + raja)) && html.includes('og:title" content="Raja'))
-  const naya = await person(); await naya.c.setExtraHTTPHeaders({ 'x-forwarded-for': '192.0.2.18' }); await naya.register('Naya Dekhne Wala', '', '9000000018'); await naya.go('/horse/' + raja); let y = await naya.main(); check('an account that waits sees the same as a visitor', y.includes('once admin has approved') && !y.includes('Virat Stud') && !y.includes('Prabhas')); await naya.go('/?type=mare'); check('and no list', await naya.p.locator('.card').count() === 0)
+  const naya = await person(); await crowd('192.0.2.18'); await naya.c.setExtraHTTPHeaders({ 'x-forwarded-for': '192.0.2.18' }); await naya.register('Naya Dekhne Wala', '', '9000000018'); await naya.go('/horse/' + raja); let y = await naya.main(); check('an account that waits sees the same as a visitor', y.includes('once admin has approved') && !y.includes('Virat Stud') && !y.includes('Prabhas')); await naya.go('/?type=mare'); check('and no list', await naya.p.locator('.card').count() === 0)
 }
 
 // Languages

@@ -1,7 +1,7 @@
 import { pg } from '../server/pg.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { connectionProblem, googleProblem, setupProblems } from '../server/setup.ts'
+import { connectionProblem, googleProblem, mailProblem, setupProblems } from '../server/setup.ts'
 
 test('one query at a time on the pooler, which stops answering otherwise', () => {
   assert.deepEqual(pg(good), { ssl: 'require', prepare: false, max_pipeline: 1 })
@@ -38,4 +38,10 @@ test('Google login says why it is off, and never stops the site', () => {
 test('a refused connection is explained', () => {
   assert.match(connectionProblem({ code: '28P01' }), /password is wrong/)
   assert.match(connectionProblem({ message: 'Tenant or user not found' }), /user or region/)
+})
+
+test('the settings for sending codes are checked before anybody waits for one', () => {
+  const ok = { MAIL_USER: 'studbook@gmail.com', MAIL_PASSWORD: 'abcd efgh ijkl mnop' }
+  assert.equal(mailProblem(ok), null); assert.match(mailProblem({})!, /not set/); assert.match(mailProblem({ ...ok, MAIL_PASSWORD: '' })!, /MAIL_PASSWORD is missing/)
+  assert.match(mailProblem({ ...ok, MAIL_USER: 'studbook' })!, /full Gmail/); assert.match(mailProblem({ ...ok, MAIL_PASSWORD: 'my own password' })!, /app password/)
 })

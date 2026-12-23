@@ -63,7 +63,7 @@ const openQuestions = (who: number[]) => db().begin(async t => {
   matters as (
     select person, matter, horse, vals from mine
     union all select w.id, 'transfer:' || t.horse_id || ':' || extract(epoch from t.created_at), t.horse_id, jsonb_build_object('horse', h.name) from who w join transfers t on t.to_id = w.id join horses h on h.id = t.horse_id
-    union all select w.id, 'sale:' || s.horse_id || ':' || extract(epoch from s.created_at), s.horse_id, jsonb_build_object('horse', h.name) from who w join sales s on s.phone = w.phone join horses h on h.id = s.horse_id
+    union all select w.id, 'sale:' || s.horse_id || ':' || extract(epoch from s.created_at), s.horse_id, jsonb_build_object('horse', h.name) from who w join sales s on s.phone = w.phone join horses h on h.id = s.horse_id where not exists (select 1 from claims c where c.horse_id = s.horse_id and c.person_id = w.id)
     union all select w.id, 'request:' || r.id, r.mare_id, jsonb_build_object('mare', m.name, 'stallion', s.name) from who w join horses s on s.owner_id = w.id join covering_requests r on r.stallion_id = s.id and r.status = 'pending' join horses m on m.id = r.mare_id join people p on p.id = r.by_id and p.status = 'active'
     union all select w.id, 'answer:' || r.id || ':' || r.status, r.mare_id, jsonb_build_object('mare', m.name, 'stallion', s.name) from who w join covering_requests r on r.by_id = w.id and r.status <> 'pending' and r.decided_at > now() - interval '3 days' join horses m on m.id = r.mare_id join horses s on s.id = r.stallion_id
     union all select w.id, x.matter, x.horse, jsonb_build_object('horse', x.name, 'name', x.name) from who w join (

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Form } from '@/components/Form'
 import { Icon } from '@/components/Icon'
 import { FREE_BYTES, WAITING_KINDS, WARN_AT, megabytes, percentUsed, waited, warnings } from '@/domain/admin'
-import { A_DAY } from '@/domain/limits'
+import { A_DAY, FRESH_DAYS } from '@/domain/limits'
 import { saveContact } from '@/server/actions/contact'
 import { googleOff } from '@/server/google'
 import { busyReaders } from '@/server/limits'
@@ -26,7 +26,7 @@ export default async function Admin() {
     {alarms.map(a => <p className="note alarm" role="alert" key={a}>{a}</p>)}
     <section><h2>{total ? `${total} waiting for you` : 'Nothing is waiting for you'}</h2>{total ? <ul className="rows">{Object.keys(WAITING_KINDS).flatMap(k => waiting.filter(w => w.kind === k)).map(w => <li key={w.kind}><Link href={`/approvals#${w.kind}`}><b className="howmany">{w.n}</b><span><b>{WAITING_KINDS[w.kind]}</b>{w.oldest ? <small>{waited(w.oldest, now)}</small> : null}</span><Icon name="next" size={18} /></Link></li>)}</ul> : null}</section>
     {twins ? <p className="note"><Link href="/duplicates#photos">{twins === 1 ? 'One photo is' : `${twins} photos are`} on two different horses</Link></p> : null}
-    {busy.length ? <section id="busy"><h2>Opened very many horses</h2><p className="hint">Somebody who opens so much in one day may be copying the studbook. Open the member to look, ask, or block the account until it is clear. Each member can open {A_DAY.member.horse} horses and {A_DAY.member.list} lists a day.</p>
+    {busy.length ? <section id="busy"><h2>Opened very many horses</h2><p className="hint">Somebody who opens so much in one day may be copying the studbook. Open the member to look, ask, or block the account until it is clear. Each member can open {A_DAY.member.horse} horses and {A_DAY.member.list} lists a day, a new one {A_DAY.fresh.horse} and {A_DAY.fresh.list} for the first {FRESH_DAYS} days.</p>
       <ul className="rows">{busy.map(b => <li key={b.id + b.day}><Link href={`/members/${b.id}`} prefetch={false}><Icon name="flag" /><span><b>{b.name}</b><small>{short(b.day)}: {b.horses} horses, {b.lists} lists{b.trap ? '. Opened a hidden link, which programs do' : ''}</small></span><Icon name="next" size={18} /></Link></li>)}</ul></section> : null}
     <section><h2>In the studbook</h2><ul className="counts"><li><Link href="/members"><b>{site.members.toLocaleString('en-IN')}</b><span>Members</span></Link></li><li><Link href="/horses"><b>{site.horses.toLocaleString('en-IN')}</b><span>Horses</span></Link></li><li><span><b>{site.photos.toLocaleString('en-IN')}</b><span>Photos</span></span></li></ul></section>
     <section><h2>Added each week</h2><table className="weeks"><thead><tr><th scope="col">Week</th><th scope="col">Members</th><th scope="col">Horses</th><th scope="col">Photos</th></tr></thead>

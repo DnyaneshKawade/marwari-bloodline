@@ -21,7 +21,7 @@ export async function answer(me: Me, what: string, id: number, yes: boolean, for
 export async function approveMember(me: Me, id: number) {
   if (!can(me, 'member')) throw new Say('Only admin can do this.')
   await db().begin(async t => {
-    const [p] = await t<{ name: string }[]>`update people set status = 'active', block_reason = '' where id = ${id} and phone is not null and (status = 'new' or (status = 'blocked' and ${me.role === 'admin'})) returning name`
+    const [p] = await t<{ name: string }[]>`update people set status = 'active', phone_checked = true, block_reason = '' where id = ${id} and phone is not null and (status = 'new' or (status = 'blocked' and ${me.role === 'admin'})) returning name`
     if (!p) throw new Say('This was already answered. Refresh the page.')
     await log(t, me, null, `Approved member ${p.name}`, id)
   })

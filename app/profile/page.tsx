@@ -12,6 +12,7 @@ import { videosOf } from '@/server/queries/videos'
 import { farmSteps } from '@/domain/farm'
 import { saveProfile } from '@/server/actions/accounts'
 import { removeFarmPhoto, setFarmPhoto } from '@/server/actions/farm'
+import { mailReady } from '@/server/mail'
 import { needMember } from '@/server/page'
 import { ownDetails } from '@/server/queries/people'
 
@@ -32,5 +33,5 @@ export default async function Profile() {
       <LocationField start={p} address={p.address} />
       <label>{t('Google Maps link, if you want visitors to find the farm')}<input name="map_url" inputMode="url" maxLength={900} defaultValue={p.map_url} placeholder="https://maps.app.goo.gl/..." /></label><p className="hint">{t('In Google Maps, open your farm, press Share and copy the link. Everyone will see the exact place. Leave it empty, and only the address above is shown.')}</p>
       <h2 id="contact">{t('Contact')}</h2><label className="tick"><input type="checkbox" name="show" value="yes" defaultChecked={!!p.contact} />{t('Show a contact number on my page and my horses')}</label>
-      <label>{t('Contact number')}<input name="contact" type="tel" inputMode="tel" maxLength={16} defaultValue={p.contact ?? p.phone} /></label><label>{t('Email, if any')}<input name="email" type="email" autoComplete="email" maxLength={120} defaultValue={p.email ?? ''} /></label><p className="hint">{p.password ? t(p.email ? 'You log in with {phone} or your email.' : 'You log in with {phone}.', { phone: p.phone ?? '' }) + ' ' : ''}{t('Nobody else sees your email.')}</p><div><button>{t('Save')}</button></div></Form></div>
+      <label>{t('Contact number')}<input name="contact" type="tel" inputMode="tel" maxLength={16} defaultValue={p.contact ?? p.phone} /></label>{mailReady ? null : <><label>{t('Email, if any')}<input name="email" type="email" autoComplete="email" maxLength={120} defaultValue={p.email ?? ''} /></label><p className="hint">{p.password ? t(p.email ? 'You log in with {phone} or your email.' : 'You log in with {phone}.', { phone: p.phone ?? '' }) + ' ' : ''}{t('Nobody else sees your email.')}</p></>}<div><button>{t('Save')}</button></div></Form></div>
 }

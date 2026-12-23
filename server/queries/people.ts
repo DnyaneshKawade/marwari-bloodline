@@ -7,8 +7,8 @@ export const getPerson = async (id: number): Promise<Person | null> => Number.is
     (select f.id from files f where f.person_id = people.id) as photo, to_char(created_at, 'YYYY') as joined, farm_check, farm_checked_on from people where id = ${id} and status <> 'blocked'`)[0] ?? null : null
 
 /** What a member can change about themselves. The phone is their login, so only they get it. */
-type Own = { about: string; founded: number | null; map_url: string; photo: string | null; checked: boolean; name: string; farm: string; place: string; address: string; state: string; district: string; taluka: string; phone: string; contact: string | null; email: string | null; google: boolean; password: boolean }
-export const ownDetails = async (id: number) => (await db()<Own[]>`select farm_check is not null as checked, name, farm, place, address, state, district, taluka, phone, contact, email, google_sub is not null as google, password is not null as password, about, founded, map_url, (select f.id from files f where f.person_id = people.id) as photo from people where id = ${id}`)[0]
+type Own = { about: string; founded: number | null; map_url: string; photo: string | null; checked: boolean; name: string; farm: string; place: string; address: string; state: string; district: string; taluka: string; phone: string; contact: string | null; email: string | null; confirmed: boolean; google: boolean; password: boolean }
+export const ownDetails = async (id: number) => (await db()<Own[]>`select farm_check is not null as checked, name, farm, place, address, state, district, taluka, phone, contact, email, email_verified as confirmed, google_sub is not null as google, password is not null as password, about, founded, map_url, (select f.id from files f where f.person_id = people.id) as photo from people where id = ${id}`)[0]
 
 export type FarmRow = { id: number; name: string; farm: string; place: string; photo: string | null; n: number; stallions: number; checked: boolean }
 /** Members with their horses counted, in one state or district when asked. */
