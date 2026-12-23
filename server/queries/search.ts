@@ -21,7 +21,7 @@ function matches(q: string) {
 export const PAGE = 24
 
 /** A horse of these types. Under four years a male is a colt and a female a filly; an unknown age counts as grown. */
-function ofTypes(kinds: Kind[]) {
+export function ofTypes(kinds: Kind[]) {
   const sql = db(), young = sql`born > current_date - 1461`
   const types: Record<Kind, Part> = { stallion: sql`sex = 'male' and not gelding and (${young}) is not true`, mare: sql`sex = 'female' and (${young}) is not true`, colt: sql`sex = 'male' and not gelding and ${young}`, filly: sql`sex = 'female' and ${young}`, gelding: sql`gelding` }
   return any(kinds.map(k => types[k]))
