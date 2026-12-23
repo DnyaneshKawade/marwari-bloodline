@@ -1,6 +1,6 @@
 # The assistant: farms, members and the other details
 
-Task: #107
+Task: #107. Sentences and links: #114
 
 ## Decided by DK
 
@@ -24,6 +24,7 @@ Task: #107
 ## Rules
 
 - A name that a horse has means the horse, until "farm" or "member" stands beside it.
+- An answer is told in sentences, as a person would (#114). Names of horses, farms and members in it open their page; a name is a link once in each answer. The link is made from an id by `horseLink` and `farmLink`, never from typed text, and `answer` removes links to pages that are closed. Only two horses side by side are a table.
 - Several people with one name, or a name nobody has, give a list to choose from. Two names in one question are answered one at a time.
 - "Uska number?" means the farm, member or horse of the last answer.
 

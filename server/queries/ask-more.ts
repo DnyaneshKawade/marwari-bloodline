@@ -1,7 +1,7 @@
 import 'server-only'
 import { WAITING_KINDS, FREE_BYTES, megabytes, percentUsed } from '../../domain/admin'
 import type { Help, More, Topic } from '../../domain/ask-more'
-import { cap, count, day, type Answer, type Row } from '../../domain/answer'
+import { cap, count, day, farmLink, horseLink, plain, quote, together, type Answer, type Row } from '../../domain/answer'
 import { isWish, placeName, type Place } from '../../domain/find'
 import { STATUS } from '../../domain/members'
 import type { Me, Person } from '../../domain/types'
@@ -57,32 +57,44 @@ export async function horsesFor(id: number, topic: 'listed' | 'past' | 'shows') 
 
 /** What is asked about one farm or person. Everything private is behind `inside`. */
 export async function aboutPerson(w: Who, topics: Topic[], hi: boolean, me: Me | null): Promise<Answer> {
-  const admin = isAdmin(me), inside = admin || me?.id === w.id, n = title(w), out: Answer = { hinglish: hi, say: [], rows: [], who: { id: w.id, name: n } }
+  const admin = isAdmin(me), inside = admin || me?.id === w.id, n = farmLink(w), out: Answer = { hinglish: hi, say: [], rows: [], who: { id: w.id, name: title(w) } }
   const [pub, full, c] = await Promise.all([getPerson(w.id), inside ? fullMember(w.id) : null, topics.includes('summary') ? countsOf(w.id) : null]), p = pub as Person | null
   const secret = () => hi ? 'Ye jaankari sirf admin dekh sakta hai.' : 'Only admin can see this.', none = hi ? `${n} abhi member nahi hain, isliye ye record mein nahi hai.` : `${n} is not a member yet, so this is not recorded.`
   const member = (f: (m: NonNullable<typeof full>) => string) => !inside ? secret() : full ? f(full) : none
   for (const t of topics) {
     if (t === 'contact') {
       const phone = admin ? full?.phone : p?.contact
-      if (phone) { out.say.push(hi ? `${n} ka number ${phone} hai.` : `The number of ${n} is ${phone}.`); out.call = { phone, name: n } }
+      if (phone) { out.say.push(hi ? `${n} ka number ${phone} hai.` : `The number of ${n} is ${phone}.`); out.call = { phone, name: title(w) } }
       else out.say.push(p && !p.member ? none : hi ? `${n} ne apna number nahi dikhaya hai.` : `${n} has not chosen to show a number.`)
-    } else if (t === 'place') { const at = p?.state && p.address ? `${p.address}, ${p.place}` : w.place; out.say.push(at ? hi ? `${n} ${at} mein hai.` : `${n} is in ${at}.` : hi ? `${n} ki jagah record mein nahi hai.` : `The place of ${n} is not recorded.`); if (p?.map_url) out.map = p.map_url }
+    } else if (t === 'place') { const at = p?.state && p.address ? plain(`${p.address}, ${p.place}`) : w.place; out.say.push(at ? hi ? `${n} ${at} mein hai.` : `${n} is in ${at}.` : hi ? `${n} ki jagah record mein nahi hai.` : `The place of ${n} is not recorded.`); if (p?.map_url) out.map = p.map_url }
     else if (t === 'joined') out.say.push(admin && full ? hi ? `${n} ${day(full.created_at)} ko jude.` : `${n} joined on ${day(full.created_at)}.` : p?.member ? hi ? `${n} ${p.joined} se member hain.` : `${n} has been a member since ${p.joined}.` : none)
     else if (t === 'email') out.say.push(member(m => m.email ? hi ? `${n} ka email ${m.email} hai.` : `The email of ${n} is ${m.email}.` : hi ? `${n} ne email nahi diya hai.` : `${n} has given no email.`))
     else if (t === 'login') out.say.push(member(m => m.last_login ? hi ? `${n} ne aakhri baar ${day(m.last_login)} ko login kiya.` : `${n} last logged in on ${day(m.last_login)}.` : hi ? `${n} ka last login record mein nahi hai.` : `The last login of ${n} is not known.`))
-    else if (t === 'status') out.say.push(member(m => m.status === 'blocked' ? hi ? `${n} blocked hai.${m.block_reason ? ` Wajah: ${m.block_reason}.` : ''}` : `${n} is blocked.${m.block_reason ? ` Reason: ${m.block_reason}.` : ''}` : m.status === 'new' ? hi ? `${n} approval ka wait kar rahe hain.` : `${n} is waiting for approval.` : hi ? `${n} approved member hain.` : `${n} is an approved member.`))
+    else if (t === 'status') out.say.push(member(m => m.status === 'blocked' ? hi ? `${n} blocked hai.${m.block_reason ? ` Wajah: ${plain(m.block_reason)}.` : ''}` : `${n} is blocked.${m.block_reason ? ` Reason: ${plain(m.block_reason)}.` : ''}` : m.status === 'new' ? hi ? `${n} approval ka wait kar rahe hain.` : `${n} is waiting for approval.` : hi ? `${n} approved member hain.` : `${n} is an approved member.`))
     else if (t === 'approvals') out.say.push(member(m => hi ? `${n} ko ${m.asked} approval ka jawab dena baki hai.` : `${count(m.asked, 'approval')} waiting for ${n}.`))
     else if (t === 'reports' || t === 'notes') {
       if (!admin) out.say.push(secret())
-      else if (t === 'notes') { const l = await notesOn(w.id); out.say.push(l.length ? hi ? `${n} ke baare mein ${l.length} private note:` : `${count(l.length, 'private note')} about ${n}:` : hi ? `${n} ke baare mein koi note nahi hai.` : `No notes about ${n}.`, ...l.slice(0, 5).map(x => `${day(x.at)}: ${x.note}`)); out.more = `/members/${w.id}` }
-      else { const l = await reportsAbout(w.id); out.say.push(l.length ? hi ? `${n} ke ghodon par ${l.length} report hain, ${l.filter(x => x.open).length} khuli.` : `${count(l.length, 'report')} about horses of ${n}, ${l.filter(x => x.open).length} open.` : hi ? `${n} ke ghodon par koi report nahi hai.` : `No reports about horses of ${n}.`, ...l.slice(0, 5).map(x => `${x.horse}: ${x.reason}, ${x.who}, ${day(x.at)}`)); out.more = `/members/${w.id}` }
+      else if (t === 'notes') { const l = await notesOn(w.id); out.say.push(l.length ? hi ? `${n} ke baare mein ${l.length} private note:` : `${count(l.length, 'private note')} about ${n}:` : hi ? `${n} ke baare mein koi note nahi hai.` : `No notes about ${n}.`, ...l.slice(0, 5).map(x => `${day(x.at)}: ${quote(x.note)}`)); out.more = `/members/${w.id}` }
+      else { const l = await reportsAbout(w.id); out.say.push(l.length ? hi ? `${n} ke ghodon par ${l.length} report hain, ${l.filter(x => x.open).length} khuli.` : `${count(l.length, 'report')} about horses of ${n}, ${l.filter(x => x.open).length} open.` : hi ? `${n} ke ghodon par koi report nahi hai.` : `No reports about horses of ${n}.`, ...l.slice(0, 5).map(x => `${horseLink({ id: x.horse_id, name: x.horse })}: ${plain(`${x.reason}, ${x.who}`)}, ${day(x.at)}`)); out.more = `/members/${w.id}` }
     } else if (t === 'summary' && c) {
-      const L = (h: string, e: string, v: string | number | null | undefined | false) => v ? [{ label: hi ? h : e, values: [String(v)] }] : []
-      const phone = admin ? full?.phone : p?.contact
-      out.say.push(hi ? `${n} ke baare mein record mein ye hai.` : `This is recorded about ${n}.`)
-      out.facts = [...L('Naam', 'Name', w.name), ...L('Farm', 'Farm', w.farm), ...L('Jagah', 'Place', p?.state && p.address ? `${p.address}, ${p.place}` : w.place), ...L('Farm shuru hua', 'Founded', p?.founded), ...L('Number', 'Number', phone), ...L('Ghode', 'Horses', c.owned), ...L('Stud service ke liye', 'For stud service', c.stud), ...L('Khud breed kiye', 'Bred', c.bred), ...L('Pehle ke ghode', 'Owned earlier', c.earlier), ...L('Record mein dale', 'Listed', c.listed), ...L('Verified show records', 'Verified show records', c.won),
-        ...L('Member', 'Member', p && !p.member ? hi ? 'Abhi nahi jude' : 'Not registered' : p?.joined && (hi ? `${p.joined} se` : `since ${p.joined}`)), ...(full ? [...L('Status', 'Status', STATUS[full.status]), ...L('Email', 'Email', full.email), ...L('Juda', 'Joined', day(full.created_at)), ...L('Last login', 'Last login', full.last_login && day(full.last_login)), ...L('Approvals baki', 'Approvals waiting', full.asked)] : []), ...L('Parichay', 'About', p?.about && (p.about.length > 300 ? p.about.slice(0, 300) + '...' : p.about))]
-      if (phone) out.call = { phone, name: n }
+      const phone = admin ? full?.phone : p?.contact, at = p?.state && p.address ? plain(`${p.address}, ${p.place}`) : plain(w.place)
+      const some = c.owned ? (await db()<{ id: number; name: string; late: boolean }[]>`select id, name, late from horses where owner_id = ${w.id} and hold is null order by late, at_stud desc, id desc limit 3`).map(horseLink) : [], rest = c.owned > some.length
+      const say = hi ? [
+        [w.farm ? `${n} ${at ? at + ' mein ' : ''}hai${p?.founded ? `, ${p.founded} se` : ''}. Ise ${plain(w.name)} chalate hain.` : `${n} ${at ? at + ' se hain' : 'ki jagah record mein nahi hai'}.`],
+        [c.owned ? `Inke paas ${c.owned} ${c.owned === 1 ? 'ghoda hai' : 'ghode hain'}: ${together(some, true)}${rest ? ' wagairah' : ''}.` : 'Abhi inke naam par koi ghoda nahi hai.', c.stud && `${c.stud} stud service ke liye available ${c.stud === 1 ? 'hai' : 'hain'}.`, c.bred && `${c.bred} ghode khud breed kiye.`, c.earlier && `${c.earlier} ghode pehle inke paas the.`, c.listed && `Record mein ${c.listed} ghode inhone dale.`, c.won && `Shows mein ${c.won} verified result ${c.won === 1 ? 'hai' : 'hain'}.`],
+        [phone ? `Number ${phone} hai.` : p?.member && 'Apna number inhone nahi dikhaya hai.', p && !p.member ? 'Abhi website se nahi jude hain.' : p?.joined && `${p.joined} se member hain.`],
+        [p?.about && `Apne baare mein likha hai: ${quote(p.about)}`],
+        [full && `${admin ? 'Sirf admin ke liye' : 'Sirf aapke liye'}: ${STATUS[full.status]}, ${day(full.created_at)} ko jude, ${full.last_login ? `aakhri login ${day(full.last_login)}` : 'last login pata nahi'}, ${full.email ? `email ${full.email}` : 'email nahi diya'}, ${full.asked ? `${full.asked} approval baki` : 'koi approval baki nahi'}.`],
+      ] : [
+        [w.farm ? `${n} is${at ? ` in ${at}` : ' a stud farm'}${p?.founded ? `, since ${p.founded}` : ''}. It is run by ${plain(w.name)}.` : `${n} is ${at ? `from ${at}` : 'an owner whose place is not recorded'}.`],
+        [c.owned ? `${count(c.owned, 'horse')} here: ${together(some, false)}${rest ? ' among others' : ''}.` : 'No horse is in this name now.', c.stud && `${c.stud} ${c.stud === 1 ? 'is' : 'are'} available for stud service.`, c.bred && `${count(c.bred, 'horse')} bred.`, c.earlier && `${count(c.earlier, 'horse')} owned earlier.`, c.listed && `${count(c.listed, 'horse')} listed in the register.`, c.won && `${count(c.won, 'verified show result')}.`],
+        [phone ? `The number is ${phone}.` : p?.member && 'The number is not shown.', p && !p.member ? 'Not a member of the site yet.' : p?.joined && `Member since ${p.joined}.`],
+        [p?.about && `In their own words: ${quote(p.about)}`],
+        [full && `${admin ? 'For admin only' : 'Only for you'}: ${STATUS[full.status].toLowerCase()}, joined on ${day(full.created_at)}, ${full.last_login ? `last login ${day(full.last_login)}` : 'last login not known'}, ${full.email ? `email ${full.email}` : 'no email'}, ${full.asked ? `${count(full.asked, 'approval')} waiting` : 'no approvals waiting'}.`],
+      ]
+      out.story = topics.length === 1
+      out.say.push(...say.map(l => l.filter(Boolean).join(' ')).filter(Boolean))
+      if (phone) out.call = { phone, name: title(w) }
       if (p?.map_url) out.map = p.map_url
       out.rows = [personRow(w)]
     }
@@ -113,7 +125,7 @@ const HOW: Record<Help, [string, string, string]> = {
 }
 /** Everything that names no horse and no person. null: this is for the older part of the assistant. */
 export async function other(m: Exclude<More, { do: 'person' } | { what: 'horses' }>, hi: boolean, me: Me | null, skip: number): Promise<Answer> {
-  const sql = db(), admin = isAdmin(me), only = (say: string, more: Partial<Answer> = {}): Answer => ({ hinglish: hi, say: [say], rows: [], ...more })
+  const sql = db(), admin = isAdmin(me), only = (say: string, more: Partial<Answer> = {}, then: string[] = []): Answer => ({ hinglish: hi, say: [say, ...then], rows: [], ...more })
   const secret = () => only(hi ? 'Ye jaankari sirf admin dekh sakta hai.' : 'Only admin can see this.'), login = () => only(hi ? 'Pehle log in kijiye, phir main aapke ghodon aur approvals ke baare mein bata sakta hoon.' : 'Please log in first. Then I can tell you about your horses and approvals.', { more: '/login' })
   const where = 'place' in m && m.place.length ? m.place.map(placeName).join(hi ? ' ya ' : ' or ') : ''
   if (m.do === 'farms') {
@@ -141,7 +153,8 @@ export async function other(m: Exclude<More, { do: 'person' } | { what: 'horses'
     if (!me) return login()
     if (!admin) { const n = me.status === 'active' ? await waitingCount(me) : 0; return only(n ? hi ? `Aapke liye ${n} approval baki ${n === 1 ? 'hai' : 'hain'}.` : `${count(n, 'approval')} waiting for you.` : hi ? 'Aapke liye kuch baki nahi hai.' : 'Nothing is waiting for you.', n ? { more: '/approvals' } : {}) }
     const l = await waitingByKind(me), n = l.reduce((a, x) => a + x.n, 0)
-    return only(n ? hi ? `Aapke liye ${n} kaam baki hain.` : `${n} waiting for you.` : hi ? 'Kuch baki nahi hai.' : 'Nothing is waiting for you.', n ? { facts: Object.keys(WAITING_KINDS).flatMap(k => l.filter(x => x.kind === k)).map(x => ({ label: WAITING_KINDS[x.kind], values: [String(x.n) + (x.oldest ? hi ? `, sabse purana ${day(x.oldest)}` : `, oldest ${day(x.oldest)}` : '')] })), more: '/approvals' } : {})
+    const kinds = Object.keys(WAITING_KINDS).flatMap(k => l.filter(x => x.kind === k)), dates = kinds.flatMap(x => x.oldest ? [+new Date(x.oldest)] : []), oldest = dates.length ? day(new Date(Math.min(...dates))) : ''
+    return only(n ? hi ? `Aapke liye ${n} kaam baki ${n === 1 ? 'hai' : 'hain'}: ${together(kinds.map(x => `${WAITING_KINDS[x.kind]} (${x.n})`), true)}.${oldest ? ` Sabse purana ${oldest} se ruka hai.` : ''}` : `${n} waiting for you: ${together(kinds.map(x => `${WAITING_KINDS[x.kind]} (${x.n})`), false)}.${oldest ? ` The oldest has waited since ${oldest}.` : ''}` : hi ? 'Kuch baki nahi hai.' : 'Nothing is waiting for you.', n ? { more: '/approvals' } : {})
   }
   if (m.do === 'storage' || m.do === 'backup') {
     if (!admin) return secret()
@@ -152,21 +165,21 @@ export async function other(m: Exclude<More, { do: 'person' } | { what: 'horses'
   if (m.do === 'duplicates') { if (!admin) return secret(); const l = await likelyPairs(); return only(l.length ? hi ? `${l.length} jodiyan ek jaisi lag rahi hain.` : `${count(l.length, 'likely pair')} to check.` : hi ? 'Koi duplicate nahi mila.' : 'No likely duplicates.', { more: '/duplicates' }) }
   if (m.do === 'reports') {
     if (!admin) return secret()
-    const l = await sql<{ horse_id: number; horse: string; reason: string; who: string; at: Date }[]>`select r.horse_id, h.name as horse, r.reason, p.name as who, r.created_at as at from reports r join horses h on h.id = r.horse_id join people p on p.id = r.person_id where r.open order by r.id desc limit 50`
-    return only(l.length ? hi ? `${l.length} report khuli hain.` : `${count(l.length, 'open report')}.` : hi ? 'Koi report khuli nahi hai.' : 'There are no open reports.', l.length ? { facts: l.slice(0, SHOWN).map(r => ({ label: r.horse, values: [`${r.reason}. ${r.who}, ${day(r.at)}`] })), more: '/approvals#report' } : {})
+    const l = await sql<{ horse_id: number; horse: string; reason: string; by: number; who: string; at: Date }[]>`select r.horse_id, h.name as horse, r.reason, p.id as by, p.name as who, r.created_at as at from reports r join horses h on h.id = r.horse_id join people p on p.id = r.person_id where r.open order by r.id desc limit 50`
+    return only(l.length ? hi ? `${l.length} report khuli hain.` : `${count(l.length, 'open report')}.` : hi ? 'Koi report khuli nahi hai.' : 'There are no open reports.', l.length ? { more: '/approvals#report' } : {}, l.slice(0, SHOWN).map(r => `${horseLink({ id: r.horse_id, name: r.horse })}: ${plain(r.reason)}. ${hi ? `${farmLink({ id: r.by, name: r.who })} ne ${day(r.at)} ko bataya.` : `Reported by ${farmLink({ id: r.by, name: r.who })} on ${day(r.at)}.`}`))
   }
   if (m.do === 'help') { const [hinglish, english, path] = HOW[m.about]; return only(hi ? hinglish : english, { more: path }) }
   if (m.do === 'activity') {
     if (!admin) return secret()
     const [r] = await sql<{ members: number; horses: number; photos: number; logins: number }[]>`select (select count(*)::int from people where phone is not null and created_at > now() - make_interval(days => ${m.days}::int)) as members, (select count(*)::int from horses where created_at > now() - make_interval(days => ${m.days}::int)) as horses, (select count(*)::int from files where kind = 'photo' and created_at > now() - make_interval(days => ${m.days}::int)) as photos, (select count(*)::int from people where last_login > now() - make_interval(days => ${m.days}::int)) as logins`
-    const L = (h: string, e: string, n: number) => ({ label: hi ? h : e, values: [String(n)] })
-    return only(hi ? `Pichhle ${m.days === 1 ? '24 ghante' : m.days + ' din'} mein:` : `In the last ${m.days === 1 ? '24 hours' : m.days + ' days'}:`, { facts: [L('Naye member', 'New members', r.members), L('Naye ghode', 'New horses', r.horses), L('Nayi photos', 'New photos', r.photos), L('Login kiya', 'Members who logged in', r.logins)], more: '/log?who=all' })
+    const since = m.days === 1 ? hi ? '24 ghante' : '24 hours' : `${m.days} ${hi ? 'din' : 'days'}`
+    return only(hi ? `Pichhle ${since} mein ${r.members} naye member jude, ${r.horses} ghode aur ${r.photos} photos dali gayi, aur ${r.logins} logon ne login kiya.` : `In the last ${since}, ${count(r.members, 'new member')} joined, ${count(r.horses, 'horse')} and ${count(r.photos, 'photo')} were added, and ${count(r.logins, 'person', 'people')} logged in.`, { more: '/log?who=all' })
   }
   if (m.do === 'count') {
     const [r] = await sql<{ horses: number; farms: number; stud: number; dna: number; photos: number; shows: number; states: number }[]>`select count(*)::int as horses, (count(*) filter (where at_stud))::int as stud, (count(*) filter (where dna = 'verified'))::int as dna, (select count(*)::int from people where phone is not null and role = 'member' and status = 'active') as farms,
       (select count(*)::int from files where kind = 'photo') as photos, (select count(*)::int from shows s join horses x on x.id = s.horse_id where x.hold is null) as shows, (select count(distinct state)::int from people where state <> '' and status = 'active') as states from horses where hold is null`
-    const L = (h: string, e: string, n: number) => ({ label: hi ? h : e, values: [n.toLocaleString('en-IN')] })
-    return only(hi ? `Register mein ${r.horses.toLocaleString('en-IN')} ghode aur ${r.farms.toLocaleString('en-IN')} member hain.` : `The studbook has ${count(r.horses, 'horse')} and ${count(r.farms, 'member')}.`, { facts: [L('Stud service ke liye', 'For stud service', r.stud), L('DNA verified', 'DNA verified', r.dna), L('Photos', 'Photos', r.photos), L('Show records', 'Show records', r.shows), L('States', 'States', r.states)] })
+    const x = (n: number) => n.toLocaleString('en-IN')
+    return only(hi ? `Register mein ${x(r.horses)} ghode aur ${x(r.farms)} member hain${r.states ? `, ${x(r.states)} ${r.states === 1 ? 'state' : 'states'} se` : ''}.` : `The studbook has ${count(r.horses, 'horse')} and ${count(r.farms, 'member')}${r.states ? ` from ${count(r.states, 'state')}` : ''}.`, {}, [hi ? `${x(r.stud)} ghode stud service ke liye available hain aur ${x(r.dna)} DNA verified hain. Saath mein ${x(r.photos)} photos aur ${x(r.shows)} show record hain.` : `${x(r.stud)} are available for stud service and ${x(r.dna)} DNA verified. There are also ${count(r.photos, 'photo')} and ${count(r.shows, 'show record')}.`])
   }
   const list = m.do === 'shows' ? await sql<{ id: number; small: string; of: number }[]>`select s.horse_id as id, concat_ws(', ', s.result, s.class, s.show, s.year) || case when s.status = 'verified' then '' else ${hi ? ' (verified nahi)' : ' (not verified)'} end as small, (count(*) over ())::int as of from shows s join horses h on h.id = s.horse_id where h.hold is null ${m.year ? sql`and s.year = ${m.year}` : sql``} order by s.year desc, s.status = 'verified' desc, s.id desc limit ${SHOWN} offset ${skip}`
     : m.do === 'infoal' ? await sql<{ id: number; small: string; of: number }[]>`select g.mare_id as id, ${hi ? 'gabhin: ' : 'in foal to '} || s.name || ${hi ? ', bachcha karib ' : ', due about '} || to_char(g.covered_on + 345, 'FMDD Mon YYYY') as small, (count(*) over ())::int as of from pregnancies g join horses h on h.id = g.mare_id and h.hold is null join horses s on s.id = g.stallion_id and s.hold is null where g.status <> 'rejected' and ${expecting(sql)} order by g.covered_on limit ${SHOWN} offset ${skip}`
