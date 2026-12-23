@@ -5,6 +5,7 @@ export type Horse = {
   colour: string; colour_name: string; markings: string; about: string; height: number | null; measured_on: string | null; microchip: string | null; dna: 'none' | 'sent' | 'verified' | 'mismatch'
   listed_by: number; hold: string | null; photo: string | null
   owner_id: number | null; owner_name: string | null; owner_farm: string | null; owner_place: string | null; owner_member: boolean | null
+  at_state: string; at_district: string; at_taluka: string; at_address: string; at_place: string
   owner_contact: string | null; at_stud: boolean; stud_fee: number | null; stud_note: string
   sire_name: string | null; sire_status: Status | null; dam_name: string | null; dam_status: Status | null
 }

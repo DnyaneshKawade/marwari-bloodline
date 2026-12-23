@@ -230,6 +230,10 @@ const homebred = await virat.add({ name: 'Homebred Heer', sex: 'female', born: '
 check('the owner can be the breeder', /Breeder Virat|Breeder .*\(Virat/.test(await facts(homebred))); const bought = await virat.add({ name: 'Kharida Kesar', sex: 'female', born: '2017-04-02', breeder: 'Thakur Moolsingh' }); check('or someone else, by name', (await facts(bought)).includes('Breeder Thakur Moolsingh (not registered)'))
 await virat.go(`/horse/${bought}/edit`); check('the edit form remembers the breeder', await virat.p.inputValue('[name=breeder_name]') === 'Thakur Moolsingh'); await virat.send('Save'); check('and saving keeps it', (await facts(bought)).includes('Breeder Thakur Moolsingh'))
 await virat.go(`/horse/${bought}/edit`); await virat.p.locator('label', { has: virat.p.locator('[name=breeder][value=unknown]') }).click(); await virat.send('Save'); check('and it can be cleared', (await facts(bought)).includes('Breeder Not known'))
+// A horse can be somewhere else than its owner.
+await virat.go(`/horse/${homebred}/edit`); await virat.where('Gujarat', 'Kachchh', 'Bhuj', 'Near the lake'); await virat.send('Save'); check('a horse has its own location', (await facts(homebred)).includes('Location Near the lake, '))
+await guest.go('/?state=Gujarat'); check('and is found there', (await guest.main()).includes('Homebred Heer')); await guest.go('/?state=Rajasthan&type=mare'); t = await guest.main(); check('not at the place of its owner', t.includes('Kharida Kesar') && !t.includes('Homebred Heer'))
+check('the assistant knows it too', (await (async () => { await guest.go('/ask?q=' + encodeURIComponent('Homebred Heer kahan hai')); return guest.main() })()).includes('Bhuj')); await virat.go(`/horse/${homebred}/edit`); await virat.p.locator('[name=taluka]').filter({ hasText: 'Bhuj' }).waitFor(); check('the form remembers it', await virat.p.inputValue('[name=address]') === 'Near the lake' && await virat.p.inputValue('[name=taluka]') === 'Bhuj')
 // A sale to somebody who has not joined yet.
 const owned = async () => { await guest.go('/horse/' + homebred); return guest.main() }
 const sell = async on => { await virat.go(`/horse/${homebred}/transfer`); for (const [k, v] of Object.entries({ name: 'Kishan Rathore', phone: '9000000077', sold: on })) await virat.p.fill(`[name=${k}]`, v); await virat.send('Save the new owner') }
@@ -241,7 +245,7 @@ await virat.go('/approvals'); check('a foal born after the sale is no longer ask
 await virat.go('/horse/' + homebred); await virat.p.getByRole('button', { name: 'Undo the sale', exact: true }).click(); await virat.p.getByRole('button', { name: 'Yes, undo' }).click(); await virat.p.locator('main a', { hasText: 'Change owner' }).waitFor(); check('a mistaken sale can be undone', /Owner\s+Virat Stud/.test(await owned()))
 await virat.go('/approvals'); check('and the question comes back', (await virat.main()).includes('Late Foal')); await sell('2024-05-01')
 const kishan = await person(); await kishan.register('Kishan Rathore', 'Rathore Stud', '9000000077'); await admin.answer('Rathore Stud', 'Approve'); await kishan.answer('Accept Homebred Heer', 'Accept horse')
-check('the buyer joins and takes the horse', /Owner\s+Rathore Stud/.test(await owned())); await kishan.go('/approvals'); check('and confirms its later foals', (await kishan.main()).includes('Late Foal'))
+check('a sold horse is at the place of the new owner', !(await facts(homebred)).includes('Near the lake')); check('the buyer joins and takes the horse', /Owner\s+Rathore Stud/.test(await owned())); await kishan.go('/approvals'); check('and confirms its later foals', (await kishan.main()).includes('Late Foal'))
 await virat.go(`/horse/${homebred}/transfer`); check('the seller can no longer change it', (await virat.main()).includes('Not found'))
 // Bloodline: fits a phone, and two fingers or the buttons change its size.
 await guest.go('/horse/' + prabhas); await guest.p.locator('.tree').waitFor()

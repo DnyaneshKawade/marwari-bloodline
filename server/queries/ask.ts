@@ -137,7 +137,7 @@ async function factsOf(h: Horse, facts: Fact[], hi: boolean): Promise<string[]> 
     },
     owner: () => { const o = [h.owner_farm, h.owner_name].filter(Boolean).join(', '); return o ? hi ? `${n} ke owner ${o} hain.` : `The owner of ${n} is ${o}.` : none('ka owner', 'owner') },
     breeder: async () => { const b = await breederOfHorse(h.id); return b ? hi ? `${n} ke breeder ${[b.farm, b.name].filter(Boolean).join(', ')} hain.` : `The breeder of ${n} is ${[b.farm, b.name].filter(Boolean).join(', ')}.` : none('ka breeder', 'breeder') },
-    place: () => h.owner_place ? hi ? `${n} ke owner ${h.owner_place} mein hain.` : `The owner of ${n} is in ${h.owner_place}.` : none('ki jagah', 'place'),
+    place: () => h.at_place ? hi ? `${n} ${h.at_place} mein hai.` : `${n} is in ${h.at_place}.` : h.owner_place ? hi ? `${n} ke owner ${h.owner_place} mein hain.` : `The owner of ${n} is in ${h.owner_place}.` : none('ki jagah', 'place'),
     stud: () => !h.at_stud ? hi ? `${n} abhi stud service ke liye available nahi hai.` : `${n} is not listed as available for stud service.` : hi ? `${n} stud service ke liye available hai. ${h.stud_fee ? `Covering charge ${rupees(h.stud_fee)} hai.` : 'Covering charge owner se poochhiye.'}` : `${n} is available for stud service. ${h.stud_fee ? `The covering charge is ${rupees(h.stud_fee)}.` : 'Ask the owner for the covering charge.'}`,
     dna: () => h.dna === 'verified' ? hi ? `${n} DNA verified hai.` : `${n} is DNA verified.` : hi ? `${n} DNA verified nahi hai.` : `${n} is not DNA verified.`,
     type: () => { const k = kind(h).toLowerCase(); return hi ? `${n} ek ${k} hai.` : `${n} is a ${k}.` },
@@ -150,7 +150,7 @@ function shown(h: Horse & { foals?: number }, w: Wish, hi: boolean, facts: Fact[
   return [
     w.sort === 'foals' && h.foals ? hi ? `${h.foals} ${h.foals === 1 ? 'bachcha' : 'bachche'}` : `${h.foals} foal${h.foals === 1 ? '' : 's'}` : '', colourName(h.colour, h.colour_name),
     (w.height || w.sort === 'tallest' || w.sort === 'shortest' || want('height')) && h.height ? `${h.height} inch` : '', (w.stud || w.fee || w.sort === 'cheapest' || w.sort === 'dearest' || want('stud')) && h.stud_fee ? rupees(h.stud_fee) : '',
-    want('owner') || w.q ? h.owner_farm || h.owner_name : '', h.owner_place,
+    want('owner') || w.q ? h.owner_farm || h.owner_name : '', h.at_place || h.owner_place,
   ].filter(Boolean).join(', ')
 }
 /** Horses that fit, among all or among the relatives of one horse. */

@@ -60,6 +60,8 @@ export async function editHorse(_: State, f: FormData) {
     if (!Object.hasOwn(TYPES, type)) throw new Say('Choose which it is: stallion, colt, mare, filly or gelding.')
     const coat = colour(f), b = birth(f), tall = height(f, b.born_year_only ? null : b.born), microchip = chip(f), unfit = typeProblem(type, b), sex = sexOf(type), gelding = type === 'gelding'
     if (unfit) throw new Say(unfit)
+    const at = location(f)
+    if (at.address && !at.state) throw new Say('Choose the state, district and taluka.')
     await db().begin(async t => {
       const h = await lockHorse(t, id)
       if (!canEdit(me, h)) throw new Say('Only the owner can do this.')
@@ -80,7 +82,7 @@ export async function editHorse(_: State, f: FormData) {
       const [bred] = await t<{ id: number; name: string }[]>`select p.id, p.name from horses x join people p on p.id = x.breeder_id where x.id = ${id}`
       const breeder = await breederOf(t, f, h.owner_id, bred)
       const stands = h.at_stud && canStand({ sex, gelding, ...b })
-      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, about = ${lines(f, 'about', 2000)}, height = ${tall.height}, measured_on = ${tall.measured_on}, microchip = ${microchip}, breeder_id = ${breeder}, sex = ${sex}, gelding = ${gelding}, at_stud = ${stands}, stud_fee = ${stands ? h.stud_fee : null}, stud_note = ${stands ? h.stud_note : ''} where id = ${id}`
+      await t`update horses set name = ${name}, name_key = ${nameKey(name)}, born = ${b.born}, born_year_only = ${b.born_year_only}, colour = ${coat.colour}, colour_name = ${coat.colour_name}, markings = ${text(f, 'markings', 200)}, about = ${lines(f, 'about', 2000)}, height = ${tall.height}, measured_on = ${tall.measured_on}, microchip = ${microchip}, at_state = ${at.state}, at_district = ${at.district}, at_taluka = ${at.taluka}, at_address = ${at.address}, at_place = ${at.place}, breeder_id = ${breeder}, sex = ${sex}, gelding = ${gelding}, at_stud = ${stands}, stud_fee = ${stands ? h.stud_fee : null}, stud_note = ${stands ? h.stud_note : ''} where id = ${id}`
       // A new birth date can change who had to approve the parents.
       if (b.born !== h.born || b.born_year_only !== h.born_year_only) for (const p of parents) {
         const own = await owners(t, p.id), by = p.role === 'sire' ? sireApprover(own, b, p.covered_on) : damApprover(own, b)
