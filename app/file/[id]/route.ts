@@ -1,4 +1,5 @@
 import { canEdit, canSee } from '@/domain/access'
+import { can } from '@/domain/rights'
 import { getMe } from '@/server/auth'
 import { db } from '@/server/db'
 import { getHorse } from '@/server/queries/horses'
@@ -12,7 +13,7 @@ export async function GET(r: Request, { params }: { params: Promise<{ id: string
   const h = f.horse_id ? await getHorse(f.horse_id) : null
   if (!h && f.kind !== 'farm') return no
   const open = !h || (f.kind === 'photo' && !h.hold)
-  if (!open) { const me = await getMe(); if (!(f.kind === 'dna' ? canEdit(me, h) : canSee(me, h))) return no }
+  if (!open) { const me = await getMe(); if (!(f.kind === 'dna' ? canEdit(me, h) || (h.dna === 'sent' && can(me, 'dna')) : canSee(me, h))) return no }
   const small = f.kind !== 'dna' && new URL(r.url).searchParams.has('small')
   const d = await openFile(id, small)
   if (!d) return no

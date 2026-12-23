@@ -5,8 +5,9 @@ import { endOtherSessions, endSession, ip, startSession, tooMany } from '../auth
 import { readMapLink } from '../../domain/places'
 import { cleanReason } from '../../domain/members'
 import { later } from '../../domain/language'
+import { can } from '../../domain/rights'
 import { db } from '../db'
-import { Say, type State, admin, lines, location, num, refuse, run, signedIn, text } from '../form'
+import { Say, type State, admin, lines, location, member, num, refuse, run, signedIn, text } from '../form'
 import { freeEmail, getSignup } from '../google-login'
 import { blockedSay } from '../blocked'
 import { checkPassword, cleanEmail, cleanPhone, hashPassword } from '../password'
@@ -107,12 +108,14 @@ export async function logout() { await endSession(); revalidatePath('/', 'layout
 
 export async function setMember(_: State, f: FormData) {
   return run(async () => {
-    const me = await admin(), id = num(f, 'id'), status = text(f, 'status'), reason = status === 'blocked' ? cleanReason(text(f, 'reason', 200)) : ''
+    const me = await member(), id = num(f, 'id'), status = text(f, 'status'), all = me.role === 'admin', reason = status === 'blocked' ? cleanReason(text(f, 'reason', 200)) : ''
+    // A helper may approve who is waiting. Blocking, and letting a blocked member back in, stay with admin.
+    if (!can(me, 'member') || (!all && status !== 'active')) throw new Say('Only admin can do this.')
     if (id === me.id) throw new Say('You cannot change your own account here.')
     if (status !== 'active' && status !== 'blocked') throw new Say('Choose what to do.')
     if (status === 'blocked' && reason.length < 5) throw refuse('Write why this member is blocked. The member will read it.')
     await db().begin(async t => {
-      const [p] = await t`update people set status = ${status}, block_reason = ${reason} where id = ${id} and phone is not null returning name`
+      const [p] = await t`update people set status = ${status}, block_reason = ${reason}, helps = case when ${status} = 'blocked' then null else helps end where id = ${id} and phone is not null and (${all} or status = 'new') returning name`
       if (!p) throw new Say('This member was not found.')
       if (status === 'blocked') await t`delete from sessions where person_id = ${id}`
       await log(t, me, null, `${status === 'active' ? 'Approved' : 'Blocked'} member ${p.name}${reason && `: ${reason}`}`, id)

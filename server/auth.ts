@@ -16,7 +16,7 @@ export const getMe = cache(async (): Promise<Me | null> => {
   const t = (await cookies()).get(COOKIE)?.value
   if (!t) return null
   // One question to the database, because every page asks it. m: the member that admin looks at the site as.
-  const [r] = await db()<(Omit<Me, 'look'> & { looks_as: string | null; ends_at: Date; over: boolean })[]>`select p.id, p.name, p.farm, p.role, p.status, m.name as looks_as, v.ends_at, v.ends_at <= now() as over
+  const [r] = await db()<(Omit<Me, 'look'> & { looks_as: string | null; ends_at: Date; over: boolean })[]>`select p.id, p.name, p.farm, p.role, p.status, p.helps, m.name as looks_as, v.ends_at, v.ends_at <= now() as over
     from sessions s join people own on own.id = s.person_id
     left join support_views v on v.session_hash = s.token_hash and v.ended_at is null and own.role = 'admin'
     left join people m on m.id = v.member_id

@@ -4,6 +4,7 @@ import { PREGNANCY, today } from '../domain/breeding'
 import { isLanguage, translator } from '../domain/language'
 import { UNDO_DAYS } from '../domain/join'
 import { AGAIN_AFTER, ASKS, REMIND, compose, type Matter, type Note } from '../domain/notify'
+import { HELPS, RIGHTS } from '../domain/rights'
 import { db } from './db'
 import { wordsOf } from './language'
 import { siteUrl } from './site'
@@ -47,7 +48,8 @@ const listeners = async () => (await db()<{ id: number }[]>`select distinct p.id
 const openQuestions = (who: number[]) => db().begin(async t => {
   await t`set local jit = off` // compiling this long query takes far longer than running it
   return t<Told[]>`
-  with who as (select p.id, p.phone, p.role = 'admin' as admin from people p where p.id in ${t(who)}),
+  with who as (select p.id, p.phone, p.role = 'admin' as admin,
+    case when p.role = 'admin' then ${[...RIGHTS]}::text[] when p.helps = 'helper' then ${[...HELPS.helper.rights]}::text[] when p.helps = 'dna' then ${[...HELPS.dna.rights]}::text[] else '{}' end as rights from people p where p.id in ${t(who)}),
   mine as (select w.id as person, x.* from who w join lateral (
     select g.role || ':' || g.foal_id || ':' || g.parent_id as matter, g.foal_id as horse, g.approver_id, jsonb_build_object('parent', p.name, 'foal', f.name) as vals
       from parentage g join horses f on f.id = g.foal_id join horses p on p.id = g.parent_id where g.status = 'pending' and f.hold is null and (g.approver_id = w.id or w.admin)
@@ -67,7 +69,7 @@ const openQuestions = (who: number[]) => db().begin(async t => {
       union all select 'show:' || s.id, h.id, h.name from shows s join horses h on h.id = s.horse_id where s.status = 'pending' and h.hold is null
       union all select 'dna:' || h.id || ':' || (select max(created_at) from files where horse_id = h.id and kind = 'dna'), h.id, h.name from horses h where h.dna = 'sent'
       union all select 'report:' || r.id, h.id, h.name from reports r join horses h on h.id = r.horse_id where r.open
-    ) x on w.admin),
+    ) x on split_part(x.matter, ':', 1) = any(w.rights) and (w.admin or not exists (select 1 from horses h where h.id = x.horse and w.id in (h.owner_id, h.listed_by)))),
   told as (insert into push_told as p (person_id, matter, told_on) select person, matter, ${today()}::date from matters where matter is not null
     on conflict (person_id, matter) do update set times = p.times + 1, told_on = excluded.told_on where p.times < 2 and p.told_on <= excluded.told_on - ${AGAIN_AFTER}::int returning person_id, matter)
   select m.person, m.matter, m.horse, m.vals from told join matters m on m.person = told.person_id and m.matter = told.matter order by m.matter`
