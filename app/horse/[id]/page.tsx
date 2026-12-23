@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { ViewTransition, type ReactNode } from 'react'
 import { Confirm } from '@/components/Confirm'
 import { Contact } from '@/components/Contact'
@@ -33,6 +33,7 @@ import { getT, getWords } from '@/server/language'
 import { db } from '@/server/db'
 import { GENERATIONS } from '@/domain/relation'
 import { breederOfHorse, ancestorsOf, filesOf, foalsOf, getHorse, ownersOf, parentsOf, pregnancyOf, showsOf } from '@/server/queries/horses'
+import { joinedInto } from '@/server/queries/joins'
 import { getPerson } from '@/server/queries/people'
 import { siteUrl } from '@/server/site'
 
@@ -47,6 +48,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function HorsePage({ params, searchParams }: P) {
   const asked = await searchParams, foalsShown = asked.foals === 'all' ? 500 : 12
   const [h, me] = await Promise.all([getHorse(+(await params).id), getMe()])
+  if (!h) { const into = await joinedInto(+(await params).id); if (into) redirect('/horse/' + into) }
   if (!h || !canSee(me, h)) notFound()
   const t = await getT(), active = me?.status === 'active', edit = active && canEdit(me, h), owner = active && isOwner(me, h), sql = db(), admin = active && me.role === 'admin'
   const [parents, nodes, foals, history, foal, photos, reports, lister, [move], [claim], shows, keeper, breeder, [sale]] = await Promise.all([parentsOf([h.id]), ancestorsOf(h.id, GENERATIONS), foalsOf(h.id, foalsShown), ownersOf(h.id), h.sex === 'female' ? pregnancyOf(h.id) : null, filesOf(h.id, 'photo'), edit ? filesOf(h.id, 'dna') : [],
@@ -81,7 +83,7 @@ export default async function HorsePage({ params, searchParams }: P) {
         {!h.hold ? <div className="row"><ShareHorse key={h.id} card={cardUrl(h, 'story', (await getWords()).language)} file={`marwari-studbook-${h.id}.jpg`} title={called(h, t)} text={`${called(h, t)}, ${publicId(h.id)}`} url={url} /></div> : null}</div></section>
     {edit ? <section className="w"><div className="panel manage"><h2>{t('Manage this horse')}</h2>
       <div className="row"><Link className="ghost" href={`/horse/${h.id}/edit`}><Icon name="edit" />{t('Edit')}</Link><Link className="ghost" href={`/horse/${h.id}/edit#photos`}><Icon name="camera" />{t('Photos')}</Link>{(owner || admin) && canStand(h) ? <Link className="ghost" href={`/horse/${h.id}/stud`}><Icon name="rupee" />{t(h.at_stud ? 'Change stud service' : 'Offer stud service')}</Link> : null}
-        {!move && !sale && !claim ? <Link className="ghost" href={`/horse/${h.id}/transfer`}><Icon name="move" />{t('Change owner')}</Link> : null}{(h.sex === 'male' ? !h.gelding : true) && (age === null || age >= (h.sex === 'male' ? MIN_STALLION_DAYS : MIN_MARE_DAYS)) ? <Link className="ghost" href={`/horse/${h.id}/coverings`}><Icon name="list" />{t('Covering register')}</Link> : null}{!foal && !h.late && h.sex === 'female' && (age === null || age >= MIN_MARE_DAYS) ? <Link className="ghost" href={`/horse/${h.id}/foal`}><Icon name="plus" />{t('Add in foal')}</Link> : null}</div>
+        {!move && !sale && !claim ? <Link className="ghost" href={`/horse/${h.id}/transfer`}><Icon name="move" />{t('Change owner')}</Link> : null}{(h.sex === 'male' ? !h.gelding : true) && (age === null || age >= (h.sex === 'male' ? MIN_STALLION_DAYS : MIN_MARE_DAYS)) ? <Link className="ghost" href={`/horse/${h.id}/coverings`}><Icon name="list" />{t('Covering register')}</Link> : null}{admin ? <Link className="ghost" href={`/duplicates?a=${h.id}`}><Icon name="pair" />Join a duplicate</Link> : null}{!foal && !h.late && h.sex === 'female' && (age === null || age >= MIN_MARE_DAYS) ? <Link className="ghost" href={`/horse/${h.id}/foal`}><Icon name="plus" />{t('Add in foal')}</Link> : null}</div>
       {done < todo.length ? <div className="strength"><div><h3>{t('{n} of {all} details added', { n: done, all: todo.length })}</h3><p>{t('A complete record is easier to trust.')}</p></div><div className="meter" aria-hidden="true">{todo.map(x => <i key={x[1]} className={x[0] ? 'on' : ''} />)}</div><div className="row">{todo.filter(x => !x[0]).map(x => x[2][0] === '#' ? <a key={x[1]} className="chip" href={x[2]}><Icon name="plus" size={16} />{t(x[1])}</a> : <Link key={x[1]} className="chip" href={x[2]}><Icon name="plus" size={16} />{t(x[1])}</Link>)}</div></div> : null}</div></section> : null}
     <section className="proofs" aria-label={t('What is verified')}><ul className="w">{proof('sire')}{proof('dam')}<li className={DNA[h.dna][0] === 'wait' ? 'none' : DNA[h.dna][0]}><Icon name={h.dna === 'verified' ? 'check' : h.dna === 'mismatch' ? 'x' : 'dash'} /><div><b>{t(DNA[h.dna][1])}</b><span>{t(h.dna === 'verified' ? 'Admin has checked the report' : h.dna === 'sent' ? 'Admin will check it' : h.dna === 'mismatch' ? 'The report does not fit these parents' : 'No report has been checked')}</span>{edit && h.dna === 'none' ? <a href="#dna">{t('Attach the report')}</a> : null}</div></li></ul></section>
     <Jump parts={parts} />

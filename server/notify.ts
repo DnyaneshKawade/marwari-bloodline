@@ -2,6 +2,7 @@ import 'server-only'
 import { generateRequestDetails, generateVAPIDKeys } from 'web-push'
 import { PREGNANCY, today } from '../domain/breeding'
 import { isLanguage, translator } from '../domain/language'
+import { UNDO_DAYS } from '../domain/join'
 import { AGAIN_AFTER, ASKS, REMIND, compose, type Matter, type Note } from '../domain/notify'
 import { db } from './db'
 import { wordsOf } from './language'
@@ -111,6 +112,7 @@ export async function daily(hour = +new Intl.DateTimeFormat('en-GB', { hour: '2-
   await pushKey()
   const [first] = await db()`update push_key set ran_on = ${today()} where ran_on is distinct from ${today()}::date returning 1`
   if (!first) return
+  await db()`update joins set undo = null where undo is not null and at < now() - make_interval(days => ${UNDO_DAYS})`
   await db()`delete from push_told where told_on < ${today()}::date - 400`
   await deliver([...await news(), ...await foalsDue()])
 }

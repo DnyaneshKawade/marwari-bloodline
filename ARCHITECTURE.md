@@ -31,6 +31,10 @@ One Next.js application and one PostgreSQL database. A small team can run it, an
 - Photos are saved again on upload, which removes the hidden location inside them.
 - New tables need `enable row level security` and new views `security_invoker`, or Supabase would offer them through its own web API.
 
+## Duplicates
+
+`server/joins.ts` makes one horse of two and can take it back. The rules are in `specs/0026-joins.md`. A new table that points at a horse has to be added there.
+
 ## Notifications
 
 `server/notify.ts` sends them after a save and once a day, without an outside service. The rules are in `specs/0025-notifications.md`.
