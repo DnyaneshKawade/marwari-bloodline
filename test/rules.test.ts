@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { damApprover, dueDate, nameKey, ownerOn, parentProblem, plus, saleProblem, sireApprover, tooClose, today, typeProblem } from '../domain/breeding.ts'
+import { ageShown, damApprover, dueDate, nameKey, ownerOn, parentProblem, plus, saleProblem, sireApprover, tooClose, today, typeProblem } from '../domain/breeding.ts'
 import { cleanPhone, hashPassword, checkPassword } from '../server/password.ts'
 
 const ROHIT = 1, VIRAT = 2
@@ -73,4 +73,14 @@ test('date of sale', () => {
   assert.equal(saleProblem('2023-06-09', own, '2020-03-01'), 'early')
   assert.equal(saleProblem('2020-02-28', own, '2020-03-01'), 'unborn')
   assert.equal(saleProblem('2001-01-01', [{ person_id: 1, from_date: null }], null), null)
+})
+test('the age is told in years, for a young foal in months, and not for a late horse', () => {
+  const at = (born: string | null, date: string, more = {}) => ageShown({ born, born_year_only: false, late: false, ...more }, date)
+  assert.deepEqual(at('2015-03-02', '2026-03-01'), { n: 10, unit: 'year' })
+  assert.deepEqual(at('2015-03-02', '2026-03-02'), { n: 11, unit: 'year' })
+  assert.deepEqual(at('2025-11-20', '2026-01-19'), { n: 1, unit: 'month' })
+  assert.deepEqual(at('2025-12-20', '2025-12-25'), { n: 0, unit: 'month' })
+  assert.deepEqual(at('2004-01-01', '2026-12-23', { born_year_only: true }), { n: 22, unit: 'year' })
+  assert.equal(at('2004-01-01', '2026-12-23', { late: true }), null)
+  assert.equal(at(null, '2026-12-23'), null)
 })

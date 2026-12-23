@@ -21,7 +21,7 @@ export function FollowState({ farm, on, count, children }: { farm: number; on: b
   })
   return <Context value={{ ...now, error, press }}>{children}</Context>
 }
-export const FollowerCount = () => <b>{use(Context)!.count.toLocaleString('en-IN')}</b>
+export const FollowerCount = () => <>{use(Context)!.count.toLocaleString('en-IN')}</>
 /** Someone who is not logged in is sent to log in. */
 export function FollowButton({ member }: { member: boolean }) {
   const { on, press } = use(Context)!, t = useT()

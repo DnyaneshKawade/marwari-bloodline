@@ -21,17 +21,24 @@ export function Pedigree({ id, name, nodes, edit, seeHeld }: { id: number; name:
   const t = useT(), deepest = Math.max(0, ...nodes.map(n => n.path.length)), [gens, setGens] = useState(START), [large, setLarge] = useState(false)
   const [least, setLeast] = useState(1), { box, zoom, zoomTo } = usePinchZoom(least)
   const show = (g: number) => { setGens(g); setLeast(smallest(g)); zoomTo(first(g), smallest(g)) }
-  // Is there more than the window shows?
   useEffect(() => {
-    const el = box.current!, look = new ResizeObserver(() => setLarge(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1))
+    const el = box.current!
+    let begun = false
+    // Begin at the sire, half way down its side of the tree. The card itself moves while it stays in
+    // sight, so its place is measured from the space around it.
+    const begin = () => {
+      const side = el.querySelector('.first')?.getBoundingClientRect()
+      if (side) el.scrollTo({ left: 0, top: side.top + side.height / 2 - el.firstElementChild!.getBoundingClientRect().top - el.clientHeight / 2 })
+    }
+    // In a tab that is not open the tree has no size yet.
+    const look = new ResizeObserver(() => {
+      if (!el.clientHeight) return
+      // Is there more than the window shows?
+      setLarge(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+      if (!begun) { begun = true; begin() }
+    })
     look.observe(el); look.observe(el.firstElementChild!)
     return () => look.disconnect()
-  }, [box])
-  // Begin at the sire, half way down its side of the tree. The card itself moves while it stays in
-  // sight, so its place is measured from the space around it.
-  useEffect(() => {
-    const el = box.current!, side = el.querySelector('.first')?.getBoundingClientRect()
-    if (side) el.scrollTo({ left: 0, top: side.top + side.height / 2 - el.firstElementChild!.getBoundingClientRect().top - el.clientHeight / 2 })
   }, [box, gens])
   const by = new Map(nodes.map(n => [n.path, n]))
   // The last ancestor of each branch gets one row, and everyone before it spans the rows of its own

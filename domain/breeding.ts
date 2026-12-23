@@ -95,3 +95,11 @@ export const called = (h: { name: string; late?: boolean | null }, t?: T) => !h.
 /** "Sultan × Rani" */
 export const parentsLine = (h: { sire_name: string | null; sire_late: boolean | null; dam_name: string | null; dam_late: boolean | null }, t?: T) =>
   [[h.sire_name, h.sire_late], [h.dam_name, h.dam_late]].flatMap(([name, late]) => name ? [called({ name: name as string, late: !!late }, t)] : []).join(' × ')
+/** The age as a number and its unit. Null when the birth date is not known; a late horse has no age any more. */
+export function ageShown(h: Birth & { late: boolean }, date: string): { n: number; unit: 'year' | 'month' } | null {
+  const age = h.late ? null : ageOn(h, date)
+  if (age === null) return null
+  if (h.born_year_only) { const n = +date.slice(0, 4) - +h.born!.slice(0, 4); return { n: Math.max(n, 1), unit: 'year' } }
+  const [y, m, d] = [date, h.born!].map(x => x.split('-').map(Number)).reduce((now, born) => now.map((v, i) => v - born[i])), months = Math.max(0, y * 12 + m - (d < 0 ? 1 : 0))
+  return months < 12 ? { n: months, unit: 'month' } : { n: Math.floor(months / 12), unit: 'year' }
+}

@@ -14,7 +14,7 @@ import { db } from '../db'
 import { placesNamed } from '../place-names'
 import { compared, deepFact, storyOf, type Deep } from './ask-horse'
 import { aboutPerson, horsesFor, isAdmin, other, ownedBy, peopleLike, peopleNamed, personById, personByPhone, personRow, title, type Who } from './ask-more'
-import { ancestorsOf, breederOfHorse, foalsOf } from './horses'
+import { ancestorsOf, breederOfHorse, foalsOf, siblingsOf } from './horses'
 import { findHorses, hitOf, similar } from './search'
 
 type Found = { id: number; name: string }
@@ -239,9 +239,6 @@ async function relativesOf(id: number, end: Exclude<End, { do: 'tree' }>): Promi
       select g.foal_id, d.depth + 1, case when d.depth = 1 then g.role else d.role end from down d join parentage g on g.parent_id = d.id and g.status <> 'rejected' join horses c on c.id = g.foal_id and c.hold is null where d.depth < ${depth})
     select f.id from horses f where f.id in (select id from down where depth = ${depth} and (${end.do === 'grandfoals' ? end.via ?? null : null}::text is null or role = ${end.do === 'grandfoals' ? end.via ?? null : null})) and (${sex}::text is null or f.sex = ${sex})`).map(r => r.id)
 }
-/** Horses with the same sire, the same dam, or both. */
-const siblingsOf = (id: number, sex: string | null) => db()<{ id: number; shared: number }[]>`select o.foal_id as id, count(*)::int as shared from parentage m join parentage o on o.role = m.role and o.parent_id = m.parent_id and o.foal_id <> m.foal_id and o.status <> 'rejected'
-  join horses f on f.id = o.foal_id and f.hold is null and (${sex}::text is null or f.sex = ${sex}) where m.foal_id = ${id} and m.status <> 'rejected' group by 1 order by 2 desc, 1 desc`
 /** "Sultan ke bachchon", "the foals of Sultan". */
 function groupName(end: Exclude<End, { do: 'tree' }>, called: string, hi: boolean) {
   const s = end.sex, great = end.do === 'grandfoals' && end.great, en = end.do === 'foals' ? s ? s === 'male' ? 'sons' : 'daughters' : 'foals' : end.do === 'siblings' ? `${end.only ? end.only + ' ' : ''}${s ? s === 'male' ? 'brothers' : 'sisters' : 'siblings'}` : `${great ? 'great-' : ''}grand${s ? s === 'male' ? 'sons' : 'daughters' : 'foals'}`
