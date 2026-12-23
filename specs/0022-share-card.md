@@ -1,6 +1,6 @@
 # A picture of a horse to share
 
-Task: #74
+Task: #74. Waiting: #117
 
 ## Rules
 
@@ -10,6 +10,7 @@ Task: #74
 - A photo is not cropped so far that the horse loses its head or legs. It then stands on a blurred copy of itself. Without a photo the painting is used.
 - A link sent in a chat shows a wide picture (1200 × 630) in English, without the QR code, because the link itself can be pressed.
 - A horse that is not public has no picture.
+- An answer that takes more than 12 seconds is asked for once more, then the window offers Try again. It never waits for ever.
 
 ## How it works
 
