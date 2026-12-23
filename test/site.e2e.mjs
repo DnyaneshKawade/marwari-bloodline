@@ -476,6 +476,20 @@ check('the four count among the five', await virat.p.locator('#photos input[type
 await virat.p.setViewportSize({ width: 360, height: 800 }); check('the photo forms fit a small phone', await virat.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 }
 
+// An account is closed at the request of the member
+{
+const jaane = await person(); await jaane.c.setExtraHTTPHeaders({ 'x-forwarded-for': '198.51.100.9' }); await jaane.register('Jaane Wala', 'Jaane Stud', '9000000097'); await admin.answer('Jaane Stud', 'Approve')
+const maa = await jaane.add({ name: 'Jaane Maa', sex: 'female', born: '2014-02-02' }), foal = await rohit.add({ name: 'Jaane Beta', born: '2022-02-02', dam: { id: maa } }), page = await (async () => { await jaane.go('/settings'); return jaane.p.locator('main a.me').getAttribute('href') })()
+await admin.go(page.replace('farm', 'members')); await admin.p.getByText('Close this account').click(); const close = admin.p.locator('#close')
+check('admin reads what is deleted and what stays', (await close.innerText()).includes('This cannot be undone.') && (await close.innerText()).includes('The 1 horse they own') && (await close.innerText()).includes('open approval'))
+await close.locator('[name=asked]').check(); await close.locator('[name=sure]').check(); await close.getByRole('button').click(); await admin.p.waitForURL('**/members')
+await admin.go('/members?q=Jaane'); check('the member is gone from the list', !(await admin.main()).includes('Jaane Stud')); await jaane.go('/settings'); check('and is logged out at once', jaane.p.url().includes('/login'))
+await jaane.p.fill('[name=login]', '9000000097'); await jaane.p.fill('[name=password]', 'password-1'); await jaane.p.locator('main form button').last().click(); await jaane.p.locator('main .err').waitFor(); check('and cannot log in again', true)
+await guest.go('/horse/' + maa); check('the horse stays with the name of its owner', (await guest.part('owner')).includes('Jaane') && !(await guest.p.content()).includes('9000000097'))
+await admin.answer('Jaane Beta', 'Approve'); await guest.go('/horse/' + foal); check('an open question went to admin, and the bloodline stays', (await guest.part('bloodline')).includes('Jaane Maa'))
+await guest.go(page); check('the farm page says that nobody is registered', (await guest.main()).includes('Not registered'))
+}
+
 // Terms and the complaints contact
 {
 await guest.go('/terms'); t = await guest.main(); check('the terms say that the dummy address does not work yet', t.includes('complaints@example.com') && t.includes('does not work yet'))

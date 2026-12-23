@@ -13,7 +13,7 @@ Task: #6
 ## Not part of this
 
 - The rules also ask to remind members of the terms every three months. Admin can do this with a notice.
-- Closing an account is done by hand on request, see the task for it.
+- Closing an account, see `0042-close-account.md`.
 
 ## Database
 

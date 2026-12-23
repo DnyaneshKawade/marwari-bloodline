@@ -3,7 +3,9 @@ import { today } from '../../domain/breeding'
 import { HELPS, isHelps } from '../../domain/rights'
 import { db } from '../db'
 import { type State, admin, date, lines, num, refuse, run, text } from '../form'
+import { closeAccount } from '../close-account'
 import { log } from '../records'
+import { forgetFiles } from '../uploads'
 
 /** Notes are for admin only. The log says that one was written, not what it says. */
 export async function addNote(_: State, f: FormData) {
@@ -54,5 +56,19 @@ export async function markFarm(_: State, f: FormData) {
       await log(t, me, null, how ? `Verified the stud farm ${p.farm} by a ${how} on ${day}` : `Took the verified mark from ${p.farm}`, id)
     })
     return { ok: 'Saved.' }
+  })
+}
+/** At the request of the member. There is no way back. */
+export async function closeMember(_: State, f: FormData) {
+  return run(async () => {
+    const me = await admin(), id = num(f, 'id')
+    if (f.get('asked') !== 'yes' || f.get('sure') !== 'yes') throw refuse('Tick both boxes first.')
+    const files = await db().begin(async t => {
+      const gone = await closeAccount(t, id)
+      await log(t, me, null, `Closed the account of ${gone.name}`, id)
+      return gone.files
+    })
+    await forgetFiles(files)
+    return { to: '/members' }
   })
 }

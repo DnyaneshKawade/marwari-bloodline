@@ -7,7 +7,7 @@ import { Icon } from '@/components/Icon'
 import { today } from '@/domain/breeding'
 import { STATUS } from '@/domain/members'
 import { resetPassword, setMember } from '@/server/actions/accounts'
-import { addNote, markFarm, removeNote, setHelps } from '@/server/actions/members'
+import { addNote, closeMember, markFarm, removeNote, setHelps } from '@/server/actions/members'
 import { startView } from '@/server/actions/support'
 import { HELPS } from '@/domain/rights'
 import { needAdmin } from '@/server/page'
@@ -42,5 +42,8 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           <fieldset><legend>How did you check?</legend><label className="tick"><input type="radio" name="how" value="call" required />I called them</label><label className="tick"><input type="radio" name="how" value="visit" />I visited the farm</label></fieldset>
           <label>On which day?<input type="date" name="day" max={today()} defaultValue={today()} required /></label><p className="hint">Everyone sees the mark, with how and when. It goes away by itself if they change the farm name or the place.</p><div><button>Give the mark</button></div></Form></details> : <p className="hint">This member has no farm name yet, so the farm cannot be verified.</p> : null}
       <details><summary className="btn quiet">Set a new password</summary><Form action={resetPassword} className="fields panel">{id}<label>New password<input name="password" autoComplete="off" minLength={8} required /></label><div><button>Set password</button></div></Form></details>
-      {p.role === 'member' && p.status !== 'blocked' ? <details><summary className="btn quiet">See the site as this member</summary><Form action={startView} className="fields panel">{id}<label>What do you want to check?<input name="reason" autoComplete="off" minLength={5} maxLength={200} required /></label><p className="hint">You can look for 15 minutes and change nothing. The member sees the date and this reason under Settings.</p><div><button>See as {p.name}</button></div></Form></details> : null}</section> : null}</div>
+      {p.role === 'member' && p.status !== 'blocked' ? <details><summary className="btn quiet">See the site as this member</summary><Form action={startView} className="fields panel">{id}<label>What do you want to check?<input name="reason" autoComplete="off" minLength={5} maxLength={200} required /></label><p className="hint">You can look for 15 minutes and change nothing. The member sees the date and this reason under Settings.</p><div><button>See as {p.name}</button></div></Form></details> : null}
+      {p.role === 'member' ? <details id="close"><summary className="btn quiet"><Icon name="x" />Close this account</summary><Form action={closeMember} className="fields panel">{id}<p><b>This cannot be undone.</b> The login, mobile number, email, address, farm photo, saved horses and your notes about {p.name} are deleted.</p>
+        <p>The {p.owned === 1 ? '1 horse' : `${p.owned} horses`} they own and all bloodlines stay, with the name {p.name} as owner. {p.asked ? `You get their ${p.asked === 1 ? 'open approval' : `${p.asked} open approvals`}. ` : ''}Backups still hold the old details for up to 22 days.</p>
+        <label className="tick"><input type="checkbox" name="asked" value="yes" required />{p.name} asked for this</label><label className="tick"><input type="checkbox" name="sure" value="yes" required />I know that it cannot be undone</label><div><button>Close the account for good</button></div></Form></details> : null}</section> : null}</div>
 }
