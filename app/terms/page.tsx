@@ -11,5 +11,5 @@ export default async function Terms({ searchParams }: { searchParams: Promise<{ 
   const now = asked.in === 'hi' || asked.in === 'en' ? asked.in : language === 'hi' ? 'hi' : 'en', other = now === 'hi' ? 'en' : 'hi', { title, changed, intro, rules, contact, ...x } = TERMS[now]
   return <div className="w page prose" lang={now}><h1>{title}</h1><p className="hint">{changed}. <Link href={`/terms?in=${other}`} lang={other} replace>{x.other}</Link></p><p>{intro}</p>
     {rules.map(r => <section key={r.head}><h2>{r.head}</h2><ul className="points">{r.lines.map(l => <li key={l}>{l}</li>)}</ul></section>)}
-    <section id="complaints"><h2>{contact.head}</h2><p><b>{who.name}</b><br /><a href={`mailto:${who.email}`}>{who.email}</a></p>{isDummy(who.email) ? <p className="note">{contact.dummy}</p> : null}<ul className="points">{contact.lines.map(l => <li key={l}>{l}</li>)}</ul></section></div>
+    <section id="complaints"><h2>{contact.head}</h2><p><b>{who.name}</b><br /><a href={`mailto:${who.email}`}>{who.email}</a></p>{isDummy(who.email) ? <p className="note">{contact.dummy}</p> : null}<ul className="points" style={{ marginTop: 14 }}>{contact.lines.map(l => <li key={l}>{l}</li>)}</ul></section></div>
 }
