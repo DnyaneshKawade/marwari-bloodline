@@ -35,7 +35,7 @@ export function filterUrl(f: Filters, page = 1) {
   const p = new URLSearchParams()
   for (const [k, v] of Object.entries(f)) if (Array.isArray(v)) for (const x of v) p.append(k, x); else if (v) p.set(k, v === true ? '1' : v)
   if (page > 1) p.set('page', String(page))
-  return p.size ? '/?' + p : '/'
+  return p.size ? '/horses?' + p : '/horses'
 }
 /** Adds a choice, or takes it away when it is there. */
 export const toggle = <K extends string>(list: K[], k: K) => list.includes(k) ? list.filter(x => x !== k) : [...list, k]

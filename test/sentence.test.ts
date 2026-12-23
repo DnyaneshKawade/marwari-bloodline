@@ -6,7 +6,7 @@ import { filtersOf } from '../domain/sentence.ts'
 import { placesNamed } from '../server/place-names.ts'
 import { SENTENCES } from './sentences.ts'
 
-const address = (q: string) => { const f = filtersOf(q, placesNamed); return f ? decodeURIComponent(filterUrl(f)).replaceAll('+', ' ').slice(2) : '' }
+const address = (q: string) => { const f = filtersOf(q, placesNamed); return f ? decodeURIComponent(filterUrl(f)).replaceAll('+', ' ').split('?')[1] : '' }
 test('100 sentences in Hindi, Hinglish and English set the right filters', () => {
   assert.ok(SENTENCES.length >= 100)
   assert.deepEqual(SENTENCES.map(([q]) => [q, address(q)]), SENTENCES)

@@ -113,14 +113,3 @@ export async function glimpse(q: string): Promise<Awaited<ReturnType<typeof sugg
 }
 const GLIMPSE = 5
 export const hitOf = (h: Horse): Hit => ({ id: h.id, name: h.name, late: h.late, code: publicId(h.id), year: h.born?.slice(0, 4) ?? 'year not known', owner: h.owner_farm || h.owner_name || 'owner not known', photo: h.photo, colour: h.colour, parents: parentsLine(h) })
-
-/** Totals for the home page, counted at most once a minute. */
-const g = globalThis as unknown as { totals?: { at: number; v: Promise<{ horses: number; farms: number; dna: number }> } }
-export function totals() {
-  if (!g.totals || Date.now() - g.totals.at > 60_000) {
-    const v = db()<{ horses: number; farms: number; dna: number }[]>`select count(*)::int as horses, (count(*) filter (where dna = 'verified'))::int as dna, (select count(*)::int from people where phone is not null and role = 'member' and status = 'active') as farms from horses where hold is null`.then(r => r[0])
-    v.catch(() => { g.totals = undefined })
-    g.totals = { at: Date.now(), v }
-  }
-  return g.totals.v
-}

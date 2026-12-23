@@ -1,12 +1,17 @@
 import 'server-only'
+import { PREGNANCY, today } from '../../domain/breeding'
+import { REMIND } from '../../domain/notify'
 import { NEWS, addedAs, type NewsKind } from '../../domain/news'
+import type { Horse, Status } from '../../domain/types'
 import { db } from '../db'
+import { expecting } from './horses'
 
-export type News = { kind: NewsKind; on: string; farm_id: number; farm: string; farm_photo: string | null; farm_checked: boolean; id: number; name: string; late: boolean; colour: string; photo: string | null; /** The sire or dam at the farm. */ parent: string | null; show: string | null; result: string | null; class: string | null }
-type Row = News & { born: string | null; born_year_only: boolean }
+export type News = { kind: NewsKind; on: string; farm_id: number; farm: string; farm_photo: string | null; farm_checked: boolean; id: number; name: string; late: boolean; colour: string; photo: string | null; /** The sire or dam at the farm. */ parent: string | null; show: string | null; result: string | null; class: string | null
+  /** Told with a new horse or foal. */ sire_name: string | null; sire_late: boolean | null; dam_name: string | null; dam_late: boolean | null }
+type Row = News & { born: string | null; born_year_only: boolean; sire_status: Status | null; dam_status: Status | null }
 
 /** What happened at the farms this member follows, newest first. It is read from the records themselves, so what was corrected or removed is not news any more. */
-export async function newsFor(me: number): Promise<News[]> {
+export async function newsFor(me: number, most: number = NEWS.most): Promise<News[]> {
   const sql = db(), since = sql`now() - make_interval(days => ${NEWS.days})`
   const rows = await sql<Row[]>`
     with farms as (select p.id, coalesce(nullif(p.farm, ''), p.name) as farm, p.farm_check is not null as farm_checked, (select f.id from files f where f.person_id = p.id) as farm_photo from follows w join people p on p.id = w.farm_id where w.follower_id = ${me} and p.status <> 'blocked'),
@@ -23,9 +28,9 @@ export async function newsFor(me: number): Promise<News[]> {
         where p.created_at > ${since} and p.created_at > h.created_at + interval '1 day' order by h.id, p.created_at::date, p.created_at desc)
       union all select 'stud', max(l.at), h.owner_id, h.id, null, null, null from here h join history l on l.horse_id = h.id and l.what like 'At stud%' where h.at_stud and l.at > ${since} and l.at > h.created_at + interval '1 day' group by h.id, h.owner_id
     )
-    select n.kind, (n.at at time zone 'Asia/Kolkata')::date as on, n.farm_id, f.farm, f.farm_photo, f.farm_checked, n.parent, h.id, h.name, h.late, h.colour, h.born, h.born_year_only, coalesce(n.photo, (select id from files where horse_id = h.id and kind = 'photo' order by cover desc, created_at desc limit 1)) as photo, s.show || ' ' || s.year as show, s.result, s.class
-    from (select * from news order by at desc limit ${NEWS.most}) n join farms f on f.id = n.farm_id join horses h on h.id = n.id left join shows s on s.id = n.show_id order by n.at desc`
-  return rows.map(({ born, born_year_only, ...r }) => ({ ...r, kind: r.kind === 'horse' ? addedAs(born, born_year_only, r.on) : r.kind }))
+    select n.kind, (n.at at time zone 'Asia/Kolkata')::date as on, n.farm_id, f.farm, f.farm_photo, f.farm_checked, n.parent, h.id, h.name, h.late, h.colour, h.born, h.born_year_only, h.sire_name, h.sire_late, h.sire_status, h.dam_name, h.dam_late, h.dam_status, coalesce(n.photo, (select id from files where horse_id = h.id and kind = 'photo' order by cover desc, created_at desc limit 1)) as photo, s.show || ' ' || s.year as show, s.result, s.class
+    from (select * from news order by at desc limit ${most}) n join farms f on f.id = n.farm_id join horse_now h on h.id = n.id left join shows s on s.id = n.show_id order by n.at desc`
+  return rows.map(({ born, born_year_only, sire_status, dam_status, ...r }) => ({ ...r, sire_name: sire_status === 'rejected' ? null : r.sire_name, dam_name: dam_status === 'rejected' ? null : r.dam_name, kind: r.kind === 'horse' ? addedAs(born, born_year_only, r.on) : r.kind }))
 }
 
 /** Who a member follows, by name. */
@@ -33,5 +38,13 @@ export const followedBy = (me: number) => db()<{ id: number; name: string; photo
   from follows w join people p on p.id = w.farm_id where w.follower_id = ${me} and p.status <> 'blocked' order by lower(coalesce(nullif(p.farm, ''), p.name)) limit 500`
 
 /** Farms to begin with: those with the most horses that are not followed yet. */
-export const farmsToFollow = (me: number) => db()<{ id: number; name: string; photo: string | null; checked: boolean; n: number }[]>`select p.id, coalesce(nullif(p.farm, ''), p.name) as name, (select f.id from files f where f.person_id = p.id) as photo, p.farm_check is not null as checked, count(h.id)::int as n
+export type FarmToFollow = { id: number; name: string; photo: string | null; checked: boolean; n: number }
+export const farmsToFollow = (me: number) => db()<FarmToFollow[]>`select p.id, coalesce(nullif(p.farm, ''), p.name) as name, (select f.id from files f where f.person_id = p.id) as photo, p.farm_check is not null as checked, count(h.id)::int as n
   from people p join horses h on h.owner_id = p.id and h.hold is null where p.phone is not null and p.status = 'active' and p.role = 'member' and p.id <> ${me} and not exists (select 1 from follows w where w.follower_id = ${me} and w.farm_id = p.id) group by p.id order by p.farm_check is not null desc, n desc, p.id limit 6`
+
+/** The horses added last, for a home page without news. */
+export const newestHorses = (most: number) => db()<Horse[]>`select * from horse_now where id in (select id from horses where hold is null order by id desc limit ${most}) order by id desc`
+
+/** Mares of this member whose foal is due within a month, or was due and is not yet recorded. */
+export const maresDue = (me: number) => db()<{ id: number; name: string; due: string }[]>`select h.id, h.name, g.covered_on + ${PREGNANCY.usual}::int as due from pregnancies g join horses h on h.id = g.mare_id
+  where h.owner_id = ${me} and not h.late and g.status <> 'rejected' and ${expecting(db())} and g.covered_on + ${PREGNANCY.usual}::int <= ${today()}::date + ${REMIND.early}::int order by due limit 5`

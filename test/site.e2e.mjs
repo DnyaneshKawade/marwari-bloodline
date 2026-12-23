@@ -185,13 +185,13 @@ await virat.p.fill('[name=fee]', '₹ 25,000'); await virat.p.getByRole('button'
 await guest.go('/horse/' + raja); check('covering charge is public', (await guest.main()).includes('₹25,000')); await guest.go('/?stud=1'); check('at stud filter', await guest.p.locator('.card').count() === 1)
 await rohit.go(`/horse/${raja}/edit`); check('only the owner sets the charge', (await rohit.main()).includes('Not found'))
 // Filters and geldings.
-await guest.go('/'); await guest.p.getByRole('button', { name: 'Filters' }).click(); const tap = text => guest.p.locator('.sheet label', { hasText: text }).first().click(), shown = () => guest.p.locator('.card').count()
-for (const x of ['Rajasthan', 'Pali', 'Available for stud service', 'Stallions', 'Colts']) await tap(x); await guest.p.getByRole('button', { name: 'Show horses' }).click(); await guest.p.waitForURL('**/?type=stallion&type=colt&state=Rajasthan&district=Pali%2C+Rajasthan&stud=1'); t = await guest.main()
+await guest.go('/horses'); await guest.p.getByRole('button', { name: 'Filters' }).click(); const tap = text => guest.p.locator('.sheet label', { hasText: text }).first().click(), shown = () => guest.p.locator('.card').count()
+for (const x of ['Rajasthan', 'Pali', 'Available for stud service', 'Stallions', 'Colts']) await tap(x); await guest.p.getByRole('button', { name: 'Show horses' }).click(); await guest.p.waitForURL('**/horses?type=stallion&type=colt&state=Rajasthan&district=Pali%2C+Rajasthan&stud=1'); t = await guest.main()
 check('filters combine and show a count', t.includes('1 horse') && await guest.p.locator('.card').count() === 1 && t.includes('Pali, Rajasthan'))
 await guest.p.getByRole('link', { name: 'Remove filter Available for stud service' }).click(); await guest.p.waitForURL(u => !u.search.includes('stud')); await guest.p.getByRole('link', { name: 'All', exact: true }).click(); await guest.p.waitForURL(u => !u.search.includes('type')); check('filters can be taken away', await shown() > 1)
 { const n = async q => { await guest.go('/?' + q); return shown() }, one = [await n('type=stallion'), await n('type=mare'), await n('type=filly')]; check('several types add up', await n('type=stallion&type=mare&type=filly') === one[0] + one[1] + one[2] && one.filter(Boolean).length > 1)
   const ages = [await n('age=4-10'), await n('age=10-16')]; check('several ages add up', await n('age=4-10&age=10-16') === ages[0] + ages[1] && ages[0] > 0)
-  await guest.go('/?type=stallion'); await guest.p.locator('.filters a', { hasText: 'Mares' }).click(); await guest.p.waitForURL('**/?type=stallion&type=mare'); check('the type buttons add up too', await guest.p.locator('.filters [aria-current]').count() === 2) }
+  await guest.go('/?type=stallion'); await guest.p.locator('.filters a', { hasText: 'Mares' }).click(); await guest.p.waitForURL('**/horses?type=stallion&type=mare'); check('the type buttons add up too', await guest.p.locator('.filters [aria-current]').count() === 2) }
 await guest.go('/?state=Gujarat'); check('filters with no horse say so', (await guest.main()).includes('No horse matches this'))
 const gelding = await virat.add({ name: 'Quiet One', sex: 'gelding', born: '2016-03-03' }); await guest.go('/?type=gelding'); check('gelding has its own list', await guest.p.locator('.card').count() === 1 && (await guest.main()).includes('Gelding'))
 await virat.go('/horse/' + gelding); t = await virat.main(); await virat.go(`/horse/${gelding}/edit`); check('gelding cannot be put at stud', t.includes('Gelding') && !/\bmale\b/i.test(t) && !await virat.p.locator('.forstud').isVisible()); await virat.p.locator('label', { has: virat.p.locator('[name=type][value=stallion]') }).click(); check('stud service shows once stallion is chosen', await virat.p.locator('.forstud').isVisible())
@@ -221,9 +221,9 @@ if (process.env.GOOGLE_TEST_URL) { // a stand-in for Google, started next to the
   const at = site + '/auth/google/callback?code=x&state='; await guest.p.goto(at + 'made-up'); check('a login nobody started is refused', guest.p.url().includes('google=failed'))
 }
 for (const path of ['/', '/farms', '/horse/' + prabhas, '/login', '/?q=raja', '/farm/3']) { await guest.p.setViewportSize({ width: 360, height: 800 }); await guest.go(path); check('fits a small phone ' + path, await guest.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) }
-for (const old of ['/near', '/match']) { await guest.go(old); check('an old link opens the horses ' + old, new URL(guest.p.url()).pathname === '/') }
+for (const old of ['/near', '/match']) { await guest.go(old); check('an old link opens the horses ' + old, new URL(guest.p.url()).pathname === '/horses') }
 // The bar at the bottom of a phone, and the links in the footer
-for (const [who, u, tabs] of [['member', virat, [['Horses', '/'], ['Add', '/add'], [/^Approvals/, '/approvals'], ['Settings', '/settings']]], ['visitor', out, [['Horses', '/'], ['Join', '/register'], ['Farms', '/farms'], ['Log in', '/login']]]]) {
+for (const [who, u, tabs] of [['member', virat, [['Home', '/'], ['Add', '/add'], [/^Approvals/, '/approvals'], ['Settings', '/settings']]], ['visitor', out, [['Home', '/'], ['Join', '/register'], ['Farms', '/farms'], ['Log in', '/login']]]]) {
   await u.go('/privacy'); await u.p.locator('.tabs button').click(); check(`${who}: bottom Search opens`, await u.p.locator('dialog[open] input').first().isVisible()); await u.p.keyboard.press('Escape')
   for (const [bar, links] of [['.tabs', tabs], ['footer', [['Stud farms', '/farms'], ['Terms', '/terms'], ['Privacy', '/privacy']]]]) for (const [name, path] of links) {
     await u.go(path === '/privacy' ? '/farms' : '/privacy'); await u.p.locator(bar).getByRole('link', { name, exact: typeof name === 'string' }).click()
@@ -509,7 +509,7 @@ await admin.go('/duplicates'); await pair.getByRole('button', { name: 'This is f
 await rohit.go('/following'); let n = await rohit.main(); check('without a farm to follow, some are suggested', n.includes('Follow stud farms to see') && await rohit.p.locator('.tofollow li').count() > 0)
 await rohit.go(farmPage); await rohit.p.getByRole('button', { name: 'Follow', exact: true }).click(); await rohit.p.getByRole('button', { name: 'Following' }).waitFor(); await rohit.p.waitForLoadState('networkidle')
 const khabar = await virat.add({ name: 'Khabar Foal', born: ago(20) }); await virat.add({ name: 'Khabar Horse', born: '2015-01-01' }); await rohit.go('/following'); n = await rohit.main()
-check('a new foal and a new horse are news', n.includes('New foal: Khabar Foal') && n.includes('New horse: Khabar Horse') && n.indexOf('Khabar Horse') < n.indexOf('Khabar Foal')); check('a verified show result is news', n.includes('Show result of')); check('not of other farms', !n.includes('Kajal'))
+check('a new foal and a new horse are news', n.includes('New foal: Khabar Foal') && n.includes('New horse: Khabar Horse') && n.indexOf('Khabar Horse') < n.indexOf('Khabar Foal')); check('a verified show result is news', n.includes('Show result of')); check('not of other farms', !/New (horse|foal): Kajal/.test(n))
 await rohit.p.getByRole('link', { name: 'New foal: Khabar Foal' }).click(); await rohit.p.waitForURL('**/horse/' + khabar); check('and opens the horse', true);
 await out.go('/following'); check('news is for members', new URL(out.p.url()).pathname === '/login')
 }
@@ -561,7 +561,7 @@ await admin.go(old); await admin.p.getByRole('button', { name: 'Remove' }).click
 
 // A sentence in the search
 {
-await virat.add({ name: 'Vakya Wala', born: '2016-05-05', colour: 'black', height: '64', measured: '2024-01-01' }); const type = async q => { await guest.go('/'); await guest.p.locator('.hero [name=q]').fill(q); await guest.p.locator('.hero .searchbar button').click(); await guest.p.waitForURL(x => x.search.length > 1 && !x.searchParams.get('q')); return new URL(guest.p.url()).searchParams }
+await virat.add({ name: 'Vakya Wala', born: '2016-05-05', colour: 'black', height: '64', measured: '2024-01-01' }); const type = async q => { await guest.go('/'); await guest.p.locator('main [name=q]').fill(q); await guest.p.locator('main .searchbar button').click(); await guest.p.waitForURL(x => x.search.length > 1 && !x.searchParams.get('q')); return new URL(guest.p.url()).searchParams }
 let at = await type('black stallions from 60 to 66 inches'); check('a sentence becomes filters', at.get('colour') === 'black' && at.get('type') === 'stallion' && at.get('inches') === '60..66' && (await guest.main()).includes('Vakya Wala'))
 check('each can be seen and taken away', await guest.p.locator('.found .chip').count() === 2); await guest.p.locator('.found .chip', { hasText: '60 to 66 inches' }).click(); await guest.p.waitForURL(x => !x.searchParams.get('inches')); check('and the others stay', new URL(guest.p.url()).searchParams.get('colour') === 'black')
 at = await type('राजस्थान में काला घोड़ा 70 इंच से ऊपर'); check('in Hindi too', at.get('state') === 'Rajasthan' && at.get('colour') === 'black' && at.get('inches') === '70..' && (await guest.main()).includes('No horse matches this'))
@@ -666,6 +666,18 @@ for (const x of ['Fair in Pushkar', 'Only Gujarat', 'Only Rajasthan', 'Next week
 check('a removed notice is gone', (await shown(rohit)).length === 0); await admin.go('/log'); t = await admin.main(); check('notices are in the log', t.includes('Wrote a notice for Rajasthan') && t.includes('Removed a notice: Fair in Pushkar'))
 }
 
+// The home of a member
+{
+  await rohit.go('/'); let h = await rohit.main(); const posts = () => rohit.p.locator('.news li').count(), first = await rohit.p.evaluate(() => document.querySelectorAll('.news li').length)
+  check('home begins with the search, then news of followed farms', await rohit.p.locator('main form').first().getAttribute('role') === 'search' && h.includes('New at the farms you follow') && h.includes('Virat Stud') && first >= 10)
+  await rohit.p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await rohit.p.waitForFunction(n => document.querySelectorAll('.news li').length > n, first); check('more news comes on scrolling', await posts() > first && new URL(rohit.p.url()).searchParams.get('news') >= 20)
+  const mare = await virat.add({ name: 'Ghar Ki Ghodi', sex: 'female', born: '2016-02-02' }), calf = await virat.add({ name: 'Ghar Ka Bachcha', born: ago(5), dam: { id: mare }, sire: { id: raja } }); await rohit.go('/'); h = await rohit.p.locator('.news li').first().innerText()
+  check('a new foal is told with its parents, today', h.includes('New foal: Ghar Ka Bachcha') && h.includes('Today') && h.includes('Sire Raja') && h.includes('Dam Ghar Ki Ghodi') && await rohit.p.locator('.news li').first().locator(`a[href="/horse/${calf}"]`).count() === 1)
+  await admin.go('/'); check('what waits is on the home page', /approvals? (is|are) waiting for you/i.test(await admin.main()) && await admin.p.locator('.todos a[href="/approvals"]').count() > 0)
+  await guest.go('/'); h = await guest.main(); check('without a farm to follow the page is not empty', h.includes('Stud farms you could follow') || h.includes('Newest horses')); check('nothing to do, no such part', !h.includes('For you'))
+  await guest.p.getByRole('link', { name: 'All horses' }).click(); await guest.p.waitForURL('**/horses'); check('all horses have their own page', await guest.p.locator('.card').count() > 10)
+  await guest.go('/?q=raja&page=1'); check('an old link to a search opens it', guest.p.url() === site + '/horses?q=raja')
+}
 // Without a login, and before admin has approved
 {
   const source = async (u, path) => (await u.c.request.get(site + path)).text()
@@ -677,9 +689,9 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
   await out.p.fill('main [name=q]', 'raja'); await out.p.locator('.hits a').first().waitFor(); const l = await out.p.locator('.hits a').allInnerTexts(); check('a search shows a few, by name only', l.length > 0 && l.length <= 7 && !l.join().includes('Stud,') && !l.join().includes('Old King'))
   const api = await (await out.c.request.get(site + '/api/search?q=a')).json(), more = await (await out.c.request.get(site + '/api/search?q=ra')).json(), byOwner = await (await out.c.request.get(site + '/api/search?q=Virat+Test')).json()
   check('one letter gives nothing, two a few', api.horses.length === 0 && more.horses.length > 0 && more.horses.length <= 5 && more.horses.every(h => !h.owner && !h.parents && !h.year)); check('an owner does not lead to horses', byOwner.horses.length === 0 || byOwner.similar)
-  await out.p.locator('main .searchbar button').click(); await out.p.waitForURL('**/?q=raja'); check('Search shows them on a page', await out.p.locator('.glimpses a').count() > 0 && (await out.main()).includes('Log in to see all horses'))
+  await out.p.locator('main .searchbar button').click(); await out.p.waitForURL('**/horses?q=raja'); check('Search shows them on a page', await out.p.locator('.glimpses a').count() > 0 && (await out.main()).includes('Log in to see all horses'))
   await out.go('/?type=mare&state=Rajasthan'); check('a filtered list needs a login', await out.p.locator('.card, .glimpses a').count() === 0); await out.p.locator('.locked').getByRole('link', { name: 'Log in' }).click(); await out.p.waitForURL('**/login?next=**')
-  await out.p.fill('[name=login]', '9000000019'); await out.p.fill('[name=password]', 'password-1'); await out.send('Log in'); check('and opens after it', out.p.url() === site + '/?type=mare&state=Rajasthan' && (await out.main()).includes('Homebred Heer')); await out.c.clearCookies()
+  await out.p.fill('[name=login]', '9000000019'); await out.p.fill('[name=password]', 'password-1'); await out.send('Log in'); check('and opens after it', out.p.url() === site + '/horses?type=mare&state=Rajasthan' && (await out.main()).includes('Homebred Heer')); await out.c.clearCookies()
   await out.go('/login?next=//example.com'); check('the login leads nowhere else', await out.p.inputValue('[name=next]') === '/')
   await out.go('/farms'); check('the farms need a login', !(await out.main()).includes('Virat Stud')); await out.go('/ask?q=Raja+ka+baap'); check('and the assistant', !(await out.main()).includes('Old King') && await out.p.locator('.locked').count() === 1)
   const photo = await guest.go('/horse/' + raja).then(() => guest.p.locator('.cover').getAttribute('href')), get = (u, path) => u.c.request.get(site + path)
@@ -691,10 +703,10 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
 }
 
 // Languages
-const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, .seg label, .account, .language, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1 || e.matches('.language') && e.getBoundingClientRect().left < (document.querySelector('.top summary')?.getBoundingClientRect().right ?? 0))).map(e => e.textContent.trim()).join('; ')
+const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, .seg label, .account, .language, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters, .sr') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1 || e.matches('.language') && e.getBoundingClientRect().left < (document.querySelector('.top summary')?.getBoundingClientRect().right ?? 0))).map(e => e.textContent.trim()).join('; ')
 await out.go('/'); await out.p.selectOption('.language select', 'hi'); await out.p.waitForFunction(() => document.documentElement.lang === 'hi'); await out.go('/?type=mare'); check('language changes the page', (await out.main()).includes('घोड़े'))
 await guest.go('/settings'); await guest.p.locator('.langs [value=hi]').evaluate(e => e.click()); await guest.p.waitForFunction(() => document.documentElement.lang === 'hi'); await guest.go('/horse/' + prabhas); t = await guest.main(); check('language stays, in everyday words', t.includes('पिता') && !/\b(sire|dam|stallion|mare|colt|filly)\b/i.test(t))
-const shut = ['/', '/?q=raja', '/?type=mare', '/ask', '/horse/' + prabhas, '/farms', farmPage, fairPage, '/login', '/register'], open = ['/', '/ask', '/ask?h=' + prabhas, '/horse/' + prabhas, '/horse/' + raja, '/farms', '/fairs', fairPage, farmPage], own = [farmPage, '/saved', '/saved/' + raja, '/approvals', `/horse/${gelding}/edit`, `/horse/${raja}/edit`, `/horse/${kingId}/coverings`, `/horse/${raja}/transfer`], third = ['/add', '/profile', '/settings', '/requests', '/following', `/horse/${raja}/request`]
+const shut = ['/', '/horses?q=raja', '/?type=mare', '/ask', '/horse/' + prabhas, '/farms', farmPage, fairPage, '/login', '/register'], open = ['/', '/horses', '/ask', '/ask?h=' + prabhas, '/horse/' + prabhas, '/horse/' + raja, '/farms', '/fairs', fairPage, farmPage], own = [farmPage, '/saved', '/saved/' + raja, '/approvals', `/horse/${gelding}/edit`, `/horse/${raja}/edit`, `/horse/${kingId}/coverings`, `/horse/${raja}/transfer`], third = ['/', '/add', '/profile', '/settings', '/requests', '/following', `/horse/${raja}/request`]
 for (const u of [virat, rohit, out]) await u.p.setViewportSize({ width: 360, height: 740 })
 await Promise.all([[out, shut], [guest, open], [virat, own], [rohit, third]].map(async ([u, paths]) => {
   for (const l of ['hi', 'mr', 'pa', 'gu', 'ta', 'te', 'kn', 'ml']) { if (u === out) { await u.go('/'); await u.p.selectOption('.language select', l) } else { await u.go('/settings'); await u.p.locator(`.langs [value=${l}]`).evaluate(e => e.click()) } await u.p.waitForFunction(l => document.documentElement.lang === l, l)

@@ -49,14 +49,14 @@ export default async function Layout({ children }: { children: ReactNode }) {
     <a className="skip" href="#main">{t('Skip to content')}</a>
     {me?.look ? <Looking {...me.look} /> : null}
     <header className="top"><div className="w"><NavLink href="/" className="logo"><Logo />Marwari Studbook</NavLink>
-      <nav className="wide" aria-label="Main"><NavLink href="/">{t('Horses')}</NavLink><NavLink href="/farms">{t('Stud farms')}</NavLink>{me ? <><NavLink href="/approvals">{t('Approvals')}{badge}</NavLink><NavLink href="/add">{t('Add horse')}</NavLink></> : null}{me?.role === 'admin' ? <NavLink href="/members">{t('Members')}</NavLink> : null}</nav>
+      <nav className="wide" aria-label="Main">{me?.status === 'active' ? <NavLink href="/horses">{t('Horses')}</NavLink> : null}<NavLink href="/farms">{t('Stud farms')}</NavLink>{me ? <><NavLink href="/approvals">{t('Approvals')}{badge}</NavLink><NavLink href="/add">{t('Add horse')}</NavLink></> : null}{me?.role === 'admin' ? <NavLink href="/members">{t('Members')}</NavLink> : null}</nav>
       <SearchButton className="iconbtn wide"><Icon name="search" /><span className="sr">{t('Search')}</span></SearchButton>
       {me ? <NavLink href="/settings" className="account" label={t('Settings')}><Icon name="user" /><span>{me.name.split(' ')[0]}</span></NavLink>
         : <Link href="/login" className="login">{t('Log in')}</Link>}{me ? null : <LanguagePicker now={language} />}</div></header>
     {notices.length ? <Notices list={notices.map(n => ({ id: n.id, ...wordsFor(n.body, language) }))} member={!!me} /> : null}
     <main id="main">{me?.status === 'new' ? <div className="w"><p className="note">{t('Your account is waiting for admin. Once it is approved you see everything and can add horses.')}</p></div> : null}{children}</main><SaveProblem />
     <footer><div className="w"><p>{t('Records are added by members. Check the verified marks, and see the papers before you buy.')}</p><p className="row"><Link href="/farms">{t('Stud farms')}</Link><Link href="/fairs">{t('Fairs and shows')}</Link><Link href="/terms">{t('Terms')}</Link><Link href="/privacy">{t('Privacy')}</Link></p></div></footer>
-    <nav className="tabs" aria-label="Quick menu"><NavLink href="/"><Icon name="home" />{t('Horses')}</NavLink><SearchButton><Icon name="search" />{t('Search')}</SearchButton><NavLink href={me ? '/add' : '/register'} className="main"><Icon name="plus" size={26} />{t(me ? 'Add' : 'Join')}</NavLink>
+    <nav className="tabs" aria-label="Quick menu"><NavLink href="/"><Icon name="home" />{t('Home')}</NavLink><SearchButton><Icon name="search" />{t('Search')}</SearchButton><NavLink href={me ? '/add' : '/register'} className="main"><Icon name="plus" size={26} />{t(me ? 'Add' : 'Join')}</NavLink>
       {me ? <NavLink href="/approvals"><Icon name="bell" />{t('Approvals')}{badge}</NavLink> : <NavLink href="/farms"><Icon name="farm" />{t('Farms')}</NavLink>}<NavLink href={me ? '/settings' : '/login'}><Icon name={me ? 'settings' : 'user'} />{t(me ? 'Settings' : 'Log in')}</NavLink></nav>
     <SearchDialog />
   </SaveState></LanguageProvider></body></html>
