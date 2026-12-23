@@ -353,6 +353,23 @@ gone = '/rohit'; await virat.add({ name: 'Gone Foal', born: ago(30), sire: { id:
 const refused = await person(); await phone(refused, '/refused', 'denied'); await refused.login('9000000012', 'new-password-9'); await refused.go('/settings'); await refused.p.waitForFunction(() => document.querySelector('.notify button')?.disabled === false); await refused.p.getByRole('button', { name: 'Turn on notifications' }).click(); await refused.p.getByText('Notifications are blocked for this site.').waitFor(); check('a refusal is explained', true)
 service.close()
 
+// Two entries of one horse
+const sher = await rohit.add({ name: 'Sher Dil', born: '2014-02-02', photo: jpg, height: '63', measured: '2024-01-01' }), sher2 = await virat.add({ name: 'Sher Dilawar', year: '2014', owner: 'Rohit Known', sire: { id: old } })
+await virat.add({ name: 'Sher Cub', born: ago(300), sire: { id: sher2 } })
+await virat.go('/duplicates'); check('only admin joins horses', !(await virat.p.content()).includes('Entries that may be the same horse'))
+await admin.go('/duplicates'); check('likely duplicates are found', (await admin.main()).includes('Sher Dil'))
+await admin.go(`/duplicates?a=${sher}&b=${raja}`); check('different birth years are pointed out', (await admin.main()).includes('born in different years'))
+await admin.go(`/duplicates?a=${sher}&b=${mohini}`); check('a stallion and a mare cannot be joined', (await admin.main()).includes('cannot be joined'))
+await admin.go(`/duplicates?a=${sher}&b=${sher2}`); await admin.p.locator(`.twins [name=keep][value=a]`).evaluate(e => e.click()); await admin.p.locator('.twins [name=pick_owner][value=a]').evaluate(e => e.click()); await admin.p.locator('.twins [name=pick_name][value=b]').evaluate(e => e.click()); await admin.p.locator('.twins [name=sure]').check(); await admin.send('Join into one horse')
+t = await admin.main(); check('the joined horse has the choices and the facts of both', admin.p.url().endsWith('/horse/' + sher) && t.includes('Sher Dilawar') && t.includes('Rohit Stud') && t.includes('63 inches') && t.includes('Old King') && t.includes('Sher Cub'))
+await guest.go('/horse/' + sher2); check('the old address leads to the horse', guest.p.url().endsWith('/horse/' + sher)); check('the old ID is found in the search', (await (await guest.c.request.get(`${site}/api/search?q=MBR-${sher2.padStart(4, '0')}`)).text()).includes('Sher Dilawar'))
+await rohit.go('/approvals'); check('an open question goes to the owner who was chosen', (await rohit.main()).includes('Is Sher Dilawar the sire of Sher Cub?'))
+await admin.go('/duplicates'); await admin.p.getByRole('button', { name: 'Undo', exact: true }).first().click(); await admin.p.getByRole('button', { name: 'Yes, undo' }).first().click(); await admin.p.getByRole('button', { name: 'Undo', exact: true }).waitFor({ state: 'detached' })
+await guest.go('/horse/' + sher2); t = await guest.main(); check('a join can be undone: the other horse is back with its foal', guest.p.url().endsWith('/horse/' + sher2) && t.includes('Sher Cub') && t.includes('Rohit Known') && !t.includes('63 inches'))
+await guest.go('/horse/' + sher); t = await guest.main(); check('and the first is as it was', t.includes('63 inches') && !t.includes('Old King') && !t.includes('Sher Cub') && !t.includes('Sher Dilawar'))
+await admin.go(`/duplicates?a=${sher}&b=${sher2}`); await admin.p.getByRole('button', { name: 'These are two different horses' }).click(); await admin.p.waitForURL(x => x.pathname === '/duplicates' && !x.search); check('a pair that is two horses is not shown again', !(await admin.main()).includes('Sher Dil'))
+const held = await virat.add({ name: 'Sher Dil', year: '2014' }); await admin.go('/approvals'); await admin.p.locator(`a[href='/duplicates?a=${sher}&b=${held}']`).click(); await admin.p.getByRole('heading', { name: 'Are these the same horse?' }).waitFor(); check('a held entry leads to the comparison', true)
+
 // Languages
 const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, .seg label, .account, .language, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1 || e.matches('.language') && e.getBoundingClientRect().left < (document.querySelector('.top summary')?.getBoundingClientRect().right ?? 0))).map(e => e.textContent.trim()).join('; ')
 await guest.go('/'); await guest.p.selectOption('.language select', 'hi'); await guest.p.waitForFunction(() => document.documentElement.lang === 'hi'); check('language changes the page', (await guest.main()).includes('घोड़े'))

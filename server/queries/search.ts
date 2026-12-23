@@ -15,7 +15,7 @@ function matches(q: string) {
   const sql = db(), key = nameKey(q)
   return sql`(select id from horses where ${key ? sql`name_key like ${'%' + key + '%'}` : sql`false`}
     union select id from horses where owner_id in (select id from people where name ilike ${like(q)} or farm ilike ${like(q)})
-    union select ${idIn(q)}::int)`
+    union select ${idIn(q)}::int union select kept_id from joins where gone_id = ${idIn(q)} and undone_at is null)`
 }
 
 export const PAGE = 24
