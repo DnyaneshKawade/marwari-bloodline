@@ -3,10 +3,12 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { endOtherSessions, endSession, ip, startSession, tooMany } from '../auth'
 import { readMapLink } from '../../domain/places'
+import { cleanReason } from '../../domain/members'
 import { later } from '../../domain/language'
 import { db } from '../db'
-import { Say, type State, admin, lines, location, num, run, signedIn, text } from '../form'
+import { Say, type State, admin, lines, location, num, refuse, run, signedIn, text } from '../form'
 import { freeEmail, getSignup } from '../google-login'
+import { blockedSay } from '../blocked'
 import { checkPassword, cleanEmail, cleanPhone, hashPassword } from '../password'
 import { log } from '../records'
 
@@ -62,10 +64,10 @@ export async function login(_: State, f: FormData) {
     const typed = text(f, 'login', 200), phone = cleanPhone(typed), email = phone ? '' : cleanEmail(typed), pw = String(f.get('password') ?? '').slice(0, 200)
     if (!phone && !email) throw new Say('Enter your 10-digit mobile number or your email address.')
     if (await tooMany('in:' + (phone || email), 8) || await tooMany('ip:' + await ip(), 40)) throw new Say('Too many tries. Please wait 15 minutes.')
-    const [p] = await db()<{ id: number; password: string | null; status: string }[]>`select id, password, status from people where ${phone ? db()`phone = ${phone}` : db()`lower(email) = ${email}`}`
+    const [p] = await db()<{ id: number; password: string | null; status: string; block_reason: string }[]>`select id, password, status, block_reason from people where ${phone ? db()`phone = ${phone}` : db()`lower(email) = ${email}`}`
     if (p && !p.password) throw new Say('This account uses Google. Press Continue with Google.')
     if (!p?.password || !(await checkPassword(pw, p.password))) throw new Say('The mobile number, email or password is not right.')
-    if (p.status === 'blocked') throw new Say('This account is blocked. Please contact admin.')
+    if (p.status === 'blocked') throw new Say(...blockedSay(p.block_reason))
     await db()`delete from login_attempts where key = ${'in:' + (phone || email)}`
     await startSession(p.id)
     return { to: '/' }
@@ -105,14 +107,15 @@ export async function logout() { await endSession(); revalidatePath('/', 'layout
 
 export async function setMember(_: State, f: FormData) {
   return run(async () => {
-    const me = await admin(), id = num(f, 'id'), status = text(f, 'status')
+    const me = await admin(), id = num(f, 'id'), status = text(f, 'status'), reason = status === 'blocked' ? cleanReason(text(f, 'reason', 200)) : ''
     if (id === me.id) throw new Say('You cannot change your own account here.')
     if (status !== 'active' && status !== 'blocked') throw new Say('Choose what to do.')
+    if (status === 'blocked' && reason.length < 5) throw refuse('Write why this member is blocked. The member will read it.')
     await db().begin(async t => {
-      const [p] = await t`update people set status = ${status} where id = ${id} and phone is not null returning name`
+      const [p] = await t`update people set status = ${status}, block_reason = ${reason} where id = ${id} and phone is not null returning name`
       if (!p) throw new Say('This member was not found.')
       if (status === 'blocked') await t`delete from sessions where person_id = ${id}`
-      await log(t, me, null, `${status === 'active' ? 'Approved' : 'Blocked'} member ${p.name}`, id)
+      await log(t, me, null, `${status === 'active' ? 'Approved' : 'Blocked'} member ${p.name}${reason && `: ${reason}`}`, id)
     })
     return { ok: status === 'active' ? 'Member approved.' : 'Member blocked.' }
   })

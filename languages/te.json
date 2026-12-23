@@ -506,6 +506,7 @@
  "Third": "మూడవ",
  "This Google account is already connected to another member.": "ఈ Google ఖాతా ఇప్పటికే మరో సభ్యుడితో కలిసి ఉంది.",
  "This account is blocked. Please contact admin.": "ఈ ఖాతా బ్లాక్ అయింది. అడ్మిన్‌ను సంప్రదించండి.",
+ "This account is blocked. Reason: {reason}. Please contact admin.": "ఈ ఖాతా బ్లాక్ అయింది. కారణం: {reason}. అడ్మిన్‌ను సంప్రదించండి.",
  "This account uses Google. Press Continue with Google.": "ఈ ఖాతా Google వాడుతుంది. “Googleతో కొనసాగండి” నొక్కండి.",
  "This birth date does not fit its foal {name}.": "ఈ పుట్టిన తేదీ దాని పిల్ల {name}కు సరిపోదు.",
  "This browser cannot show notifications.": "ఈ బ్రౌజర్ నోటిఫికేషన్లు చూపలేదు.",

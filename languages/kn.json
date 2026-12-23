@@ -506,6 +506,7 @@
  "Third": "ಮೂರನೆಯದು",
  "This Google account is already connected to another member.": "ಈ Google ಖಾತೆ ಈಗಾಗಲೇ ಬೇರೆ ಸದಸ್ಯರಿಗೆ ಜೋಡಣೆಯಾಗಿದೆ.",
  "This account is blocked. Please contact admin.": "ಈ ಖಾತೆ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ. ಅಡ್ಮಿನ್ ಅವರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+ "This account is blocked. Reason: {reason}. Please contact admin.": "ಈ ಖಾತೆ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ. ಕಾರಣ: {reason}. ಅಡ್ಮಿನ್ ಅವರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
  "This account uses Google. Press Continue with Google.": "ಈ ಖಾತೆ Google ಬಳಸುತ್ತದೆ. “Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ” ಒತ್ತಿ.",
  "This birth date does not fit its foal {name}.": "ಈ ಜನ್ಮ ದಿನಾಂಕ ಅದರ ಮರಿ {name} ಗೆ ಹೊಂದುವುದಿಲ್ಲ.",
  "This browser cannot show notifications.": "ಈ ಬ್ರೌಸರ್ ಸೂಚನೆಗಳನ್ನು ತೋರಿಸಲಾರದು.",

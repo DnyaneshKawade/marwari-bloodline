@@ -506,6 +506,7 @@
  "Third": "മൂന്നാമത്",
  "This Google account is already connected to another member.": "ഈ Google അക്കൗണ്ട് ഇതിനകം മറ്റൊരു അംഗവുമായി ബന്ധിപ്പിച്ചതാണ്.",
  "This account is blocked. Please contact admin.": "ഈ അക്കൗണ്ട് തടഞ്ഞിരിക്കുന്നു. അഡ്മിനെ ബന്ധപ്പെടുക.",
+ "This account is blocked. Reason: {reason}. Please contact admin.": "ഈ അക്കൗണ്ട് തടഞ്ഞിരിക്കുന്നു. കാരണം: {reason}. അഡ്മിനെ ബന്ധപ്പെടുക.",
  "This account uses Google. Press Continue with Google.": "ഈ അക്കൗണ്ട് Google ഉപയോഗിക്കുന്നു. “Google ഉപയോഗിച്ച് തുടരുക” അമർത്തുക.",
  "This birth date does not fit its foal {name}.": "ഈ ജനനത്തീയതി അതിന്റെ കുഞ്ഞായ {name} ഉമായി യോജിക്കുന്നില്ല.",
  "This browser cannot show notifications.": "ഈ ബ്രൗസറിന് അറിയിപ്പുകൾ കാണിക്കാനാവില്ല.",

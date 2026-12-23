@@ -204,3 +204,5 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 .admin section{margin-top:34px}.admin section>h2{margin-bottom:12px}.howmany{min-width:34px;text-align:center;font-size:22px;color:var(--hot)}.alarm{border-left:5px solid var(--hot);font-weight:600}
 .weeks{width:100%;max-width:620px;border-collapse:collapse;font-variant-numeric:tabular-nums}.weeks th,.weeks td{padding:0 4px;height:48px;border-bottom:1px solid var(--line);text-align:right}.weeks th:first-child{text-align:left;font-weight:400;white-space:nowrap}.weeks thead th{color:var(--mute);font-weight:400;font-size:16px}
 .ask[id]{scroll-margin-top:90px}
+.members .state{flex:none!important;font-size:15px;font-weight:600;color:var(--hot)}.noted{white-space:pre-line;overflow-wrap:anywhere}#manage{display:grid;gap:12px;justify-items:start}#manage>*{max-width:100%}#manage details[open]{width:100%}#manage details form{margin-top:12px}
+.panel .two{row-gap:16px}.admin .facts+p{margin-top:14px}

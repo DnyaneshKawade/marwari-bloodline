@@ -1,17 +1,23 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Form } from '@/components/Form'
-import { resetPassword, setMember } from '@/server/actions/accounts'
-import { startView } from '@/server/actions/support'
-import { db } from '@/server/db'
+import { Icon } from '@/components/Icon'
+import { STATUS, type MemberSearch } from '@/domain/members'
 import { needAdmin } from '@/server/page'
+import { MEMBERS_PAGE, findMembers, memberDistricts } from '@/server/queries/members'
 
+// Only admin sees this page, so it is in English.
 export const metadata: Metadata = { title: 'Members' }
-export default async function Members() {
-  const me = await needAdmin()
-  const rows = await db()<{ id: number; name: string; farm: string; place: string; phone: string; status: string; role: string }[]>`select id, name, farm, place, phone, status, role from people where phone is not null order by id desc limit 1000`
-  return <div className="w page"><h1>Members</h1><p><Link className="btn quiet" href="/log">Activity log</Link></p><ol className="people">{rows.map(p => <li key={p.id}><b>{p.name}</b><small>{[p.farm, p.place, p.phone, p.role === 'admin' ? 'admin' : p.status].filter(Boolean).join(', ')}</small>
-    {p.id !== me.id ? <details><summary>Manage</summary><Form action={setMember}><input type="hidden" name="id" value={p.id} />{p.status === 'active' ? <button className="quiet" name="status" value="blocked">Block</button> : <button name="status" value="active">Approve</button>}</Form>
-      <Form action={resetPassword} className="fields"><input type="hidden" name="id" value={p.id} /><label>New password<input name="password" autoComplete="off" minLength={8} required /></label><div><button className="quiet">Set password</button></div></Form>
-      {p.role === 'member' && p.status !== 'blocked' ? <Form action={startView} className="fields"><input type="hidden" name="id" value={p.id} /><label>See the site as this member. What do you want to check?<input name="reason" autoComplete="off" minLength={5} maxLength={200} required /></label><p className="hint">You can look for 15 minutes and change nothing. The member sees the date and this reason under Settings.</p><div><button className="quiet">See as {p.name}</button></div></Form> : null}</details> : null}</li>)}</ol></div>
+export default async function Members({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await needAdmin()
+  const s = await searchParams, one = (k: string) => typeof s[k] === 'string' ? s[k].trim().slice(0, 80) : ''
+  const f: MemberSearch = { q: one('q'), status: Object.hasOwn(STATUS, one('status')) ? one('status') : '', district: one('district'), page: /^[1-9]\d{0,4}$/.test(one('page')) ? +one('page') : 1 }
+  const [rows, districts] = await Promise.all([findMembers(f), memberDistricts()]), of = rows[0]?.of ?? 0
+  const page = (n: number) => '/members?' + new URLSearchParams({ q: f.q, status: f.status, district: f.district, page: String(n) })
+  return <div className="w page"><h1>Members</h1>
+    <form className="fields panel" action="/members"><label>Name, farm, phone or place<input name="q" type="search" defaultValue={f.q} maxLength={80} autoComplete="off" /></label>
+      <div className="two"><label>Status<select name="status" defaultValue={f.status}><option value="">All</option>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label>District<select name="district" defaultValue={f.district}><option value="">All</option>{districts.map(d => <option key={d.district}>{d.district}</option>)}</select></label></div><div><button><Icon name="search" />Search</button></div></form>
+    {rows.length ? <><p className="hint">{of === 1 ? '1 member' : `${of.toLocaleString('en-IN')} members`}{of > MEMBERS_PAGE ? `, page ${f.page} of ${Math.ceil(of / MEMBERS_PAGE)}` : ''}</p>
+      <ul className="rows members">{rows.map(p => <li key={p.id}><Link href={`/members/${p.id}`} prefetch={false}><span><b>{p.name}</b><small>{[p.farm, p.place, p.phone].filter(Boolean).join(', ')}</small></span>{p.role === 'admin' ? <span className="state">Admin</span> : p.status === 'active' ? null : <span className="state">{STATUS[p.status]}</span>}<Icon name="next" size={18} /></Link></li>)}</ul></> : <p className="note">No member was found. Try fewer letters, or choose All.</p>}
+    <p className="row">{f.page > 1 ? <Link className="btn quiet" href={page(f.page - 1)}>Previous</Link> : null}{of > f.page * MEMBERS_PAGE ? <Link className="btn quiet" href={page(f.page + 1)}>Next</Link> : null}</p></div>
 }
