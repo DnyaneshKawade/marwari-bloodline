@@ -1,20 +1,23 @@
+import { NO_WISH, isColour, isWish, readWish, type Place, type Wish } from './find.ts'
+import { key, set } from './words.ts'
+
 /** Reads a question about a bloodline, in English or Hinglish: which horses, and which relation. Knows no facts, so it can be tested without a database. */
 
 /** 's' is the sire, 'sd' the sire's dam. */
 export type Path = string
 export type End = { do: 'foals'; sex?: 'male' | 'female' } | { do: 'grandfoals'; sex?: 'male' | 'female'; via?: 'sire' | 'dam'; great?: boolean } | { do: 'siblings'; only?: 'full' | 'half'; sex?: 'male' | 'female' } | { do: 'tree' }
 export type Ask =
-  | { do: 'family'; paths: Path[]; end?: End } // of one horse: these ancestors, or what the end asks of them
+  | { do: 'family'; paths: Path[]; end?: End; facts?: Fact[] } // of one horse: these ancestors, or what the end asks of them, or details of them
+  | { do: 'facts'; facts: Fact[] } // details of the horses that are named
   | { do: 'related' } | { do: 'common' } // of two horses
   | { do: 'word'; word: string }
   | { do: 'which' } // a relation, but no horse
   | { do: 'no' }
+/** A detail of one horse. */
+export type Fact = 'colour' | 'height' | 'age' | 'owner' | 'breeder' | 'place' | 'stud' | 'dna' | 'type'
 /** A part of the question: one word that this file knows, or a horse. sure: the whole name is in the register. */
 export type Part = { word: string } | { name: string; sure: boolean }
 
-/** One key for bachche, bacche and bachhe, or maa and ma. */
-const key = (w: string) => w.replace(/(?:c+h+)+/g, 'ch').replace(/(.)\1+/g, '$1')
-const set = (s: string) => new Set(s.split(' ').map(key))
 
 const PARENTS: Record<string, Path[]> = {}
 for (const [words, paths] of [
@@ -45,29 +48,33 @@ const TREE = set('bloodline bloodlines pedigree pedigrees tree ancestor ancestor
 const RELATED = set('related common relation relationship rishta rishtedar rishtedari')
 const OF = set("'s of ka ke ki"), JOIN = set('aur and x or tatha ya')
 /** Asks for something the bloodline does not hold. */
-const OTHER = set('price prices cost rate kimat keemat bechna bikau bikega paisa paise rupees sell buy sale khareedna weather mausam food khana khilana feed bimari ilaj doctor vaccine height colour color rang contact phone transfer register login password kab when born umar age owner owners owns own owned malik zinda alive dead breeding breed covering race')
+const OTHER = set('price prices cost rate kimat keemat bechna bikau bikega paisa paise rupees sell buy sale khareedna weather mausam food khana khilana feed bimari ilaj doctor vaccine contact phone transfer register login password zinda alive dead breed race')
+const FACTS: Record<string, Fact> = {}
+for (const [fact, words] of [['colour', 'colour color rang'], ['height', 'height unchai oonchai uchai lambai kad tall lamba lambi'], ['age', 'saal sal age old umar umr born kab janam janm'], ['owner', 'owner owners owns own owned malik'], ['breeder', 'breeder breeders bred'], ['place', 'kahan kaha where location jagah'], ['stud', 'fee fees charge charges covering stud breeding available'], ['dna', 'dna']] as [Fact, string][]) for (const w of set(words)) FACTS[w] = fact
 const MEANING = set('matlab mean means meaning define definition kehte kehta kahte')
 /** Words that only ask to be shown something. */
 const SHOW = set('who whos what whats is are the a an me show tell give list about all please of for in s kaun kon kaunsa kya hai hain h he ho ka ke ki batao bata batao do de dena dikhao dikha dikhaiye bataiye bare mein me jankari info information details detail poori puri pura full horse ghoda ghode ghodi bhai yaar yar bro sir ji zara jara mujhe hame')
-const STOP = set('was were does do did has have had any many much how which whom whose that this these those to by from with same out name names naam sa si se kis kiska kiski kiske kisne kisi kise kitne kitna kitni kaunsi kaunse konsa konsi konse kahan where not nahi na ko ne tha the thi diye diya di hua hue hui hota hoti hote ek hi bhi verified verify confirmed check can could you your i my we us know want would like tum aap apna mera meri mere sakte sakta sakti chahiye karo kar raha register record recorded data mare mares stallion stallions horses animal other between their there on it its then than kaise each also both full half paternal maternal side first last hello hi namaste ok thanks kind type gen gens teen char tak until back whether actually really am be been could should let see find search get')
+const STOP = set('was were does do did has have had any many much how which whom whose that this these those to by from with same out name names naam sa si se kis kiska kiski kiske kisne kisi kise kitne kitna kitni kaunsi kaunse konsa konsi konse kahan where not nahi na ko ne tha the thi diye diya di hua hue hui hota hoti hote ek hi bhi verified verify confirmed check can could you your i my we us know want would like tum aap apna mera meri mere sakte sakta sakti chahiye karo kar raha register record recorded data mare mares stallion stallions horses animal other between their there on it its then than kaise each also both full half paternal maternal side first last hello hi namaste ok thanks kind type gen gens teen char tak until back whether actually really am be been could should let see find search get india bharat marwari')
+/** Words of conditions such as "under 5 years" or "65 inch se lamba". */
+const CONDITION = set('under below above over least most minimum maximum max min within upto up more less older younger taller shorter tallest oldest youngest cheapest shortest highest lowest expensive short lambe unche uncha unchi chota chote choti bade bada badi kam zyada jyada jada adhik upar neeche niche andar tak pehle baad after before since sabse sasta saste sasti mehnga mehnge purana purane jawan inch inches cm hand hands hath saal sal varsh years year yrs mahine mahina months month hazar hajar thousand lakh lac rs rupaye rupay service farm farms test tested near paas pas wala wale wali sirf only if any new unme inme unmein inmein among them these ghodiyan ghodiyon ghodiya jo when jiski jiska jiske jinki jinka jinke district jila zila report reports bachheri bachhere bachhera whose wise bina without except siwa excluding geldings gelding khassi some number total')
 
-const known = (w: string) => { const k = key(w); return /^\d+$/.test(w) || Object.hasOwn(PARENTS, k) || Object.hasOwn(GRANDFOALS, k) || Object.hasOwn(UNCLES, k) || [FOALS, SONS, DAUGHTERS, SIBLINGS, FULL, HALF, TREE, RELATED, OF, JOIN, OTHER, MEANING, SHOW, STOP].some(s => s.has(k)) }
+const known = (w: string) => { const k = key(w); return /^\d+(?:\.\d+)?$/.test(w) || Object.hasOwn(FACTS, k) || Object.hasOwn(PARENTS, k) || Object.hasOwn(GRANDFOALS, k) || Object.hasOwn(UNCLES, k) || [FOALS, SONS, DAUGHTERS, SIBLINGS, FULL, HALF, TREE, RELATED, OF, JOIN, OTHER, MEANING, SHOW, STOP, CONDITION].some(s => s.has(k)) }
 
 /** Words that only Hinglish has. One is enough to answer in Hinglish. */
-const HINGLISH = set('ka ke ki kaun kon kaunsa kaunsi hai hain h kya baap bap maa ma pita mata dada dadi nana nani pardada pardadi parnana parnani poti potiyan nati natin nawasa nawase nawasi parpota parpoti chacha tau bua mama mausi bachcha bachche beta bete beti betiyan bhai behen behan aur batao bata dikhao naam rishta khandan pidhi vanshavali matlab kis kiska kiski kiske kitne kitni se uska uski uske iska iski iske aulad pota pote ghoda ghodi ghode mein tha thi aaj')
+const HINGLISH = set('ka ke ki kaun kon kaunsa kaunsi hai hain h kya baap bap maa ma pita mata dada dadi nana nani pardada pardadi parnana parnani poti potiyan nati natin nawasa nawase nawasi parpota parpoti chacha tau bua mama mausi bachcha bachche beta bete beti betiyan bhai behen behan aur batao bata dikhao naam rishta khandan pidhi vanshavali matlab kis kiska kiski kiske kitne kitni se uska uski uske iska iski iske aulad pota pote ghoda ghodi ghode ghodiyan mein me tha thi aaj se tak wala wale wali saal kale kala kali safed rang umar umr malik kahan kitna sabse zyada kam lamba lambe unchai jo ya sasta saste sasti mehnga hazar mahine')
 export const inHinglish = (parts: Part[]) => parts.some(p => 'word' in p && HINGLISH.has(key(p.word)))
 
 /** Splits a question into words. about: the public ID of the horse that "uska" or "its" stands for. */
 export function wordsOf(question: string, about = '') {
-  let s = ` ${question.normalize('NFKC').toLowerCase().replace(/[’‘`]/g, "'").replace(/×/g, ' x ').replace(/\bmbr[\s-]*0*(\d+)/g, ' mbr$1 ')} `
+  let s = ` ${question.normalize('NFKC').toLowerCase().replace(/[’‘`]/g, "'").replace(/×/g, ' x ').replace(/(\d),(?=\d{2,3}\b)/g, '$1').replace(/₹|\b(?:rs|inr)\.?(?=\s?\d)/g, ' rs ').replace(/(\d)\s?(?:"|”|'')/g, '$1 inch ').replace(/(\d)\s?[-–]\s?(?=\d)/g, '$1 to ').replace(/(\d)k\b/g, '$1 thousand').replace(/(\d)\+\s?(inch|inches|cm|years?|saal)?/g, '$1 $2 or more ').replace(/(\d)(?=(?:inch|inches|cm|saal|sal|years?|yrs?|lakh|hazaa?r|hands?|months?)\b)/g, '$1 ').replace(/\bmbr[\s-]*0*(\d+)/g, ' mbr$1 ')} `
   if (about) s = s.replace(/\b(?:uska|uski|uske|iska|iski|iske|its|his|her|unka|unki|unke|is ghode|is ghodi|this horse)\b/g, ` ${about.toLowerCase().replace(/^mbr-0*/, 'mbr')} 's `)
   for (const [from, to] of [
     // Without this, daam (price) and dam would be one word.
-    [/\bdaam\b/g, 'price'], [/'s\b/g, " 's "], [/[^\p{L}\p{M}\p{N}']+/gu, ' '], [/ '(?!s )|'(?= )/g, ' '],
+    [/\bdaam\b/g, 'price'], [/\bkiske pass?\b|\bkiske paas\b/g, 'owner'], [/'s\b/g, " 's "], [/(?:(?!(?<=\d)\.\d)[^\p{L}\p{M}\p{N}'])+/gu, ' '], [/ '(?!s )|'(?= )/g, ' '],
     [/\bgrand (?=sire|dam|father|mother|parent|child|son|daughter|foal)/g, 'grand'], [/\bgreat great grand/g, 'greatgreatgrand'], [/\bgreat grand/g, 'greatgrand'], [/\bpaternal grand(?:sire|father)\b/g, 'dada'], [/\bmaternal grand(?:sire|father)\b/g, 'damsire'], [/\bpaternal grand(?:dam|mother)\b/g, 'dadi'], [/\bmaternal grand(?:dam|mother)\b/g, 'nani'], [/\b(?:dam|broodmare) sire\b/g, 'damsire'],
     [/\bsired by (?=which|what|who|kis|kaun)/g, 'sire '], [/\bsired by\b/g, 'foals of'], [/\b(?:horses|horse|foals|by) by\b/g, 'foals of'], [/\b(did|does|has|have|ne) (.+?) sired?\b/g, '$1 $2 foals'], [/\bborn (?:to|of|from|by)\b/g, 'foals of'], [/\bsired (?=which|what|kis|kitne|how)/g, "'s foals "],
   ] as [RegExp, string][]) s = s.replace(from, to)
-  return s.trim().split(/\s+/).filter(Boolean).slice(0, 40)
+  return s.trim().split(/\s+/).filter(Boolean).slice(0, 60)
 }
 
 const LONGEST = 5
@@ -100,8 +107,12 @@ export function partsOf(words: string[], isName: (s: string) => boolean): Part[]
 const both = (a: Extract<End, { do: 'grandfoals' }>, b: Extract<End, { do: 'grandfoals' }>): End => ({ do: 'grandfoals', ...(a.sex === b.sex && a.sex && { sex: a.sex }), ...(a.via === b.via && a.via && { via: a.via }), ...(a.great && b.great && { great: true }) })
 
 type Step = { paths?: Path[]; end?: End }
-/** The relation that these parts ask for. */
-export function understand(parts: Part[]): Ask {
+/** Whether a word names a relation. */
+export const isRelation = (w: string) => { const k = key(w); return Object.hasOwn(PARENTS, k) || Object.hasOwn(GRANDFOALS, k) || Object.hasOwn(UNCLES, k) || [FOALS, SONS, DAUGHTERS, SIBLINGS, TREE, RELATED].some(s => s.has(k)) }
+export const isKnown = known, isRefused = (w: string) => OTHER.has(key(w)), isFact = (w: string) => Object.hasOwn(FACTS, key(w)), isOf = (w: string) => OF.has(key(w)) || key(w) === 'by'
+const TYPES = set('stallion mare gelding')
+/** The relation that these parts ask for. extra: details that a condition beside a name asks for, as in "Is Sultan black?". */
+export function understand(parts: Part[], extra: Fact[] = []): Ask {
   const words = parts.flatMap(p => 'word' in p ? [key(p.word)] : []), names = parts.filter(p => 'name' in p).length, has = (s: Set<string>) => words.some(w => s.has(w)), text = ` ${words.join(' ')} `
   const pick = has(FULL) && !has(HALF) && has(SIBLINGS) ? 'full' as const : has(HALF) ? 'half' as const : undefined
   const whose = /\b(?:kis|kiska|kiski|kiske|whose)\b/.test(text), foalWord = (w: string) => FOALS.has(w) || SONS.has(w) || DAUGHTERS.has(w), parentWord = has(new Set(Object.keys(PARENTS)))
@@ -115,11 +126,12 @@ export function understand(parts: Part[]): Ask {
     if (TREE.has(w)) return { end: { do: 'tree' } }
     return null
   }
-  const meaning = has(MEANING) || / kya hot[aie] | what (?:is|are) an? /.test(text), first = words.findIndex(w => step(w, 'ka'))
-  if (!names) return meaning && first >= 0 ? { do: 'word', word: words[first] } : first >= 0 && !has(OTHER) ? { do: 'which' } : { do: 'no' }
+  const meaning = has(MEANING) || / kya hot[aie] | what (?:is|are) an? /.test(text), first = words.findIndex(w => step(w, 'ka')), facts = [...new Set([...parts.flatMap((p, i) => { const next = parts[i + 1]; return 'word' in p && Object.hasOwn(FACTS, key(p.word)) && !(next && 'word' in next && next.word === 'farm') ? [FACTS[key(p.word)]] : [] }), ...extra])]
+  if (!names) return meaning && first >= 0 ? { do: 'word', word: words[first] } : meaning && has(TYPES) ? { do: 'word', word: words.find(w => TYPES.has(w))! } : facts.length && first < 0 && !has(OTHER) ? { do: 'which' } : first >= 0 && !has(OTHER) ? { do: 'which' } : { do: 'no' }
   if (has(OTHER) || / kitn[eai] (?:ka|ki|ke|me) /.test(text)) return { do: 'no' }
 
   const where = parts.flatMap((p, i) => 'name' in p ? [i] : [])
+  if (names > 1 && facts.length && first < 0 && !has(RELATED)) return facts.includes('stud') ? { do: 'no' } : { do: 'facts', facts }
   if (names > 1) {
     const between = parts.slice(where[0] + 1, where[1]), joined = between.length > 0 && between.every(p => 'word' in p && JOIN.has(key(p.word))), outOf = between.map(p => 'word' in p ? p.word : '').join(' ').endsWith('out of')
     if ((joined || outOf) && (has(FOALS) || has(SONS) || has(DAUGHTERS))) return { do: 'common' }
@@ -144,6 +156,7 @@ export function understand(parts: Part[]): Ask {
     return out
   }
   const after = steps(parts.slice(where[0] + 1), 'ka'), all = [...after, ...steps(parts.slice(0, where[0]), '').reverse()]
+  if (!all.length && facts.length) return { do: 'facts', facts }
   if (!all.length) return words.every(w => SHOW.has(w)) ? { do: 'family', paths: [''], end: { do: 'tree' } } : { do: 'no' }
   let paths = ['']
   const ends: End[] = []
@@ -156,5 +169,47 @@ export function understand(parts: Part[]): Ask {
   if (ends.length > 1 || paths.some(p => p.length > 4)) return { do: 'no' }
   // "Horses with the same sire as Raja"
   if (!ends.length && has(new Set(['same'])) || / ek hi /.test(text) && !ends.length) return { do: 'family', paths, end: { do: 'foals' } }
-  return { do: 'family', paths, ...(ends[0] && { end: ends[0] }) }
+  return { do: 'family', paths, ...(ends[0] && { end: ends[0] }), ...(facts.length && { facts }) }
+}
+
+export type Question = { ask: Ask | { do: 'find' } | { do: 'not' }; wish: Wish; parts: Part[]; hinglish: boolean; /** Words that were left out, because nothing is known about them. */ lost: string[] }
+/** Reads a whole question. isName: a horse has this name. people: a name that is no horse's may be that of an owner or a farm. */
+export function readQuestion(words: string[], isName: (s: string) => boolean, places: (name: string, sure: boolean) => Place[]): Question {
+  const areas = places, year = words.some(w => /^(?:19|20)\d\d$/.test(w))
+  places = (name, sure) => known(name) ? [] : areas(name, sure)
+  const relation = words.some((w, i) => isRelation(w) && !(year && w === 'paida') && !/^(?:colt|filly|fillies)s?$/.test(w) && !(w === 'bhai' && !isOf(words[i - 1] ?? ''))), detail = words.some(isFact)
+  // A word such as "Kali" or "Sagar" can be a horse, a colour or a place. It is a horse where a relation or a detail of it is asked.
+  const mine = new Set<number>(), condition = (w: string) => isColour(w) || known(w) || places(w, true).length > 0
+  for (let n = Math.min(LONGEST, words.length); n; n--) for (let i = 0; i + n <= words.length; i++) {
+    const run = words.slice(i, i + n)
+    if (run.some((_, j) => mine.has(i + j)) || known(run[0]) || !mayEnd(run[n - 1]) || !isName(run.join(' '))) continue
+    const next = words[i + n] ?? '', prev = words[i - 1] ?? '', inside = /^(?:mein|me|main)$/.test(next) || /^(?:in|near)$/.test(prev)
+    if (run.every(condition) && !(n === words.length || !inside && (relation || detail) && (isOf(next) || isOf(prev) || words.some(w => RELATED.has(key(w)))))) continue
+    run.forEach((_, j) => mine.add(i + j))
+  }
+  const { wish, used, types } = readWish(words, i => mine.has(i), places), hinglish = inHinglish(words.map(w => ({ word: w })))
+  // Words of a condition stay apart from the names beside them. Types and "stud" are words that the relations read too.
+  const left = words.map((w, i) => used.has(i) && !known(w) ? 'with' : w), all = partsOf(left, isName), names = all.flatMap(p => 'name' in p ? [p] : []), sure = names.some(p => p.sure)
+  const wanted: Wish = { ...wish }, text = words.map(key).join(' ')
+  if (!names.length || !relation && !sure) {
+    const plain = understand(all.filter(p => 'word' in p))
+    if (plain.do === 'word') return { ask: plain, wish: NO_WISH, parts: all, hinglish, lost: [] }
+    if (all.some(p => 'word' in p && isRefused(p.word)) || relation && wish.sort !== 'foals') return { ask: understand(all), wish: NO_WISH, parts: all, hinglish, lost: [] }
+    // "Stallions without DNA" would be answered with the opposite.
+    if (isWish(wish) && words.some((w, i) => /^(?:without|except|bina|siwa|excluding|not)$/.test(w) || w === 'nahi' && used.has(i - 1))) return { ask: { do: 'not' }, wish: NO_WISH, parts: all, hinglish, lost: [] }
+    const at = words.findIndex(w => names[0]?.name.split(' ')[0] === w), after = names[0] ? words.slice(at + names[0].name.split(' ').length).filter(w => !/^(?:ji|sir|sahab|sahib|bhai)$/.test(w)) : [], before = words[at - 1] ?? ''
+    const owned = names.length === 1 && names[0].name.split(' ').length <= 4 && (/^(?:ke|ki|ka|'s|farm|stud|wal[aei])$/.test(after[0] ?? '') || /^(?:of|by|from)$/.test(before)) && (isWish(wish) || /\b(?:ghod[aei]|ghodiyan|horses?)\b/.test(text))
+    if (owned) return { ask: { do: 'find' }, wish: { ...wish, q: names[0].name }, parts: all, hinglish, lost: [] }
+    if (isWish(wish) && names.reduce((n, p) => n + p.name.split(' ').length, 0) <= 2) return { ask: { do: 'find' }, wish, parts: all, hinglish, lost: names.map(p => p.name) }
+    if (!names.length || isWish(wish)) return { ask: understand(all), wish: NO_WISH, parts: all, hinglish, lost: [] }
+  }
+  // "Sultan stallion ke bachche" says what Sultan is, and "kis ghodi ka" asks for the dam: neither narrows a list.
+  const beside = types.every(i => mine.has(i - 1) || mine.has(i + 1) || words[i].startsWith('ghod') || /^(?:colt|filly|fillies)s?$/.test(words[i]))
+  if (beside) wanted.type = []
+  const extra: Fact[] = [...wish.colour.length ? ['colour' as const] : [], ...wish.height ? ['height' as const] : [], ...wish.age || wish.born ? ['age' as const] : [], ...wish.place.length ? ['place' as const] : [], ...wish.stud || wish.fee ? ['stud' as const] : [], ...wish.dna ? ['dna' as const] : [], ...wish.type.length && /^(?:is|kya)\b|\bhai$/.test(text) ? ['type' as const] : []]
+  const ask = understand(all, relation ? [] : extra)
+  const list = ask.do === 'family' && ask.end && ask.end.do !== 'tree'
+  // What narrows a list is not asked about it too.
+  if (list && ask.facts) ask.facts = ask.facts.filter(f => !extra.includes(f))
+  return { ask, wish: list ? wanted : NO_WISH, parts: all, hinglish, lost: [] }
 }

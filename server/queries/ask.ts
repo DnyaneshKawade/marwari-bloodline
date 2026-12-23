@@ -1,12 +1,17 @@
 import 'server-only'
 import { publicId } from '../../domain/access'
-import { inHinglish, partsOf, possibleNames, understand, wordsOf, type Ask, type End } from '../../domain/ask'
-import { nameKey } from '../../domain/breeding'
+import { isRefused, possibleNames, readQuestion, wordsOf, type Ask, type End, type Fact } from '../../domain/ask'
+import { kind, nameKey, today } from '../../domain/breeding'
+import { colourName } from '../../domain/colours'
+import { NO_WISH, SORTS, conditions, counted, isWish, type Wish } from '../../domain/find'
+import { cm } from '../../domain/height'
+import { rupees } from '../../domain/stud'
 import { ancestorInEnglish, ancestorInHinglish, descendant, sideways, type Sex } from '../../domain/relation'
 import type { Hit, Horse, Node, Status } from '../../domain/types'
 import { db } from '../db'
-import { ancestorsOf, foalsOf } from './horses'
-import { hitOf, similar } from './search'
+import { placesNamed } from '../place-names'
+import { ancestorsOf, breederOfHorse, foalsOf } from './horses'
+import { findHorses, hitOf, similar } from './search'
 
 type Row = { id: number; name: string; photo: string | null; colour: string; small: string; link: boolean; status?: Status | 'held' }
 export type Answer = {
@@ -16,10 +21,14 @@ export type Answer = {
   /** Horses to choose from, each with the question asked again for exactly that horse. */
   choices?: { h: Hit; q: string }[]
   more?: string; examples?: boolean
+  /** The answer is a list that the next question can narrow, and where this one goes on. */
+  list?: boolean; next?: number
 }
 type Found = { id: number; name: string }
 
 const MOST = 8, SHOWN = 12
+/** "Unmein se kale" narrows the list of the last question. */
+const AMONG = /\b(?:unme|unmein|unmen|inme|inmein|inmen|among (?:them|these|those)|of (?:them|these|those)|sirf|only)\b/i
 /** "Sultan ka dada" or "Sultan's paternal grandsire" */
 const relative = (name: string, path: string, hinglish: boolean) => hinglish ? `${name} ${ancestorInHinglish(path)}` : `${name}'s ${ancestorInEnglish(path)}`
 /** The same without a name: "dada" or "paternal grandsire". */
@@ -32,6 +41,11 @@ const WORDS: [RegExp, string, string][] = [
   [/^grand|^pot|^na[twv]|^parpot|^padpot/, 'A grandson or granddaughter is a foal of a son or daughter.', 'Pota poti bete ke bachche hain, nawasa nawasi beti ke bachche.'],
   [/^uncle|^aunt|^chach|^kaka|^ta[uy]|^bua|^bhua|^mama|^mausi|^masi/, 'Uncles and aunts are the brothers and sisters of the sire or the dam.', 'Chacha aur bua baap ke bhai behen hain, mama aur mausi maa ke bhai behen.'],
   [/^sire/, 'The sire is the father of a horse. "Sired by Sultan" means that Sultan is the father.', 'Sire matlab ghode ka baap. "Sired by Sultan" ka matlab hai ki Sultan uska baap hai.'],
+  [/^stal?ion/, 'A stallion is a grown male horse that can sire foals.', 'Stallion matlab bada nar ghoda jo bachche de sakta hai.'],
+  [/^mare/, 'A mare is a grown female horse.', 'Mare matlab badi ghodi.'],
+  [/^gelding/, 'A gelding is a castrated male horse. It cannot sire foals.', 'Gelding matlab khassi kiya hua ghoda. Uske bachche nahi ho sakte.'],
+  [/^colt/, 'A colt is a young male horse, under four years here.', 'Colt matlab chaar saal se chhota nar ghoda.'],
+  [/^fil/, 'A filly is a young female horse, under four years here.', 'Filly matlab chaar saal se chhoti ghodi.'],
   [/^dam/, 'The dam is the mother of a horse. A horse is "out of" its dam.', 'Dam matlab ghode ki maa.'],
   [/^foal|^progeny|^ofspring|^get|^produce/, 'A foal is a young horse. The foals of a horse are all its sons and daughters.', 'Foal matlab ghode ka bachcha.'],
   [/^sibling|^half|^full|^brother|^sister|^bhai|^beh|^bah/, 'Full siblings have the same sire and the same dam. Half siblings share only one of the two.', 'Full siblings ke maa aur baap dono ek hote hain. Half siblings mein sirf maa ya sirf baap ek hota hai.'],
@@ -63,12 +77,21 @@ const sureness = (nodes: Node[], path: string): Status | 'held' => {
 }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
-export async function answer(question: string, about: number): Promise<Answer> {
+async function understood(question: string, about: number) {
+  const words = wordsOf(question, about ? publicId(about) : ''), found = await namesakes(possibleNames(words))
+  return { words, found, ...readQuestion(words, s => found.has(s), placesNamed) }
+}
+
+export async function answer(question: string, about: number, before = '', skip = 0): Promise<Answer> {
   if (/\p{L}/u.test(question) && !/[a-z]/i.test(question)) return { hinglish: true, say: ['Abhi main sirf English akshar padh sakta hoon. Jaise: Sultan ka baap kaun hai?', 'For now I can only read English letters.'], rows: [], examples: true }
-  const words = wordsOf(question.slice(0, 200), about ? publicId(about) : ''), found = await namesakes(possibleNames(words))
-  const parts = partsOf(words, s => found.has(s)), ask = understand(parts), hi = inHinglish(parts), names = parts.flatMap(p => 'name' in p ? [p] : [])
+  let q = await understood(question.slice(0, 200), about)
+  if (before && AMONG.test(question) && !q.parts.some(p => 'name' in p && p.sure)) q = await understood(`${before.slice(0, 300)} ${question.slice(0, 200)}`, about)
+  const { words, found, ask, wish, hinglish: hi } = q, names = q.parts.flatMap(p => 'name' in p ? [p] : [])
   const only = (say: string, more: Partial<Answer> = {}): Answer => ({ hinglish: hi, say: [say], rows: [], ...more })
-  const refuse = () => only(hi ? 'Main sirf ghodon ki bloodline ke sawaalon ka jawab deta hoon, jaise baap, maa, bachche ya rishta.' : 'I only answer questions about bloodlines, such as the sire, the dam, foals or how two horses are related.', { examples: true })
+  const refuse = () => only(words.some(isRefused) && names.some(p => p.sure) ? hi ? 'Ye jaankari register mein nahi hai. Main bloodline, rang, umar, height, owner, jagah aur stud service ke baare mein bata sakta hoon.' : 'The register does not hold this. I can answer about the bloodline, colour, age, height, owner, place and stud service.'
+    : hi ? 'Main sirf is register ke ghodon ke baare mein jawab deta hoon: unki bloodline, ya rang, jagah, umar, height aur stud service se ghode dhoondhna.' : 'I only answer questions about the horses in this register: their bloodline, or finding horses by colour, place, age, height and stud service.', { examples: true })
+  if (ask.do === 'not') return only(hi ? 'Main abhi “ke bina” ya “nahi” wali shart nahi samajhta. Jo chahiye, wo likhiye, jaise: DNA verified stallion.' : 'I cannot leave something out yet. Please write what you want, such as: DNA verified stallions.', { examples: true })
+  if (ask.do === 'find') return search(wish, hi, skip, q.lost)
   if (ask.do === 'no') return refuse()
   if (ask.do === 'word') { const w = WORDS.find(x => x[0].test(ask.word)); return w ? only(w[hi ? 2 : 1]) : refuse() }
   if (ask.do === 'which') return only(hi ? 'Kis ghode ke baare mein? Sawaal mein uska naam likhiye.' : 'About which horse? Please write its name in the question.', { examples: true })
@@ -91,13 +114,81 @@ export async function answer(question: string, about: number): Promise<Answer> {
   const [a, b] = horses
   if (ask.do === 'related') return { ...await relation(a, b, hi), about: a }
   if (ask.do === 'common') return { ...await together(a, b, hi), about: a }
-  return { ...await family(a, ask, hi), about: a }
+  if (ask.do === 'facts') {
+    const rows = await byIds(horses.map(h => h.id)), say = await Promise.all(horses.flatMap(x => { const h = rows.find(r => r.id === x.id); return h ? [factsOf(h, ask.facts, hi)] : [] }))
+    return { hinglish: hi, say: say.flat(), rows: rows.map(h => horseRow(h, colourName(h.colour, h.colour_name))), about: a }
+  }
+  return { ...await family(a, ask, hi, wish, skip), about: a }
 }
 
 const nodeRow = (n: Node, small: string, status: Status | 'held'): Row => ({ id: n.id, name: n.name, photo: n.photo, colour: n.colour, small: [small, n.year].filter(Boolean).join(', '), link: !n.held, status })
 const horseRow = (h: Horse, small: string, status?: Status): Row => ({ id: h.id, name: h.name, photo: h.photo, colour: h.colour, small: [h.born?.slice(0, 4), small].filter(Boolean).join(', '), link: true, status })
 
-async function family(a: Found, ask: Extract<Ask, { do: 'family' }>, hi: boolean): Promise<Answer> {
+/** One sentence for each detail. */
+async function factsOf(h: Horse, facts: Fact[], hi: boolean): Promise<string[]> {
+  const n = h.name, she = h.sex === 'female', ki = she ? 'ki' : 'ka', none = (hinglish: string, english: string) => hi ? `${n} ${hinglish} record mein nahi hai.` : `The ${english} of ${n} is not recorded.`
+  const say: Record<Fact, () => string | Promise<string>> = {
+    colour: () => h.colour === 'unknown' ? none('ka rang', 'colour') : hi ? `${n} ka rang ${colourName(h.colour, h.colour_name)} hai.` : `The colour of ${n} is ${colourName(h.colour, h.colour_name)}.`,
+    height: () => h.height ? hi ? `${n} ki height ${h.height} inch (${cm(h.height)} cm) hai.` : `${n} is ${h.height} inches (${cm(h.height)} cm) tall.` : none('ki height', 'height'),
+    age: () => {
+      if (!h.born) return none('ki janm tareekh', 'birth date')
+      const now = today(), y = +now.slice(0, 4) - +h.born.slice(0, 4) - (!h.born_year_only && now.slice(5) < h.born.slice(5, 10) ? 1 : 0), born = h.born.slice(0, 4), about = h.born_year_only
+      return hi ? `${n} ${about ? 'karib ' : ''}${y ? `${y} saal` : 'ek saal se kam'} ${ki} hai, janm ${born} mein hua.` : `${n} is ${about ? 'about ' : ''}${y ? `${y} year${y === 1 ? '' : 's'}` : 'under a year'} old, born in ${born}.`
+    },
+    owner: () => { const o = [h.owner_farm, h.owner_name].filter(Boolean).join(', '); return o ? hi ? `${n} ke owner ${o} hain.` : `The owner of ${n} is ${o}.` : none('ka owner', 'owner') },
+    breeder: async () => { const b = await breederOfHorse(h.id); return b ? hi ? `${n} ke breeder ${[b.farm, b.name].filter(Boolean).join(', ')} hain.` : `The breeder of ${n} is ${[b.farm, b.name].filter(Boolean).join(', ')}.` : none('ka breeder', 'breeder') },
+    place: () => h.owner_place ? hi ? `${n} ke owner ${h.owner_place} mein hain.` : `The owner of ${n} is in ${h.owner_place}.` : none('ki jagah', 'place'),
+    stud: () => !h.at_stud ? hi ? `${n} abhi stud service ke liye available nahi hai.` : `${n} is not listed as available for stud service.` : hi ? `${n} stud service ke liye available hai. ${h.stud_fee ? `Covering charge ${rupees(h.stud_fee)} hai.` : 'Covering charge owner se poochhiye.'}` : `${n} is available for stud service. ${h.stud_fee ? `The covering charge is ${rupees(h.stud_fee)}.` : 'Ask the owner for the covering charge.'}`,
+    dna: () => h.dna === 'verified' ? hi ? `${n} DNA verified hai.` : `${n} is DNA verified.` : hi ? `${n} DNA verified nahi hai.` : `${n} is not DNA verified.`,
+    type: () => { const k = kind(h).toLowerCase(); return hi ? `${n} ek ${k} hai.` : `${n} is a ${k}.` },
+  }
+  return Promise.all(facts.map(f => say[f]()))
+}
+/** What a list shows beside each horse: whatever was asked for. */
+function shown(h: Horse & { foals?: number }, w: Wish, hi: boolean, facts: Fact[] = []) {
+  const want = (f: Fact) => facts.includes(f)
+  return [
+    w.sort === 'foals' && h.foals ? hi ? `${h.foals} ${h.foals === 1 ? 'bachcha' : 'bachche'}` : `${h.foals} foal${h.foals === 1 ? '' : 's'}` : '', colourName(h.colour, h.colour_name),
+    (w.height || w.sort === 'tallest' || w.sort === 'shortest' || want('height')) && h.height ? `${h.height} inch` : '', (w.stud || w.fee || w.sort === 'cheapest' || w.sort === 'dearest' || want('stud')) && h.stud_fee ? rupees(h.stud_fee) : '',
+    want('owner') || w.q ? h.owner_farm || h.owner_name : '', h.owner_place,
+  ].filter(Boolean).join(', ')
+}
+/** Horses that fit, among all or among the relatives of one horse. */
+async function search(w: Wish, hi: boolean, skip: number, lost: string[] = [], of?: { ids: number[]; title: string }, facts: Fact[] = []): Promise<Answer> {
+  const found = await findHorses(w, of?.ids ?? null, SHOWN, skip), asked = conditions(w, hi), what = [...asked.map(c => c.text), ...found.count && w.sort ? [SORTS[w.sort][hi ? 1 : 0]] : []].join(', '), say: string[] = []
+  const whose = of ? hi ? `${of.title} mein se ` : `Among ${of.title}: ` : ''
+  say.push(found.count ? hi ? `${whose}${counted(found.count, w, true)} ${found.count === 1 ? 'mila' : 'mile'}${what ? ': ' + what : ''}.` : `${whose}${counted(found.count, w, false)} found${what ? ': ' + what : ''}.` : hi ? `${whose}${of ? '' : 'Aisa '}koi ${counted(1, w, true).slice(2)} nahi mila${what ? ': ' + what : ''}.` : `${whose}no ${counted(0, w, false).slice(2)} found${what ? ': ' + what : ''}.`)
+  if (lost.length) say.push(hi ? `“${lost.join(' ')}” main nahi samajh paya, isliye use chhod diya.` : `I did not understand “${lost.join(' ')}”, so I left it out.`)
+  // Nothing fits: say which one condition is in the way.
+  if (!found.count && asked.length > 1) {
+    let best = { n: 0, text: '' }
+    for (const c of asked) { const { count } = await findHorses(c.without, of?.ids ?? null, 0); if (count > best.n) best = { n: count, text: c.text } }
+    if (best.n) say.push(hi ? `“${best.text}” hata dein to ${best.n} ${best.n === 1 ? 'milta hai' : 'milte hain'}.` : `Without “${best.text}” there ${best.n === 1 ? 'is 1' : `are ${best.n}`}.`)
+  }
+  const tall = w.height || w.sort === 'tallest' || w.sort === 'shortest', old = w.age || w.born || w.sort === 'oldest' || w.sort === 'youngest', charge = w.fee || w.sort === 'cheapest' || w.sort === 'dearest'
+  const missing = [old && (hi ? 'umar' : 'age'), tall && 'height', charge && 'covering charge'].filter(Boolean).join(hi ? ' ya ' : ' or ')
+  if (missing) say.push(hi ? `Jin ghodon ${charge && !old && !tall ? 'ka' : 'ki'} ${missing} record mein nahi hai, wo ismein nahi hain.` : `Horses without a recorded ${missing} are not in this list.`)
+  return { hinglish: hi, say: say.map(cap), rows: found.rows.map(h => horseRow(h, shown(h, w, hi, facts))), list: true, ...(found.count > skip + SHOWN && { next: skip + SHOWN }) }
+}
+/** Every relative that the end of a question asks for. */
+async function relativesOf(id: number, end: Exclude<End, { do: 'tree' }>): Promise<number[]> {
+  const sql = db(), sex = end.sex ?? null, depth = end.do === 'grandfoals' ? end.great ? 3 : 2 : 1
+  if (end.do === 'siblings') return (await siblingsOf(id, sex)).filter(r => !end.only || (end.only === 'full') === (r.shared === 2)).map(r => r.id)
+  return (await sql<{ id: number }[]>`with recursive down(id, depth, role) as (select ${id}::int, 0, '' union
+      select g.foal_id, d.depth + 1, case when d.depth = 1 then g.role else d.role end from down d join parentage g on g.parent_id = d.id and g.status <> 'rejected' join horses c on c.id = g.foal_id and c.hold is null where d.depth < ${depth})
+    select f.id from horses f where f.id in (select id from down where depth = ${depth} and (${end.do === 'grandfoals' ? end.via ?? null : null}::text is null or role = ${end.do === 'grandfoals' ? end.via ?? null : null})) and (${sex}::text is null or f.sex = ${sex})`).map(r => r.id)
+}
+/** Horses with the same sire, the same dam, or both. */
+const siblingsOf = (id: number, sex: string | null) => db()<{ id: number; shared: number }[]>`select o.foal_id as id, count(*)::int as shared from parentage m join parentage o on o.role = m.role and o.parent_id = m.parent_id and o.foal_id <> m.foal_id and o.status <> 'rejected'
+  join horses f on f.id = o.foal_id and f.hold is null and (${sex}::text is null or f.sex = ${sex}) where m.foal_id = ${id} and m.status <> 'rejected' group by 1 order by 2 desc, 1 desc`
+/** "Sultan ke bachchon", "the foals of Sultan". */
+function groupName(end: Exclude<End, { do: 'tree' }>, called: string, hi: boolean) {
+  const s = end.sex, great = end.do === 'grandfoals' && end.great, en = end.do === 'foals' ? s ? s === 'male' ? 'sons' : 'daughters' : 'foals' : end.do === 'siblings' ? `${end.only ? end.only + ' ' : ''}${s ? s === 'male' ? 'brothers' : 'sisters' : 'siblings'}` : `${great ? 'great-' : ''}grand${s ? s === 'male' ? 'sons' : 'daughters' : 'foals'}`
+  if (!hi) return `the ${en} of ${called}`
+  return `${called} ${s === 'female' ? 'ki' : 'ke'} ${end.do === 'foals' ? s ? s === 'male' ? 'beton' : 'betiyon' : 'bachchon' : end.do === 'siblings' ? `${end.only ? end.only + ' ' : ''}${s ? s === 'male' ? 'bhaiyon' : 'behnon' : 'bhai behnon'}` : great ? 'teesri pidhi ke bachchon' : s ? s === 'male' ? 'poton aur nawason' : 'potiyon aur nawasiyon' : 'pote potiyon'}`
+}
+
+async function family(a: Found, ask: Extract<Ask, { do: 'family' }>, hi: boolean, wish: Wish = NO_WISH, skip = 0): Promise<Answer> {
   const out: Answer = { hinglish: hi, say: [], rows: [] }, { end } = ask
   const nodes: Node[] = ask.paths[0] || end?.do === 'tree' ? await ancestorsOf(a.id) : [], at = (path: string) => nodes.find(n => n.path === path)
   for (const path of ask.paths) {
@@ -107,9 +198,11 @@ async function family(a: Found, ask: Extract<Ask, { do: 'family' }>, hi: boolean
         : hi ? `${relative(a.name, path, hi)} record mein nahi hai.` : `${cap(relative(a.name, path, hi))} is not recorded.`)
       continue
     }
+    if (n && !end && ask.facts?.length && !n.held) { const [h] = await byIds([n.id]); if (h) { out.say.push(hi ? `${relative(a.name, path, hi)} ${n.name} hai.` : `${cap(relative(a.name, path, hi))} is ${n.name}.`, ...await factsOf(h, ask.facts, hi)); out.rows.push(nodeRow(n, relationOnly(path, hi), sureness(nodes, path))); continue } }
     if (n && !end) { out.say.push(hi ? `${relative(a.name, path, hi)} ${n.name} hai.` : `${cap(relative(a.name, path, hi))} is ${n.name}.`); out.rows.push(nodeRow(n, relationOnly(path, hi), sureness(nodes, path))); continue }
     if (!end) continue
     if (n?.held) { out.say.push(hi ? `${n.name} ka record abhi admin dekh raha hai.` : `Admin is still checking the record of ${n.name}.`); continue }
+    if (end.do !== 'tree' && (isWish(wish) || ask.facts?.length)) { const h = n ?? a, list = await search(wish, hi, skip, [], { ids: await relativesOf(h.id, end), title: groupName(end, h.name, hi) }, ask.facts); out.say.push(...list.say); out.rows.push(...list.rows); out.list = true; if (ask.paths.length === 1) out.next = list.next; continue }
     await finish(out, n ?? a, n ? `${n.name} (${relative(a.name, path, hi)})` : a.name, end, hi)
   }
   return out
@@ -141,8 +234,7 @@ async function finish(out: Answer, h: Found, called: string, end: End, hi: boole
     out.say.push(!n ? hi ? `${called} ${of} ${word} record mein nahi hain.` : `No ${en}${through} of ${called} are recorded.` : hi ? `${called} ${of} ${n} ${word} record mein ${n === 1 ? 'hai' : 'hain'}.` : `${called} has ${n} recorded ${en}${through}.`)
     out.rows.push(...rows.map(f => horseRow(f, [f.sire_name, f.dam_name].filter(Boolean).join(' × '))))
   } else {
-    const found = await db()<{ id: number; shared: number }[]>`select o.foal_id as id, count(*)::int as shared from parentage m join parentage o on o.role = m.role and o.parent_id = m.parent_id and o.foal_id <> m.foal_id and o.status <> 'rejected'
-      join horses f on f.id = o.foal_id and f.hold is null and (${end.sex ?? null}::text is null or f.sex = ${end.sex ?? null}) where m.foal_id = ${h.id} and m.status <> 'rejected' group by 1 order by 2 desc, 1 desc`
+    const found = await siblingsOf(h.id, end.sex ?? null)
     const full = found.filter(r => r.shared === 2).length, half = found.length - full, picked = found.filter(r => !end.only || (end.only === 'full') === (r.shared === 2))
     const kin = end.sex === 'male' ? ['brother', 'brothers'] : end.sex ? ['sister', 'sisters'] : ['sibling', 'siblings']
     const count = [end.only !== 'half' && full && `${full} full`, end.only !== 'full' && half && `${half} half`].filter(Boolean).join(hi ? ' aur ' : ' and ')
@@ -184,4 +276,4 @@ async function together(a: Found, b: Found, hi: boolean): Promise<Answer> {
 }
 
 /** A foal with its sire, both on public view, for the examples. */
-export const exampleHorses = async () => (await db()<{ foal: string; sire: string }[]>`select f.name as foal, s.name as sire from parentage g join horses f on f.id = g.foal_id and f.hold is null join horses s on s.id = g.parent_id and s.hold is null where g.role = 'sire' and g.status <> 'rejected' order by g.foal_id desc limit 1`)[0]
+export const exampleHorses = async () => (await db()<{ foal: string; sire: string; state: string }[]>`select f.name as foal, s.name as sire, coalesce((select p.state from people p where p.id = s.owner_id), '') as state from parentage g join horses f on f.id = g.foal_id and f.hold is null join horses s on s.id = g.parent_id and s.hold is null where g.role = 'sire' and g.status <> 'rejected' order by g.foal_id desc limit 1`)[0]

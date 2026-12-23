@@ -2,6 +2,7 @@ import 'server-only'
 import { publicId } from '../../domain/access'
 import { nameKey } from '../../domain/breeding'
 import { AGES, HEIGHTS, stateOf, type Filters, type Kind } from '../../domain/search'
+import type { Wish } from '../../domain/find'
 import type { Hit, Horse } from '../../domain/types'
 import { db } from '../db'
 
@@ -19,14 +20,21 @@ function matches(q: string) {
 
 export const PAGE = 24
 
+/** A horse of these types. Under four years a male is a colt and a female a filly; an unknown age counts as grown. */
+function ofTypes(kinds: Kind[]) {
+  const sql = db(), young = sql`born > current_date - 1461`
+  const types: Record<Kind, Part> = { stallion: sql`sex = 'male' and not gelding and (${young}) is not true`, mare: sql`sex = 'female' and (${young}) is not true`, colt: sql`sex = 'male' and not gelding and ${young}`, filly: sql`sex = 'female' and ${young}`, gelding: sql`gelding` }
+  return any(kinds.map(k => types[k]))
+}
+type Part = ReturnType<ReturnType<typeof db>>
+const any = (parts: Part[]) => parts.length ? db()`and (${parts.reduce((a, b) => db()`${a} or ${b}`)})` : db()``
+
 /** One page of horses, and how many there are in all. */
 export async function searchHorses(f: Filters, page = 1) {
-  const sql = db(), young = sql`born > current_date - 1461`, all = sql``
-  const types: Record<Kind, ReturnType<typeof sql>> = { stallion: sql`sex = 'male' and not gelding and (${young}) is not true`, mare: sql`sex = 'female' and (${young}) is not true`, colt: sql`sex = 'male' and not gelding and ${young}`, filly: sql`sex = 'female' and ${young}`, gelding: sql`gelding` }
-  const any = (parts: ReturnType<typeof sql>[]) => parts.length ? sql`and (${parts.reduce((a, b) => sql`${a} or ${b}`)})` : all
+  const sql = db(), all = sql``
   // A state counts as a whole until one of its districts is chosen.
   const whole = f.state.filter(s => !f.district.some(d => stateOf(d) === s))
-  const where = sql`hold is null ${f.q ? sql`and id in ${matches(f.q)}` : all} ${any(f.type.map(k => types[k]))}
+  const where = sql`hold is null ${f.q ? sql`and id in ${matches(f.q)}` : all} ${ofTypes(f.type)}
     ${f.state.length ? sql`and owner_id in (select id from people where state = any(${whole}) or district || ', ' || state = any(${f.district}))` : all}
     ${f.colour.length ? sql`and colour = any(${f.colour})` : all} ${any(f.age.map(a => sql`born <= current_date - make_interval(years => ${AGES[a][1]}) and born > current_date - make_interval(years => ${AGES[a][2]})`))}
     ${any(f.height.map(a => sql`height >= ${HEIGHTS[a][1]} and height < ${HEIGHTS[a][2]}`))}
@@ -38,6 +46,27 @@ export async function searchHorses(f: Filters, page = 1) {
   const rows = picked.length ? await sql<Horse[]>`select * from horse_now where id in ${sql(picked.map(r => r.id))} order by born desc nulls last, id desc` : []
   return { rows, count: n, more: n > page * PAGE }
 }
+/** Horses that fit the conditions of a question. among: only these horses. */
+export async function findHorses(w: Wish, among: number[] | null, most: number, skip = 0) {
+  const sql = db(), all = sql``, { age, born, height, fee, sort } = w, months = (n: number) => sql`current_date - make_interval(months => ${n}::int)`
+  const where = sql`hold is null ${among ? sql`and h.id = any(${among})` : all} ${w.q ? sql`and h.id in ${matches(w.q)}` : all} ${ofTypes(w.type)} ${w.colour.length ? sql`and colour = any(${w.colour})` : all}
+    ${w.place.length ? sql`and owner_id in (select id from people where false ${w.place.reduce((a, p) => sql`${a} or (state = ${p.state} ${p.district ? sql`and district = ${p.district}` : all} ${p.taluka ? sql`and taluka = ${p.taluka}` : all})`, all)})` : all}
+    ${age?.from !== undefined ? sql`and born <= ${months(age.from)}` : all} ${age?.to !== undefined ? sql`and born > ${months(age.to)}` : all}
+    ${born?.from !== undefined ? sql`and born >= make_date(${born.from}::int, 1, 1)` : all} ${born?.to !== undefined ? sql`and born < make_date(${born.to}::int + 1, 1, 1)` : all}
+    ${height?.from !== undefined ? sql`and height >= ${height.from}` : all} ${height?.to !== undefined ? sql`and height <= ${height.to}` : all}
+    ${fee || w.stud || sort === 'cheapest' || sort === 'dearest' ? sql`and at_stud` : all} ${fee?.from !== undefined ? sql`and stud_fee >= ${fee.from}` : all} ${fee?.to !== undefined ? sql`and stud_fee <= ${fee.to}` : all}
+    ${w.dna ? sql`and dna = 'verified'` : all} ${sort === 'tallest' || sort === 'shortest' ? sql`and height is not null` : sort === 'oldest' || sort === 'youngest' ? sql`and born is not null` : sort === 'cheapest' || sort === 'dearest' ? sql`and stud_fee is not null` : sort === 'foals' ? sql`and f.n > 0` : all}`
+  const first = { tallest: sql`height desc,`, shortest: sql`height,`, oldest: sql`born,`, youngest: all, cheapest: sql`stud_fee,`, dearest: sql`stud_fee desc,`, foals: sql`f.n desc,` }
+  const from = sort === 'foals' ? sql`horses h join (select parent_id, count(*)::int as n from parentage g join horses c on c.id = g.foal_id and c.hold is null where g.status <> 'rejected' group by 1) f on f.parent_id = h.id` : sql`horses h`
+  const [picked, [{ n }]] = await Promise.all([
+    most ? sql<{ id: number; foals: number; n: number }[]>`select h.id, ${sort === 'foals' ? sql`f.n` : sql`0`} as foals, ${sort === 'foals' ? sql`(count(*) over ())::int` : sql`0`} as n from ${from} where ${where} order by ${sort ? first[sort] : all} born desc nulls last, h.id desc limit ${most} offset ${skip}` : Promise.resolve([]),
+    // Counting foals takes the longest, so that list counts itself.
+    sort === 'foals' && most ? [{ n: 0 }] : sql<{ n: number }[]>`select count(*)::int as n from ${from} where ${where}`,
+  ])
+  const rows = picked.length ? await sql<Horse[]>`select * from horse_now where id = any(${picked.map(r => r.id)})` : [], by = new Map(rows.map(r => [r.id, r]))
+  return { count: n || (picked[0]?.n ?? 0), rows: picked.flatMap(p => { const h = by.get(p.id); return h ? [{ ...h, foals: p.foals }] : [] }) }
+}
+
 /** Districts where a listed horse is, so that no choice leads to an empty list. */
 export const horseAreas = () => db()<{ state: string; district: string }[]>`select state, district from people p where state <> '' and exists (select 1 from horses where owner_id = p.id and hold is null) group by 1, 2 order by 1, 2`
 
