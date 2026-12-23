@@ -11,12 +11,11 @@ import { forgetFiles } from './uploads'
 /** What a handler gets. Everything runs in one transaction, so an answer is saved completely or not at all. */
 type Ask = { t: Tx; me: Me; id: number; yes: boolean; form: FormData }
 /** apply may return work to do after the answer is saved. */
-type Decision = { adminOnly: boolean; apply: (ask: Ask) => Promise<void | (() => Promise<void>)> }
+type Decision = { apply: (ask: Ask) => Promise<void | (() => Promise<void>)> }
 
 const gone = () => new Say('This was already answered. Refresh the page.')
 
 const parent = (role: 'sire' | 'dam'): Decision => ({
-  adminOnly: false,
   async apply({ t, me, id, yes, form }) {
     const [r] = await t`update parentage set status = ${yes ? 'verified' : 'rejected'}, approver_id = ${me.id}, decided_at = now() where foal_id = ${id} and role = ${role} and parent_id = ${num(form, 'parent')} and status = 'pending' and ${mayAnswer(t, me)} returning 1`
     if (!r) throw gone()
@@ -25,12 +24,11 @@ const parent = (role: 'sire' | 'dam'): Decision => ({
   },
 })
 
-/** One entry per kind of answer. A new kind is a new entry here, and nothing else changes. */
+/** One entry per kind of answer. Those that stand in domain/rights.ts are for admin and helpers; the others check whose question it is. */
 export const DECISIONS: Record<string, Decision> = {
   sire: parent('sire'),
   dam: parent('dam'),
   foal: {
-    adminOnly: false,
     async apply({ t, me, id, yes, form }) {
       const stallion = num(form, 'parent'), covered = text(form, 'covered')
       const [r] = yes ? await t`update pregnancies set status = 'verified', approver_id = ${me.id} where mare_id = ${id} and stallion_id = ${stallion} and covered_on = ${covered} and status = 'pending' and ${mayAnswer(t, me)} returning 1`
@@ -42,7 +40,6 @@ export const DECISIONS: Record<string, Decision> = {
   },
   // The owner of the mare answers for a covering that the owner of the stallion wrote down.
   covering: {
-    adminOnly: false,
     async apply({ t, me, id, yes }) {
       const [c] = await t<{ mare_id: number; stallion_id: number; covered_on: string }[]>`update coverings set status = ${yes ? 'verified' : 'rejected'}, approver_id = ${me.id}, decided_at = now() where id = ${id} and status = 'pending' and ${mayAnswer(t, me)} returning mare_id, stallion_id, covered_on`
       if (!c) throw gone()
@@ -51,7 +48,6 @@ export const DECISIONS: Record<string, Decision> = {
     },
   },
   transfer: {
-    adminOnly: false,
     async apply({ t, me, id, yes }) {
       const h = await lockHorse(t, id)
       const [r] = await t<{ sold_on: string }[]>`delete from transfers where horse_id = ${id} and to_id = ${me.id} returning sold_on`
@@ -62,7 +58,6 @@ export const DECISIONS: Record<string, Decision> = {
   },
   // The horse is already in the buyer's name, and the buyer has now joined with the number the seller gave.
   sale: {
-    adminOnly: false,
     async apply({ t, me, id, yes }) {
       const h = await lockHorse(t, id)
       const [s] = await t`delete from sales where horse_id = ${id} and phone = (select phone from people where id = ${me.id}) returning 1`
@@ -72,7 +67,6 @@ export const DECISIONS: Record<string, Decision> = {
     },
   },
   show: {
-    adminOnly: true,
     async apply({ t, me, id, yes }) {
       const [r] = yes ? await t`update shows set status = 'verified' where id = ${id} and status = 'pending' returning horse_id, show, year` : await t`delete from shows where id = ${id} and status = 'pending' returning horse_id, show, year`
       if (!r) throw gone()
@@ -80,7 +74,6 @@ export const DECISIONS: Record<string, Decision> = {
     },
   },
   hold: {
-    adminOnly: true,
     async apply({ t, me, id, yes }) {
       const h = await lockHorse(t, id)
       if (!h.hold) throw gone()
@@ -92,7 +85,6 @@ export const DECISIONS: Record<string, Decision> = {
     },
   },
   claim: {
-    adminOnly: true,
     async apply({ t, me, id, yes }) {
       const h = await lockHorse(t, id)
       const [c] = await t<{ person_id: number }[]>`delete from claims where horse_id = ${id} returning person_id`
@@ -102,7 +94,6 @@ export const DECISIONS: Record<string, Decision> = {
     },
   },
   dna: {
-    adminOnly: true,
     async apply({ t, me, id, form }) {
       const h = await lockHorse(t, id)
       const to = ({ yes: 'verified', mismatch: 'mismatch', no: 'none' } as const)[text(form, 'answer') as 'yes' | 'mismatch' | 'no']
@@ -113,7 +104,6 @@ export const DECISIONS: Record<string, Decision> = {
     },
   },
   report: {
-    adminOnly: true,
     async apply({ t, me, id, yes }) {
       const [r] = await t<{ horse_id: number; reason: string }[]>`update reports set open = false where id = ${id} and open returning horse_id, reason`
       if (!r) throw gone()
