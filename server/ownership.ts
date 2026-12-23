@@ -27,8 +27,8 @@ const settle = async (t: Tx, horse: number) => { await t`delete from transfers w
 export async function moveOwner(t: Tx, h: Horse, to: number, on: string) {
   await settle(t, h.id)
   await t`insert into ownerships (horse_id, person_id, from_date) values (${h.id}, ${to}, ${on})`
-  // The charge was set by the old owner, so the new one starts without it.
-  await t`update horses set at_stud = false, stud_fee = null, stud_note = '' where id = ${h.id}`
+  // The charge and the place were set by the old owner, so the new one starts without them.
+  await t`update horses set at_state = '', at_district = '', at_taluka = '', at_address = '', at_place = '', at_stud = false, stud_fee = null, stud_note = '' where id = ${h.id}`
   await resend(t, h.id, h.owner_id)
 }
 

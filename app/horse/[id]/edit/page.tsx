@@ -6,6 +6,7 @@ import { BreederFields } from '@/components/BreederFields'
 import { Colours } from '@/components/Colours'
 import { HeightFields } from '@/components/HeightFields'
 import { Icon } from '@/components/Icon'
+import { LocationField } from '@/components/LocationField'
 import { LongText } from '@/components/LongText'
 import { TYPES, kind, today } from '@/domain/breeding'
 import { MAX_PHOTOS } from '@/domain/photos'
@@ -28,6 +29,7 @@ export default async function Edit({ params }: { params: Promise<{ id: string }>
     <div className="two"><label>{t('Date of birth')}<input name="born" type="date" max={today()} defaultValue={h.born_year_only ? '' : h.born ?? ''} /></label><label>{t('Or only the birth year')}<input name="year" inputMode="numeric" maxLength={4} defaultValue={h.born_year_only ? h.born?.slice(0, 4) : ''} /></label></div>
     <BreederFields start={!bred ? 'unknown' : bred.id === h.owner_id ? 'same' : 'other'} name={bred && bred.id !== h.owner_id ? bred.name : ''} />
     <LongText name="about" label={t('Description, if you like')} max={2000} start={h.about} placeholder={t('Nature, height, training, achievements, anything a buyer or breeder would ask')} />
+    <LocationField optional legend={t('Where the horse is')} start={{ state: h.at_state, district: h.at_district, taluka: h.at_taluka }} address={h.at_address} /><p className="hint">{t("Leave the location empty if the horse is at its owner's place.")}</p>
     <HeightFields height={h.height} on={h.measured_on} />
     <label>{t('Markings')}<input name="markings" maxLength={200} defaultValue={h.markings} /></label>
     <label>{t('Microchip, if any')}<input name="chip" maxLength={30} defaultValue={h.microchip ?? ''} /></label><div><button>{t('Save')}</button></div></Form>
