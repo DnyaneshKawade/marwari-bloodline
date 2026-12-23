@@ -500,6 +500,16 @@ await admin.go('/admin'); check('the admin page tells it', (await admin.main()).
 await admin.go('/duplicates'); await pair.getByRole('button', { name: 'This is fine' }).click(); await pair.waitFor({ state: 'detached' }); await admin.go('/duplicates'); check('and it can be put away', await pair.count() === 0)
 }
 
+// News from the farms a member follows
+{
+await rohit.go('/following'); let n = await rohit.main(); check('without a farm to follow, some are suggested', n.includes('Follow stud farms to see') && await rohit.p.locator('.tofollow li').count() > 0)
+await rohit.go(farmPage); await rohit.p.getByRole('button', { name: 'Follow', exact: true }).click(); await rohit.p.getByRole('button', { name: 'Following' }).waitFor(); await rohit.p.waitForLoadState('networkidle')
+const khabar = await virat.add({ name: 'Khabar Foal', born: ago(20) }); await virat.add({ name: 'Khabar Horse', born: '2015-01-01' }); await rohit.go('/following'); n = await rohit.main()
+check('a new foal and a new horse are news', n.includes('New foal: Khabar Foal') && n.includes('New horse: Khabar Horse') && n.indexOf('Khabar Horse') < n.indexOf('Khabar Foal')); check('a verified show result is news', n.includes('Show result of')); check('not of other farms', !n.includes('Kajal'))
+await rohit.p.getByRole('link', { name: 'New foal: Khabar Foal' }).click(); await rohit.p.waitForURL('**/horse/' + khabar); check('and opens the horse', true);
+await guest.go('/following'); check('news is for members', new URL(guest.p.url()).pathname === '/login'); await guest.go('/'); check('a visitor is not sent there', !(await guest.p.locator('main a[href="/following"]').count()))
+}
+
 // Asking for a covering
 {
 const king = await virat.add({ name: 'Arzi King', born: '2015-01-01', stud: true }), rani = await rohit.add({ name: 'Arzi Rani', sex: 'female', born: '2016-01-01' }), dusri = await rohit.add({ name: 'Arzi Dusri', sex: 'female', born: '2016-02-01' }); await rohit.add({ name: 'Arzi Bachchi', sex: 'female', born: ago(300) })
@@ -508,7 +518,7 @@ await guest.go('/horse/' + king); await guest.p.getByRole('link', { name: 'Reque
 await virat.go('/horse/' + king); check('an owner is not offered their own stallion', !(await virat.main()).includes('Request a covering'))
 await rohit.go(`/horse/${king}/request`); check('a filly that is too young cannot be chosen', !(await rohit.p.locator('[name=mare]').innerText()).includes('Arzi Bachchi') && (await rohit.p.locator('[name=mare]').innerText()).includes('Arzi Rani'))
 let r = await wish(rani, 'Can she come in January?'); check('the request is sent and its state shows', r.includes('Request sent') && r.includes('Waiting for the stallion owner') && r.includes('Can she come in January?'))
-check('the same mare cannot be asked for twice', (await wish(rani, 'Again')).includes('already asked for this mare')); await rohit.p.screenshot({ path: '/tmp/look/ask-cover.png' })
+check('the same mare cannot be asked for twice', (await wish(rani, 'Again')).includes('already asked for this mare'))
 await virat.go('/approvals'); let card = virat.p.locator('.ask', { hasText: 'Can she come in January?' }); check('the stallion owner is asked, without a number', await card.count() === 1 && !(await card.locator('a[href^="tel:"]').count()))
 await admin.go('/approvals'); check('admin is not asked', !(await admin.main()).includes('Arzi Rani'))
 await card.locator('[name=reply]').fill('Bring her on Monday'); await card.locator('[name=phone]').check(); await card.getByRole('button', { name: 'Accept', exact: true }).click(); await card.waitFor({ state: 'detached' })
@@ -631,7 +641,7 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
 const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, .seg label, .account, .language, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1 || e.matches('.language') && e.getBoundingClientRect().left < (document.querySelector('.top summary')?.getBoundingClientRect().right ?? 0))).map(e => e.textContent.trim()).join('; ')
 await guest.go('/'); await guest.p.selectOption('.language select', 'hi'); await guest.p.waitForFunction(() => document.documentElement.lang === 'hi'); check('language changes the page', (await guest.main()).includes('घोड़े'))
 await guest.go('/horse/' + prabhas); t = await guest.main(); check('language stays, in everyday words', t.includes('पिता') && !/\b(sire|dam|stallion|mare|colt|filly)\b/i.test(t))
-const open = ['/', '/ask', '/ask?h=' + prabhas, '/horse/' + prabhas, '/farms', farmPage, '/login', '/register'], own = [farmPage, '/saved', '/saved/' + raja, '/approvals', `/horse/${gelding}/edit`, `/horse/${raja}/edit`, `/horse/${kingId}/coverings`, `/horse/${raja}/transfer`], third = ['/add', '/profile', '/settings', '/requests', `/horse/${raja}/request`]
+const open = ['/', '/ask', '/ask?h=' + prabhas, '/horse/' + prabhas, '/farms', farmPage, '/login', '/register'], own = [farmPage, '/saved', '/saved/' + raja, '/approvals', `/horse/${gelding}/edit`, `/horse/${raja}/edit`, `/horse/${kingId}/coverings`, `/horse/${raja}/transfer`], third = ['/add', '/profile', '/settings', '/requests', '/following', `/horse/${raja}/request`]
 for (const u of [virat, rohit]) await u.p.setViewportSize({ width: 360, height: 740 })
 await Promise.all([[guest, open], [virat, own], [rohit, third]].map(async ([u, paths]) => {
   for (const l of ['hi', 'mr', 'pa', 'gu', 'ta', 'te', 'kn', 'ml']) { if (u === guest) { await u.go('/'); await u.p.selectOption('.language select', l) } else { await u.go('/settings'); await u.p.locator(`.langs [value=${l}]`).evaluate(e => e.click()) } await u.p.waitForFunction(l => document.documentElement.lang === l, l)
