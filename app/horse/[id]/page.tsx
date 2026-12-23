@@ -13,7 +13,7 @@ import { ProfileTop, type Count } from '@/components/Profile'
 import { SaveButton, SavedLine } from '@/components/Save'
 import { ShareHorse } from '@/components/ShareHorse'
 import { Story } from '@/components/Story'
-import { DNA, DnaMark, Face, Mark, OWNER_SAYS, Owner, OwnerMark, Tiles, showBorn, showDate } from '@/components/ui'
+import { DNA, DnaMark, Face, FarmTick, Mark, OWNER_SAYS, Owner, OwnerMark, Tiles, showBorn, showDate } from '@/components/ui'
 import { Tabs } from '@/components/Tabs'
 import { canEdit, canSee, isOwner, publicId } from '@/domain/access'
 import { ageShown, dueDate, kind, today, called, parentsLine } from '@/domain/breeding'
@@ -104,7 +104,7 @@ export default async function HorsePage({ params, searchParams }: P) {
   const place = keeper ? [keeper.farm && keeper.name, keeper.member ? keeper.district || keeper.place : t('not registered')].filter(Boolean).join(', ') : ''
   const claimBox = active && !h.owner_member && !h.hold && !sale ? claim ? <p className="note">{t('An ownership claim is with admin.')}</p> : <div className="panel"><p>{h.owner_name ? t('The owner, {name}, has not joined yet.', { name: h.owner_name }) : t('The owner is not known.')} {t('Is it you?')}</p><Form action={claimHorse}>{id}<button className="quiet">{t('This is my horse')}</button></Form></div>
         : !me && !h.owner_member && !h.hold ? <p className="note">{t('Is this your horse? Join to claim it and confirm its foals.')} <Link href="/register">{t('Register')}</Link></p> : null
-  const owners = <>{claimBox}<section><h2>{t('Owner now')}</h2>{keeper ? <FollowState key={keeper.id} farm={keeper.id} on={followed} count={0}><div className="keeper"><Face p={keeper} /><span><Link href={`/farm/${keeper.id}`}>{keeper.farm || keeper.name}</Link><small>{place}</small></span>{me?.id === keeper.id ? null : <FollowButton member={!!me} />}</div><FollowProblem /></FollowState> : <p>{t('Not known')}</p>}
+  const owners = <>{claimBox}<section><h2>{t('Owner now')}</h2>{keeper ? <FollowState key={keeper.id} farm={keeper.id} on={followed} count={0}><div className="keeper"><Face p={keeper} /><span><Link href={`/farm/${keeper.id}`}>{keeper.farm || keeper.name}</Link>{keeper.farm_check ? <FarmTick /> : null}<small>{place}</small></span>{me?.id === keeper.id ? null : <FollowButton member={!!me} />}</div><FollowProblem /></FollowState> : <p>{t('Not known')}</p>}
       {lister ? <p className="own">{t('Listed by')}: <Owner {...lister} /></p> : null}</section>
     <section><h2>{t('Ownership history')}</h2><ol className="line">{history.map((o, i) => <li key={i}><b><Owner id={o.person_id} name={o.name} farm={o.farm} member={o.member} /></b><span>{t('{from} to {to}', { from: showDate(o.from_date, t), to: history[i + 1] ? showDate(history[i + 1].from_date, t) : t('now') })}</span></li>).reverse()}</ol></section>
     <section><h2>{t('Breeder')}</h2><p className="breeder">{breeder ? <Owner {...breeder} /> : t('Not known')}</p></section></>
@@ -118,8 +118,8 @@ export default async function HorsePage({ params, searchParams }: P) {
     {asked.added !== undefined && edit ? <p className="ok added" role="status"><Icon name="check" />{t('{name} has been added.', { name: h.name })}</p> : null}
     {h.hold ? <p className="note"><b>{t('Not public yet.')}</b> {h.hold} {t('Admin will check it')}</p> : null}
     <ProfileTop counts={counts} picture={<ViewTransition name={`horse-${h.id}`} share="morph" default="none"><span className="face"><Portrait h={{ ...h, photo: photos[0]?.id ?? null }} eager /></span></ViewTransition>} />
-    <div className="proname"><div><h1>{called(h, t)}</h1><p className="what">{[t(kind(h)), colourIn(t, h.colour, h.colour_name), publicId(h.id)].join(' · ')}</p></div>{h.hold ? null : <div className="signs"><SaveButton id={h.id} name={h.name} round />{edit ? null : <ShareHorse key={h.id} {...share} round />}</div>}</div>{h.hold ? null : <SavedLine id={h.id} />}
-    {keeper ? <Link className="ownline" href={`/farm/${keeper.id}`}><Face p={keeper} /><span>{t('Owner')} <b>{keeper.farm || keeper.name}</b>{keeper.member ? null : ` (${t('not registered')})`}</span></Link> : <p className="own">{t('Owner')}: {t('Not known')}</p>}
+    <div className="proname"><div><h1>{called(h, t)}</h1><p className="what">{[t(kind(h)), colourIn(t, h.colour, h.colour_name)].join(' · ')} · <span className="code">{publicId(h.id)}</span></p></div>{h.hold ? null : <div className="signs"><SaveButton id={h.id} name={h.name} round />{edit ? null : <ShareHorse key={h.id} {...share} round />}</div>}</div>{h.hold ? null : <SavedLine id={h.id} />}
+    {keeper ? <Link className="ownline" href={`/farm/${keeper.id}`}><Face p={keeper} /><span>{t('Owner')} <b>{keeper.farm || keeper.name}</b>{keeper.farm_check ? <FarmTick /> : null}{keeper.member ? null : ` (${t('not registered')})`}</span></Link> : <p className="own">{t('Owner')}: {t('Not known')}</p>}
     <div className="marks">{parent('sire')}{parent('dam')}<DnaMark h={h} /></div>
     {photos.length ? null : <p className="hint">{t('Painting. No photo yet')}</p>}
     {h.at_stud ? <div className="offer"><p><b>{t('Available for stud service')}</b><strong>{h.stud_fee ? rupees(h.stud_fee) : t('Ask the owner')}</strong></p>{h.stud_note ? <p>{h.stud_note}</p> : null}</div> : null}

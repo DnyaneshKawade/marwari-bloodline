@@ -10,7 +10,9 @@ export type Horse = {
   sire_name: string | null; sire_late: boolean | null; sire_status: Status | null; dam_name: string | null; dam_late: boolean | null; dam_status: Status | null
 }
 
-export type Person = { id: number; name: string; farm: string; place: string; member: boolean; contact: string | null; address: string; state: string; district: string; taluka: string; lat: number | null; lng: number | null; about: string; founded: number | null; map_url: string; photo: string | null; joined: string }
+/** How admin made sure that a stud farm is real. */
+export type FarmCheck = 'call' | 'visit'
+export type Person = { id: number; name: string; farm: string; place: string; member: boolean; contact: string | null; address: string; state: string; district: string; taluka: string; lat: number | null; lng: number | null; about: string; founded: number | null; map_url: string; photo: string | null; joined: string; farm_check: FarmCheck | null; farm_checked_on: string | null }
 
 export type Status = 'pending' | 'verified' | 'rejected'
 

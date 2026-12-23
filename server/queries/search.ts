@@ -84,11 +84,11 @@ export const similar = (q: string, sex?: 'male' | 'female', most = 6) => db()<Ho
 /** Suggestions while typing. Best name matches first. Only what is public anyway. */
 export async function suggest(q: string, sex?: 'male' | 'female') {
   const sql = db(), key = nameKey(q)
-  if (!key) return { horses: [] as Hit[], farms: [] as { id: number; name: string; place: string }[], similar: false }
+  if (!key) return { horses: [] as Hit[], farms: [] as { id: number; name: string; place: string; checked: boolean }[], similar: false }
   const [horses, farms] = await Promise.all([
     sql<Horse[]>`select * from horse_now where id in (select id from horses where hold is null ${sex ? sql`and sex = ${sex}` : sql``} and id in ${matches(q)}
       order by (name_key = ${key}) desc, (name_key like ${key + '%'}) desc, born desc nulls last limit 7) order by (name_key = ${key}) desc, (name_key like ${key + '%'}) desc, born desc nulls last`,
-    sex ? [] : sql<{ id: number; name: string; place: string }[]>`select id, case when farm = '' then name else farm end as name, place from people where phone is not null and role = 'member' and status = 'active' and (name ilike ${like(q)} or farm ilike ${like(q)}) order by id limit 3`,
+    sex ? [] : sql<{ id: number; name: string; place: string; checked: boolean }[]>`select id, case when farm = '' then name else farm end as name, place, farm_check is not null as checked from people where phone is not null and role = 'member' and status = 'active' and (name ilike ${like(q)} or farm ilike ${like(q)}) order by id limit 3`,
   ])
   const near = !horses.length && !farms.length && key.length > 2 ? await similar(q, sex) : []
   return { farms: [...farms], horses: [...horses, ...near].map(hitOf), similar: near.length > 0 }
