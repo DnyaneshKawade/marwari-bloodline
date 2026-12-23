@@ -1,6 +1,7 @@
 import { canEdit, canSee, seesAll, seesHorse } from '@/domain/access'
 import { can } from '@/domain/rights'
 import { getMe } from '@/server/auth'
+import { withMark } from '@/server/card'
 import { db } from '@/server/db'
 import { getHorse } from '@/server/queries/horses'
 import { openFile } from '@/server/uploads'
@@ -20,6 +21,8 @@ export async function GET(r: Request, { params }: { params: Promise<{ id: string
   const small = f.kind !== 'dna' && wants
   const d = await openFile(id, small)
   if (!d) return no
-  return new Response(new Uint8Array(d.data), { headers: { 'Content-Type': d.small ? 'image/webp' : f.mime, 'Cache-Control': open ? `${wants ? 'public' : 'private'}, max-age=2592000, immutable` : 'private, no-store', 'Content-Security-Policy': "default-src 'none'; sandbox",
+  // The kept photo stays as it is. A photo that cannot be marked is still shown.
+  const data = h && f.kind === 'photo' && !d.small ? await withMark(d.data, h.id).catch(e => { console.error(e); return d.data }) : d.data
+  return new Response(new Uint8Array(data), { headers: { 'Content-Type': d.small ? 'image/webp' : f.mime, 'Cache-Control': open ? `${wants ? 'public' : 'private'}, max-age=2592000, immutable` : 'private, no-store', 'Content-Security-Policy': "default-src 'none'; sandbox",
     'Content-Disposition': f.mime === 'application/pdf' ? 'attachment; filename="dna-report.pdf"' : 'inline' } })
 }

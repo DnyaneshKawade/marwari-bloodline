@@ -66,6 +66,16 @@ async function picture(h: Horse, width: number, height: number) {
   return sharp(await sharp(behind).resize(width, height).toBuffer()).composite([{ input: whole, gravity: 'centre' }]).png({ compressionLevel: 1 }).toBuffer()
 }
 
+/** Writes the name of the studbook and the number of the horse in the corner of a large photo, so that a copy shows where it comes from. */
+export async function withMark(photo: Buffer, id: number): Promise<Buffer> {
+  await loadFonts()
+  const { width = 0, height = 0 } = await sharp(photo).metadata(), size = Math.round(Math.max(16, Math.min(width, height) / 32)), pad = Math.round(size * .5)
+  const text = await write(`Marwari Studbook  ${publicId(id)}`, { size, colour: WHITE, width: 2000 }), w = text.width + pad * 2, h = text.height + pad * 2
+  if (w + pad > width || h + pad > height) return photo
+  const back = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="${pad}" fill="#000" fill-opacity=".42"/></svg>`)
+  return sharp(photo).composite([{ input: back, left: width - w - pad, top: height - h - pad }, { input: text.input, left: width - w, top: height - h }]).jpeg({ quality: 82 }).toBuffer()
+}
+
 /** The picture people share. It never holds a phone number, and a parent whose owner has not agreed says so. */
 export async function makeCard(h: Horse, shape: Shape, t: T): Promise<Buffer> {
   await loadFonts()
