@@ -1,6 +1,7 @@
 import 'server-only'
 import { type MemberSearch, readQuery } from '../../domain/members'
 import type { Helps } from '../../domain/rights'
+import type { FarmCheck } from '../../domain/types'
 import { db } from '../db'
 
 // Everything here is for admin only. Phone numbers, reasons and notes must not reach another page.
@@ -15,8 +16,8 @@ export function findMembers(s: MemberSearch) {
 }
 export const memberDistricts = () => db()<{ district: string }[]>`select distinct district from people where phone is not null and district <> '' order by 1`
 
-export type FullMember = Omit<Member, 'of'> & { email: string | null; google: boolean; password: boolean; created_at: Date; last_login: Date | null; block_reason: string; owned: number; listed: number; photos: number; asked: number }
-export const fullMember = async (id: number) => Number.isInteger(id) && id > 0 && id <= 2147483647 ? (await db()<FullMember[]>`select id, name, farm, place, phone, status, role, helps, email, google_sub is not null as google, password is not null as password, created_at, last_login, block_reason,
+export type FullMember = Omit<Member, 'of'> & { email: string | null; google: boolean; password: boolean; created_at: Date; last_login: Date | null; block_reason: string; farm_check: FarmCheck | null; farm_checked_on: string | null; owned: number; listed: number; photos: number; asked: number }
+export const fullMember = async (id: number) => Number.isInteger(id) && id > 0 && id <= 2147483647 ? (await db()<FullMember[]>`select id, name, farm, place, phone, status, role, helps, email, google_sub is not null as google, password is not null as password, created_at, last_login, block_reason, farm_check, farm_checked_on,
   (select count(*)::int from horses where owner_id = p.id) as owned, (select count(*)::int from horses where listed_by = p.id) as listed, (select count(*)::int from files where added_by = p.id and kind = 'photo') as photos,
   ((select count(*) from parentage g join horses f on f.id = g.foal_id where g.approver_id = p.id and g.status = 'pending' and f.hold is null) + (select count(*) from pregnancies where approver_id = p.id and status = 'pending') + (select count(*) from coverings where approver_id = p.id and status = 'pending')
     + (select count(*) from transfers where to_id = p.id) + (select count(*) from sales where phone = p.phone))::int as asked

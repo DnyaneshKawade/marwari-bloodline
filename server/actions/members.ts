@@ -1,7 +1,8 @@
 'use server'
+import { today } from '../../domain/breeding'
 import { HELPS, isHelps } from '../../domain/rights'
 import { db } from '../db'
-import { type State, admin, lines, num, refuse, run, text } from '../form'
+import { type State, admin, date, lines, num, refuse, run, text } from '../form'
 import { log } from '../records'
 
 /** Notes are for admin only. The log says that one was written, not what it says. */
@@ -38,6 +39,19 @@ export async function setHelps(_: State, f: FormData) {
       const [p] = await t<{ name: string }[]>`update people set helps = ${helps} where id = ${id} and role = 'member' and status = 'active' and phone is not null returning name`
       if (!p) throw refuse('Only an approved member can help.')
       await log(t, me, null, helps ? `Made ${p.name} a ${HELPS[helps].name}` : `Took the extra rights from ${p.name}`, id)
+    })
+    return { ok: 'Saved.' }
+  })
+}
+/** The mark of a verified stud farm, after a call or a visit. An empty answer takes it away. */
+export async function markFarm(_: State, f: FormData) {
+  return run(async () => {
+    const me = await admin(), id = num(f, 'id'), how = text(f, 'how'), day = how ? date(f, 'day') ?? today() : null
+    if (how && how !== 'call' && how !== 'visit') throw refuse('Choose how you checked the farm.')
+    await db().begin(async t => {
+      const [p] = await t<{ farm: string }[]>`update people set farm_check = ${how || null}, farm_checked_on = ${day} where id = ${id} and role = 'member' and phone is not null and (${!how} or (status = 'active' and farm <> '')) returning farm`
+      if (!p) throw refuse('Only an approved member with a farm name can have this mark.')
+      await log(t, me, null, how ? `Verified the stud farm ${p.farm} by a ${how} on ${day}` : `Took the verified mark from ${p.farm}`, id)
     })
     return { ok: 'Saved.' }
   })

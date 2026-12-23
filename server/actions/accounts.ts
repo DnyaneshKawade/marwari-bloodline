@@ -87,7 +87,9 @@ export async function saveProfile(_: State, f: FormData) {
     if (link && !map_url) throw new Say('Paste a Google Maps link. In Google Maps, open your farm, press Share and copy the link.')
     const email = typedEmail(f)
     if (email && (await db()`select 1 from people where lower(email) = ${email} and id <> ${me.id}`).length) throw new Say('Another member already uses this email address.')
-    await db()`update people set farm = ${farm}, about = ${about}, founded = ${founded}, map_url = ${map_url}, ${db()(at)}, contact = ${contact}, email_verified = email_verified and lower(email) is not distinct from ${email}, email = ${email} where id = ${me.id}`
+    // Admin checked this name at this place. For another one the mark does not count.
+    const same = db()`farm = ${farm} and state = ${at.state} and district = ${at.district} and taluka = ${at.taluka}`
+    await db()`update people set farm_check = case when ${same} then farm_check end, farm_checked_on = case when ${same} then farm_checked_on end, farm = ${farm}, about = ${about}, founded = ${founded}, map_url = ${map_url}, ${db()(at)}, contact = ${contact}, email_verified = email_verified and lower(email) is not distinct from ${email}, email = ${email} where id = ${me.id}`
     return { ok: 'Saved.' }
   })
 }
@@ -116,7 +118,7 @@ export async function setMember(_: State, f: FormData) {
     if (status === 'active') { await approveMember(me, id); return { ok: 'Member approved.' } }
     if (reason.length < 5) throw refuse('Write why this member is blocked. The member will read it.')
     await db().begin(async t => {
-      const [p] = await t`update people set status = 'blocked', block_reason = ${reason}, helps = null where id = ${id} and phone is not null returning name`
+      const [p] = await t`update people set status = 'blocked', block_reason = ${reason}, helps = null, farm_check = null, farm_checked_on = null where id = ${id} and phone is not null returning name`
       if (!p) throw new Say('This member was not found.')
       await t`delete from sessions where person_id = ${id}`
       await log(t, me, null, `Blocked member ${p.name}: ${reason}`, id)

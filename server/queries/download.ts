@@ -12,10 +12,10 @@ type Sheet = { head: string[]; rows: Cell[][] }
 /** Every column is named here one by one, so that a new column of the database, or a password, can never slip into a file. */
 export const SHEETS: Record<string, () => Promise<Sheet>> = {
   async members() {
-    const rows = await db()<{ id: number; name: string; farm: string; phone: string; email: string | null; status: string; role: string; helps: Helps | null; state: string; district: string; taluka: string; address: string; created_at: Date; last_login: Date | null; owned: number }[]>`
-      select id, name, farm, phone, email, status, role, helps, state, district, taluka, address, created_at, last_login, (select count(*)::int from horses where owner_id = p.id) as owned from people p where phone is not null order by id`
-    return { head: ['Number', 'Name', 'Stud farm', 'Mobile', 'Email', 'Status', 'Role', 'State', 'District', 'Taluka', 'Address', 'Joined', 'Last login', 'Horses owned'],
-      rows: rows.map(p => [p.id, p.name, p.farm, p.phone, p.email, STATUS[p.status], p.role === 'admin' ? 'Admin' : p.helps ? HELPS[p.helps].name : 'Member', p.state, p.district, p.taluka, p.address, p.created_at, p.last_login, p.owned]) }
+    const rows = await db()<{ id: number; name: string; farm: string; phone: string; email: string | null; status: string; role: string; helps: Helps | null; state: string; district: string; taluka: string; address: string; created_at: Date; last_login: Date | null; owned: number; checked: string | null }[]>`
+      select id, name, farm, phone, email, status, role, helps, state, district, taluka, address, created_at, last_login, farm_checked_on as checked, (select count(*)::int from horses where owner_id = p.id) as owned from people p where phone is not null order by id`
+    return { head: ['Number', 'Name', 'Stud farm', 'Mobile', 'Email', 'Status', 'Role', 'State', 'District', 'Taluka', 'Address', 'Joined', 'Last login', 'Horses owned', 'Farm verified on'],
+      rows: rows.map(p => [p.id, p.name, p.farm, p.phone, p.email, STATUS[p.status], p.role === 'admin' ? 'Admin' : p.helps ? HELPS[p.helps].name : 'Member', p.state, p.district, p.taluka, p.address, p.created_at, p.last_login, p.owned, p.checked]) }
   },
   async horses() {
     const rows = await db()<(Horse & { breeder: string | null; lister: string; added: Date; sire_id: number | null; dam_id: number | null; foals: number })[]>`

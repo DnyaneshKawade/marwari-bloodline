@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation'
 import { Confirm } from '@/components/Confirm'
 import { Form } from '@/components/Form'
 import { Icon } from '@/components/Icon'
+import { today } from '@/domain/breeding'
 import { STATUS } from '@/domain/members'
 import { resetPassword, setMember } from '@/server/actions/accounts'
-import { addNote, removeNote, setHelps } from '@/server/actions/members'
+import { addNote, markFarm, removeNote, setHelps } from '@/server/actions/members'
 import { startView } from '@/server/actions/support'
 import { HELPS } from '@/domain/rights'
 import { needAdmin } from '@/server/page'
@@ -36,6 +37,10 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
       {p.role === 'member' && p.status === 'active' ? <details><summary className="btn quiet">{p.helps ? 'Change what they help with' : 'Let them help you'}</summary><Form key={p.helps} action={setHelps} className="fields panel">{id}
         <fieldset><legend>What may {p.name} do?</legend>{[['', 'No extra rights', 'An ordinary member'], ...Object.entries(HELPS).map(([k, h]) => [k, h.name, h.does])].map(([k, name, does]) => <label className="tick helps" key={k}><input type="radio" name="helps" value={k} defaultChecked={(p.helps ?? '') === k} /><span><b>{name}</b><small>{does}</small></span></label>)}</fieldset>
         <p className="hint">They never decide about their own horses. Claims, blocking, passwords and these rights stay with you. You can take the rights away at any time, and it works at once.</p><div><button>Save</button></div></Form></details> : null}
+      {p.role === 'member' && p.status === 'active' ? p.farm_check ? <div className="panel"><p><b>Verified stud farm.</b> By a {p.farm_check} on {day(new Date(p.farm_checked_on!))}.</p><Confirm action={markFarm} ask={`Take the verified mark from ${p.farm}?`} text="Take the mark away" yes="Yes, take it away">{id}</Confirm></div>
+        : p.farm ? <details><summary className="btn quiet"><Icon name="check" />Verify this stud farm</summary><Form action={markFarm} className="fields panel">{id}<p>Do this only after you spoke to the owner yourself. Check that the farm name, the place and the mobile number are real.</p>
+          <fieldset><legend>How did you check?</legend><label className="tick"><input type="radio" name="how" value="call" required />I called them</label><label className="tick"><input type="radio" name="how" value="visit" />I visited the farm</label></fieldset>
+          <label>On which day?<input type="date" name="day" max={today()} defaultValue={today()} required /></label><p className="hint">Everyone sees the mark, with how and when. It goes away by itself if they change the farm name or the place.</p><div><button>Give the mark</button></div></Form></details> : <p className="hint">This member has no farm name yet, so the farm cannot be verified.</p> : null}
       <details><summary className="btn quiet">Set a new password</summary><Form action={resetPassword} className="fields panel">{id}<label>New password<input name="password" autoComplete="off" minLength={8} required /></label><div><button>Set password</button></div></Form></details>
       {p.role === 'member' && p.status !== 'blocked' ? <details><summary className="btn quiet">See the site as this member</summary><Form action={startView} className="fields panel">{id}<label>What do you want to check?<input name="reason" autoComplete="off" minLength={5} maxLength={200} required /></label><p className="hint">You can look for 15 minutes and change nothing. The member sees the date and this reason under Settings.</p><div><button>See as {p.name}</button></div></Form></details> : null}</section> : null}</div>
 }

@@ -9,7 +9,7 @@ import { NO_FILTERS, filterUrl, type Filters } from '@/domain/search'
 import { called } from '@/domain/breeding'
 import type { Hit } from '@/domain/types'
 
-export type Found = { horses: Hit[]; farms: { id: number; name: string; place: string }[]; similar: boolean }
+export type Found = { horses: Hit[]; farms: { id: number; name: string; place: string; checked: boolean }[]; similar: boolean }
 /** Results while typing. Old answers never replace newer ones. */
 export function useFound(q: string, sex?: string) {
   const [found, setFound] = useState<{ q: string; r: Found } | null>(null)
@@ -26,7 +26,7 @@ export const HitRow = ({ h }: { h: Hit }) => { const t = useT(); return <><span 
 /** filters: the ones in use, which a new search keeps. */
 export function SearchBox({ start = '', auto, onGo, filters = NO_FILTERS }: { start?: string; auto?: boolean; onGo?: () => void; filters?: Filters }) {
   const [q, setQ] = useState(start), [at, setAt] = useState(-1), [open, setOpen] = useState(!!auto), found = useFound(q), id = useId(), t = useT(), router = useRouter(), input = useRef<HTMLInputElement>(null)
-  const items = found ? [...found.r.horses.map(h => ({ key: 'h' + h.id, to: '/horse/' + h.id, body: <HitRow h={h} /> })), ...found.r.farms.map(f => ({ key: 'f' + f.id, to: '/farm/' + f.id, body: <><span className="thumb"><Icon name="farm" /></span><span><b>{f.name}</b><small>{t('Stud farm')}{f.place ? `, ${f.place}` : ''}</small></span></> }))] : []
+  const items = found ? [...found.r.horses.map(h => ({ key: 'h' + h.id, to: '/horse/' + h.id, body: <HitRow h={h} /> })), ...found.r.farms.map(f => ({ key: 'f' + f.id, to: '/farm/' + f.id, body: <><span className="thumb"><Icon name="farm" /></span><span><b>{f.name}{f.checked ? <span className="farmtick"><Icon name="check" size={13} /><span className="sr"> {t('Verified stud farm')}</span></span> : null}</b><small>{t('Stud farm')}{f.place ? `, ${f.place}` : ''}</small></span></> }))] : []
   const all = filterUrl({ ...filters, q: q.trim() }), go = (to: string) => { setOpen(false); input.current?.blur(); onGo?.(); router.push(to) }
   const show = open && !!found && q.trim().length > 1
   return <form className="search" role="search" action="/" onSubmit={e => { e.preventDefault(); go(at >= 0 && items[at] ? items[at].to : all) }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>

@@ -478,6 +478,21 @@ await admin.go('/log'); t = await admin.main(); check('a download is in the log'
 check('nobody else can download', (await Promise.all([sahay, jaanch, virat, guest].flatMap(u => ['members', 'horses'].map(x => u.c.request.get(`${site}/admin/download/${x}`))))).every(r => r.status() === 404)); check('no other list exists', (await admin.c.request.get(site + '/admin/download/constructor')).status() === 404)
 }
 
+// Verified stud farm
+{
+const farmId = farmPage.split('/').pop(), tick = async (u, path, where) => { await u.go(path); return u.p.locator(where).count() }
+const give = async how => { await admin.go('/members/' + farmId); await admin.p.locator('#manage summary', { hasText: 'Verify this stud farm' }).click(); await admin.p.locator(`[name=how][value=${how}]`).check(); await admin.p.getByRole('button', { name: 'Give the mark' }).click(); await admin.p.getByText('Verified stud farm.').waitFor() }
+check('no farm has the mark by itself', await tick(guest, farmPage, '.checked') === 0 && await tick(guest, '/farms', '.farmtick') === 0); await give('visit')
+await guest.go(farmPage); await guest.p.getByText('What was checked?').click(); t = await guest.main(); check('the farm says what was checked, how and when', /Admin visited this farm on \d+ \w+ \d{4}\./.test(t) && t.includes('cannot be bought'))
+check('the mark is in the list, once', await tick(guest, '/farms', '.farmtick') === 1); check('and beside the owner of its horse', await tick(guest, '/horse/' + raja, '.ownline .farmtick') === 1)
+const found = async () => (await (await guest.c.request.get(`${site}/api/search?q=Virat`)).json()).farms.find(f => String(f.id) === farmId)?.checked; check('and in the search', await found() === true)
+await virat.go('/profile'); check('the owner is told what takes it away', (await virat.main()).includes('Your farm is verified')); const saveMine = async () => { await virat.p.locator('form', { has: virat.p.locator('[name=farm]') }).getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main form .ok').first().waitFor() }
+await saveMine(); check('saving without a change keeps it', await found() === true); await virat.go('/profile'); await virat.p.fill('[name=farm]', 'Another Stud'); await saveMine(); check('another name takes it away', await found() === false)
+await virat.go('/profile'); await virat.p.fill('[name=farm]', 'Virat Stud'); await saveMine(); check('the old name does not bring it back', await found() === false)
+await give('call'); check('a call is named as a call', (await (async () => { await guest.go(farmPage); await guest.p.getByText('What was checked?').click(); return guest.main() })()).includes('by phone on')); await admin.go('/members/' + farmId); await admin.p.getByRole('button', { name: 'Take the mark away' }).click(); await admin.p.getByRole('button', { name: 'Yes, take it away' }).click(); await admin.p.locator('#manage summary', { hasText: 'Verify this stud farm' }).waitFor(); check('admin can take it away', await found() === false)
+await admin.go('/log'); t = await admin.main(); check('both are in the log', t.includes('Verified the stud farm Virat Stud by a visit') && t.includes('Took the verified mark from Virat Stud')); await give('visit')
+}
+
 // Saved horses
 {
 const mark = (u, id) => u.p.locator('.savable', { has: u.p.locator(`a[href="/horse/${id}"]`) }).getByRole('button', { name: /^Save / }), saved = async (u, path = '/saved') => { await u.go(path); return (await u.p.locator('.tile').evaluateAll(l => l.map(a => a.getAttribute('href').split('/').pop()))).join() }

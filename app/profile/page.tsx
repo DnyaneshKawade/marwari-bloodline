@@ -24,7 +24,7 @@ export default async function Profile() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="farmpic" src={`/file/${p.photo}?small`} alt={t('Your farm')} /><Confirm action={removeFarmPhoto} forGood text={t('Remove photo')} ask={t('Remove this photo?')}>{null}</Confirm></> : null}
       <Form action={setFarmPhoto} className="fields"><PhotoField name="file" label={t(p.photo ? 'Choose another photo' : 'You with a horse, or the farm itself')} required /><div><button>{t('Save photo')}</button></div></Form></section> : null}
-    <Form action={saveProfile} className="fields"><h2>{t('About the farm')}</h2><label>{t('Stud farm name, if any')}<input name="farm" autoComplete="organization" maxLength={60} defaultValue={p.farm} /></label>
+    <Form action={saveProfile} className="fields"><h2>{t('About the farm')}</h2><label>{t('Stud farm name, if any')}<input name="farm" autoComplete="organization" maxLength={60} defaultValue={p.farm} /></label>{p.checked ? <p className="note">{t('Your farm is verified. If you change its name, state, district or taluka, admin has to check it again.')}</p> : null}
       <label>{t('Year it began, if you know')}<input name="founded" inputMode="numeric" maxLength={4} defaultValue={p.founded ?? ''} /></label><AboutField start={p.about} />
       <LocationField start={p} address={p.address} />
       <label>{t('Google Maps link, if you want visitors to find the farm')}<input name="map_url" inputMode="url" maxLength={900} defaultValue={p.map_url} placeholder="https://maps.app.goo.gl/..." /></label><p className="hint">{t('In Google Maps, open your farm, press Share and copy the link. Everyone will see the exact place. Leave it empty, and only the address above is shown.')}</p>

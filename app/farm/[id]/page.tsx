@@ -8,7 +8,7 @@ import { ProfileTop } from '@/components/Profile'
 import { Share } from '@/components/Share'
 import { Shelves } from '@/components/Shelves'
 import { Story } from '@/components/Story'
-import { Face, Tiles } from '@/components/ui'
+import { Face, Mark, Tiles, showDate } from '@/components/ui'
 import { farmSteps } from '@/domain/farm'
 import { KINDS, type Kind } from '@/domain/search'
 import { getMe } from '@/server/auth'
@@ -38,6 +38,7 @@ export default async function Farm({ params, searchParams }: P) {
   return <div className="w page farmpage"><FollowState farm={p.id} on={n.followed} count={n.followers}>
     <ProfileTop picture={<Face p={p} />} counts={[{ n: n.all.toLocaleString('en-IN'), name: t('Horses') }, { n: <FollowerCount />, name: t('Followers') }, { n: n.following.toLocaleString('en-IN'), name: t('Following') }]} />
     <div className="proname"><div><h1>{name}</h1><p>{[p.farm && p.name, p.founded && t('since {year}', { year: p.founded })].filter(Boolean).join(', ')}</p></div>{mine || !p.member ? null : <Share {...share} round />}</div>
+    {p.farm_check ? <details className="checked"><summary><Mark look="yes">{t('Verified stud farm')}</Mark><span className="link">{t('What was checked?')}</span></summary><p>{t(p.farm_check === 'visit' ? 'Admin visited this farm on {date}.' : 'Admin spoke to this farm by phone on {date}.', { date: showDate(p.farm_checked_on) })} {t('The farm name, the place and the mobile number were checked. The horses have their own marks. This mark cannot be bought.')}</p></details> : null}
     {where ? <p className="place"><Icon name="pin" size={20} /><span>{where}</span></p> : null}
     {n.shows ? <p className="place"><Icon name="award" size={20} /><span>{t('Verified show results')}: {n.shows}</span></p> : null}
     {p.about ? <Story text={p.about} /> : null}
