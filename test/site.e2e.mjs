@@ -478,6 +478,10 @@ await admin.go('/log'); t = await admin.main(); check('a download is in the log'
 check('nobody else can download', (await Promise.all([sahay, jaanch, virat, guest].flatMap(u => ['members', 'horses'].map(x => u.c.request.get(`${site}/admin/download/${x}`))))).every(r => r.status() === 404)); check('no other list exists', (await admin.c.request.get(site + '/admin/download/constructor')).status() === 404)
 }
 
+// Public changes
+await guest.go('/horse/' + raja); await guest.tab('details'); t = await guest.p.locator('#changes').innerText(); check('the changes of a horse are public', t.includes('Added to the studbook') && t.includes('DNA verified') && t.includes('new owner')); check('with who and when', /\d+ \w+ \d{4}, (Admin|Rohit Stud|Virat Stud)/.test(t))
+check('the newest first', await guest.p.locator('#changes li').last().evaluate(e => e.textContent.includes('Added to the studbook'))); check('without prices, reports, photos or numbers', !/₹|report:|Reported|photo|show record|\d{10}|Sold to [A-Z]/i.test(t.replace('DNA report sent', '')))
+
 // Verified stud farm
 {
 const farmId = farmPage.split('/').pop(), tick = async (u, path, where) => { await u.go(path); return u.p.locator(where).count() }
