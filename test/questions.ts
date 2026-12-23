@@ -130,7 +130,7 @@ export const QUESTIONS: [string, string, string][] = [
   ['Sher Khan ka pedigree chart', 'sher khan', 'tree'],
   ['Heera ka vansh', 'heera', 'tree'],
   ['Heera', 'heera', 'tree'],
-  ['Tell me about Badal', 'badal', 'tree'],
+  ['Tell me about Badal', 'badal', 'facts'],
   ['Sultan and Raja relation', 'sultan,raja', 'related'],
   ['Raja Rani ka bhai hai kya', 'raja,rani', 'related'],
   ['Kya Moti, Toofan ki maa hai?', 'moti,toofan', 'related'],
