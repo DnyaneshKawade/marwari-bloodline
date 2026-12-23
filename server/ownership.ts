@@ -18,6 +18,10 @@ async function resend(t: Tx, horse: number, from: number | null) {
     const by = ownerOn(own, c.covered_on)
     if (by !== from) await t`update pregnancies set approver_id = ${by} where mare_id = ${c.mare_id}`
   }
+  for (const c of await t<{ id: number; covered_on: string }[]>`select id, covered_on from coverings where mare_id = ${horse} and status = 'pending' and approver_id = ${from}`) {
+    const by = ownerOn(own, c.covered_on)
+    if (by !== from) await t`update coverings set approver_id = ${by} where id = ${c.id}`
+  }
 }
 
 /** Requests about an owner who is no longer the owner. */
@@ -45,5 +49,6 @@ export async function ownerJoined(t: Tx, h: Horse, member: number) {
   await t`update horses set breeder_id = ${member} where id = ${h.id} and breeder_id = ${h.owner_id}`
   await t`update ownerships set person_id = ${member} where seq = (select max(seq) from ownerships where horse_id = ${h.id})`
   await t`update parentage set approver_id = ${member} where parent_id = ${h.id} and status = 'pending' and approver_id is not distinct from ${h.owner_id}`
+  await t`update coverings set approver_id = ${member} where mare_id = ${h.id} and status = 'pending' and approver_id is not distinct from ${h.owner_id}`
   await t`update pregnancies set approver_id = ${member} where stallion_id = ${h.id} and status = 'pending' and approver_id is not distinct from ${h.owner_id}`
 }

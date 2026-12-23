@@ -1,6 +1,7 @@
 import 'server-only'
 import type { Me } from '../domain/types'
 import type { Tx } from './db'
+import { agree, settleFoals, settleSire } from './coverings'
 import { mayAnswer } from './approver'
 import { Say, num, text } from './form'
 import { moveOwner, ownerJoined } from './ownership'
@@ -19,6 +20,7 @@ const parent = (role: 'sire' | 'dam'): Decision => ({
   async apply({ t, me, id, yes, form }) {
     const [r] = await t`update parentage set status = ${yes ? 'verified' : 'rejected'}, approver_id = ${me.id}, decided_at = now() where foal_id = ${id} and role = ${role} and parent_id = ${num(form, 'parent')} and status = 'pending' and ${mayAnswer(t, me)} returning 1`
     if (!r) throw gone()
+    if (yes && role === 'dam') await settleSire(t, id)
     await log(t, me, id, `${yes ? 'Verified' : 'Rejected'} the ${role}`)
   },
 })
@@ -34,7 +36,18 @@ export const DECISIONS: Record<string, Decision> = {
       const [r] = yes ? await t`update pregnancies set status = 'verified', approver_id = ${me.id} where mare_id = ${id} and stallion_id = ${stallion} and covered_on = ${covered} and status = 'pending' and ${mayAnswer(t, me)} returning 1`
         : await t`delete from pregnancies where mare_id = ${id} and stallion_id = ${stallion} and covered_on = ${covered} and status = 'pending' and ${mayAnswer(t, me)} returning 1`
       if (!r) throw gone()
+      if (yes) { await agree(t, id, stallion, covered, me.id); await settleFoals(t, id, stallion) }
       await log(t, me, id, `${yes ? 'Verified' : 'Rejected'} in foal`)
+    },
+  },
+  // The owner of the mare answers for a covering that the owner of the stallion wrote down.
+  covering: {
+    adminOnly: false,
+    async apply({ t, me, id, yes }) {
+      const [c] = await t<{ mare_id: number; stallion_id: number; covered_on: string }[]>`update coverings set status = ${yes ? 'verified' : 'rejected'}, approver_id = ${me.id}, decided_at = now() where id = ${id} and status = 'pending' and ${mayAnswer(t, me)} returning mare_id, stallion_id, covered_on`
+      if (!c) throw gone()
+      if (yes) { await t`update pregnancies set status = 'verified' where mare_id = ${c.mare_id} and stallion_id = ${c.stallion_id} and covered_on = ${c.covered_on}`; await settleFoals(t, c.mare_id, c.stallion_id) }
+      for (const horse of [c.mare_id, c.stallion_id]) await log(t, me, horse, `${yes ? 'Confirmed' : 'Rejected'} the covering on ${c.covered_on}`)
     },
   },
   transfer: {
