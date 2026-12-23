@@ -2,12 +2,12 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import sharp, { type OverlayOptions } from 'sharp'
-import { encode } from 'uqr'
 import { publicId } from '../domain/access'
 import { called, kind } from '../domain/breeding'
 import { coatUrl } from '../domain/colours'
 import { colourIn, type Language, type T } from '../domain/language'
 import type { Horse } from '../domain/types'
+import { qrPath } from './qr'
 import { siteUrl } from './site'
 import { openFile } from './uploads'
 
@@ -47,8 +47,7 @@ async function write(text: string, { size, colour, width, lines = 1, title }: St
 const cut = async (data: Buffer, width: number, height: number): Promise<Piece> => ({ input: await sharp(data).extract({ left: 0, top: 0, width, height }).png().toBuffer(), width, height })
 
 function qr(text: string, size: number) {
-  const { data, size: n } = encode(text, { border: 3, ecc: 'M' })
-  const path = data.flatMap((row, y) => row.flatMap((on, x) => on ? [`M${x} ${y}h1v1h-1z`] : [])).join('')
+  const { size: n, path } = qrPath(text)
   return sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${path}" fill="#2a0509"/></svg>`)).png().toBuffer()
 }
 
