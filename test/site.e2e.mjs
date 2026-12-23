@@ -1,5 +1,8 @@
 // Runs the main journeys in a browser against a running site with an empty test database.
 // SITE_URL, ADMIN_PHONE and ADMIN_PASSWORD come from the environment; CHROME can name a browser.
+import ece from 'http_ece'
+import { createECDH, randomBytes } from 'node:crypto'
+import { createServer } from 'node:http'
 import { chromium } from 'playwright'
 import { writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -307,6 +310,49 @@ await guest.go(`/horse/${kingId}/coverings`); check('nobody else sees it', !(awa
 const tara = await rohit.add({ name: 'Tara Rani', sex: 'female', born: '2014-02-02' }); await cover2(kingId, tara, ago(358)); await rohit.answer('Was Tara Rani covered', 'Yes, it is right'); await rohit.add({ name: 'Later Foal', born: ago(8), sire: { id: kingId }, dam: { id: tara } }); check('a foal of a confirmed covering is verified at once', (await rohit.main()).includes('Stallion owner verified'))
 await cover2(kingId, tara, ago(30)); await rohit.answer('Was Tara Rani covered', 'Reject'); await virat.go(`/horse/${kingId}/coverings`); check('a rejected covering says so', (await virat.main()).includes('Mare owner rejected this')); await virat.p.locator('.covers button', { hasText: 'Remove' }).first().click(); await virat.p.locator('dialog[open]').getByRole('button', { name: 'Yes, remove' }).click(); await virat.p.waitForFunction(() => !document.querySelector('main').innerText.includes('rejected this')); check('and can be removed', true)
 await rohit.go(`/horse/${tara}/foal`); await rohit.pick('In foal to', { id: kingId }); await rohit.p.fill('[name=covered]', ago(20)); await rohit.send('Send to stallion owner'); await virat.answer('Is Tara Rani in foal to Cover King?', 'Approve'); await virat.go(`/horse/${kingId}/coverings`); check('in foal, once approved, is in the register too', (await virat.main()).split('Tara Rani').length === 3)
+// Notifications. A small server stands in for the push service, and opens the messages with the keys of the phone.
+const phones = new Map(), pushes = []; let gone = ''
+const service = createServer((q, r) => { const parts = []; q.on('data', d => parts.push(d)).on('end', () => {
+  if (q.url === gone) return r.writeHead(410).end()
+  const k = phones.get(q.url); pushes.push({ to: q.url, signed: /^vapid t=[\w.-]+, ?k=[\w-]+$/.test(q.headers.authorization ?? ''), ...JSON.parse(ece.decrypt(Buffer.concat(parts), { version: 'aes128gcm', privateKey: k.ecdh, authSecret: k.auth.toString('base64url') })) }); r.writeHead(201).end() }) }).listen(3998)
+const phone = async (u, path, permission = 'granted') => {
+  const ecdh = createECDH('prime256v1'), auth = randomBytes(16); ecdh.generateKeys(); phones.set(path, { ecdh, auth })
+  await u.c.addInitScript(({ endpoint, p256dh, auth, permission }) => {
+    const sub = { toJSON: () => ({ endpoint, keys: { p256dh, auth } }), unsubscribe: async () => { localStorage.removeItem('sub'); return true } }
+    window.asked = 0
+    Object.defineProperty(Notification, 'permission', { get: () => localStorage.getItem('asked') ?? 'default' })
+    Notification.requestPermission = async () => { window.asked++; localStorage.setItem('asked', permission); return permission }
+    PushManager.prototype.getSubscription = async () => localStorage.getItem('sub') ? sub : null
+    PushManager.prototype.subscribe = async () => { localStorage.setItem('sub', '1'); return sub }
+  }, { endpoint: 'http://localhost:3998' + path, p256dh: ecdh.getPublicKey('base64url'), auth: auth.toString('base64url'), permission })
+}
+const heard = async (path, words, ms = 6000) => { for (let i = 0; i < ms / 100; i++) { const x = pushes.find(m => m.to === path && (m.title + ' ' + m.body).includes(words)); if (x) return x; await new Promise(r => setTimeout(r, 100)) } return null }
+await phone(rohit, '/rohit'); await phone(virat, '/virat')
+await rohit.go('/settings'); const turnOn = rohit.p.getByRole('button', { name: 'Turn on notifications' }); await turnOn.waitFor(); await rohit.p.waitForFunction(() => !document.querySelector('.notify button').disabled)
+check('permission is asked only after a press', await rohit.p.evaluate(() => window.asked) === 0)
+await turnOn.click(); await rohit.p.getByText('Notifications are on for this phone.').waitFor()
+const hello = await heard('/rohit', ''); check('the first notification comes at once, signed and readable only by the phone', !!hello?.signed && hello.title.length > 5)
+await rohit.go('/settings'); await rohit.p.getByText('Notifications are on for this phone.').waitFor(); check('notifications stay on', true)
+const pushFoal = await virat.add({ name: 'Push Foal', born: ago(60), sire: { id: raja } }), told = await heard('/rohit', 'Is Raja the sire of Push Foal?')
+check('the stallion owner hears about a new foal', told?.url === '/approvals')
+await virat.go(`/horse/${pushFoal}/edit`); await virat.send('Save'); await new Promise(r => setTimeout(r, 700)); check('the same question is not sent again', pushes.filter(m => m.to === '/rohit' && m.body.includes('Push Foal')).length === 1)
+await rohit.p.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); check('the service worker runs', await rohit.p.evaluate(() => !!navigator.serviceWorker.controller || navigator.serviceWorker.ready.then(r => !!r.active)))
+// A foal due in 25 days, and choosing not to hear about approvals.
+const duty = await rohit.add({ name: 'Due Rani', sex: 'female', born: '2016-01-01' }); await rohit.go(`/horse/${duty}/foal`); await rohit.pick('In foal to', { id: raja }); await rohit.p.fill('[name=covered]', ago(320)); await rohit.p.locator('main form button').last().click(); await rohit.p.waitForURL(x => !x.pathname.endsWith('/foal'))
+await rohit.go('/settings'); await rohit.p.getByLabel('Approvals and transfers').click(); await rohit.p.waitForFunction(() => !document.querySelector('.notify').matches('[aria-busy=true]') && !document.querySelector('.notify input').checked)
+check('the daily run answers nothing', (await guest.c.request.get(site + '/api/daily')).status() === 204); const dueNote = await heard('/rohit', 'Foal expected soon: Due Rani'); check('a foal due within 30 days is announced', dueNote?.url === '/horse/' + duty)
+await guest.c.request.get(site + '/api/daily'); await virat.add({ name: 'Quiet Foal', born: ago(50), sire: { id: raja } }); await new Promise(r => setTimeout(r, 900))
+check('a second daily run sends nothing more', pushes.filter(m => m.title.includes('Due Rani')).length === 1); check('a kind that is off is not sent', !pushes.some(m => m.body.includes('Quiet Foal')))
+// In the member's language, and gone after logging out
+await rohit.go('/settings'); await rohit.p.getByLabel('Approvals and transfers').click(); await rohit.p.waitForFunction(() => document.querySelector('.notify input').checked)
+await rohit.p.locator('.langs [value=hi]').evaluate(e => e.click()); await rohit.p.waitForFunction(() => document.documentElement.lang === 'hi')
+await virat.add({ name: 'Hindi Foal', born: ago(40), sire: { id: raja } }); check('notifications are in the language of the member', !!await heard('/rohit', 'आपका इंतज़ार'))
+await rohit.p.locator('.langs [value=en]').evaluate(e => e.click()); await rohit.p.waitForFunction(() => document.documentElement.lang === 'en')
+await virat.go('/settings'); await virat.p.waitForFunction(() => document.querySelector('.notify button')?.disabled === false); await virat.p.getByRole('button', { name: 'Turn on notifications' }).click(); await virat.p.getByText('Notifications are on for this phone.').waitFor(); await virat.p.getByRole('button', { name: 'Turn off on this phone' }).click(); await virat.p.getByRole('button', { name: 'Turn on notifications' }).waitFor(); check('notifications can be turned off', true)
+gone = '/rohit'; await virat.add({ name: 'Gone Foal', born: ago(30), sire: { id: raja } }); await new Promise(r => setTimeout(r, 900)); await rohit.go('/settings'); await rohit.p.waitForFunction(() => document.querySelector('.notify button')?.disabled === false); check('a phone that is gone is forgotten', await rohit.p.getByRole('button', { name: 'Turn on notifications' }).isVisible())
+const refused = await person(); await phone(refused, '/refused', 'denied'); await refused.login('9000000012', 'new-password-9'); await refused.go('/settings'); await refused.p.waitForFunction(() => document.querySelector('.notify button')?.disabled === false); await refused.p.getByRole('button', { name: 'Turn on notifications' }).click(); await refused.p.getByText('Notifications are blocked for this site.').waitFor(); check('a refusal is explained', true)
+service.close()
+
 // Languages
 const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, .seg label, .account, .language, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1 || e.matches('.language') && e.getBoundingClientRect().left < (document.querySelector('.top summary')?.getBoundingClientRect().right ?? 0))).map(e => e.textContent.trim()).join('; ')
 await guest.go('/'); await guest.p.selectOption('.language select', 'hi'); await guest.p.waitForFunction(() => document.documentElement.lang === 'hi'); check('language changes the page', (await guest.main()).includes('घोड़े'))

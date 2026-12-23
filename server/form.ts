@@ -1,6 +1,7 @@
 import 'server-only'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { type Birth, today } from '../domain/breeding'
 import { COLOURS, UNKNOWN } from '../domain/colours'
 import { HEIGHT, readHeight } from '../domain/height'
@@ -10,6 +11,7 @@ import { areaName, type Whereabouts } from '../domain/places'
 import { getMe } from './auth'
 import { getT } from './language'
 import { pointOf } from './areas'
+import { tellWaiting } from './notify'
 
 export type State = { error?: string; ok?: string }
 
@@ -32,6 +34,8 @@ export async function run(work: () => Promise<Result>): Promise<State> {
     return { error: t('Something went wrong and nothing was saved. Please try again.') }
   }
   revalidatePath('/', 'layout')
+  // Whatever was saved may have put a question to somebody. They hear of it once this answer has gone out.
+  after(tellWaiting)
   if (r.to) redirect(r.to)
   return { ok: r.ok && t(r.ok) }
 }

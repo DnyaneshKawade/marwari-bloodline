@@ -3,5 +3,6 @@
   "framework": "nextjs",
   "regions": ["bom1"],
   "git": { "deploymentEnabled": { "task/*": false } },
-  "buildCommand": "npm run build:hosted"
+  "buildCommand": "npm run build:hosted",
+  "crons": [{ "path": "/api/daily", "schedule": "0 3 * * *" }]
 }

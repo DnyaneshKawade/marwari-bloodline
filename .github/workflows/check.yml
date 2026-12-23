@@ -27,6 +27,7 @@ jobs:
       GOOGLE_CLIENT_ID: test.apps.googleusercontent.com
       GOOGLE_CLIENT_SECRET: test-secret
       GOOGLE_TEST_URL: http://localhost:3999
+      PUSH_TEST_URL: http://localhost:3998
     steps:
       - name: The title names its task
         if: github.event_name == 'pull_request'
