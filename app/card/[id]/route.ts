@@ -1,6 +1,7 @@
 import { isLanguage, translator } from '@/domain/language'
 import { SHAPES, cardUrl, makeCard, type Shape } from '@/server/card'
 import { wordsOf } from '@/server/language'
+import { mayOpen } from '@/server/limits'
 import { getHorse } from '@/server/queries/horses'
 
 /** Only the one current address of a picture makes it; any other leads there. So nobody can keep the server busy with made-up addresses, and the host keeps each picture. */
@@ -10,6 +11,7 @@ export async function GET(r: Request, { params }: { params: Promise<{ id: string
   const url = new URL(r.url), as = url.searchParams.get('as') ?? '', l = url.searchParams.get('l') ?? undefined
   const shape: Shape = Object.hasOwn(SHAPES, as) ? as as Shape : 'wide', language = isLanguage(l) ? l : 'en', right = cardUrl(h, shape, language)
   if (url.pathname + url.search !== right) return new Response(null, { status: 307, headers: { Location: right, 'Cache-Control': 'no-store' } })
+  if (!await mayOpen('horse', String(h.id))) return new Response('Too many pictures today', { status: 429, headers: { 'Cache-Control': 'no-store' } })
   const card = await makeCard(h, shape, translator(await wordsOf(language)))
   return new Response(new Uint8Array(card), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400, s-maxage=604800', 'Content-Disposition': `inline; filename="marwari-studbook-${h.id}.jpg"` } })
 }

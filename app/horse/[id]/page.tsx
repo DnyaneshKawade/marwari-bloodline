@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ViewTransition, type ReactNode } from 'react'
 import { Confirm } from '@/components/Confirm'
+import { Enough } from '@/components/Enough'
 import { FollowButton, FollowProblem, FollowState } from '@/components/Follow'
 import { FoalsReport } from '@/components/FoalsReport'
 import { Form } from '@/components/Form'
@@ -37,6 +38,7 @@ import { removeParent } from '@/server/actions/parentage'
 import { addShow, removeShow } from '@/server/actions/shows'
 import { getMe } from '@/server/auth'
 import { cardUrl } from '@/server/card'
+import { mayOpen } from '@/server/limits'
 import { getT, getWords } from '@/server/language'
 import { db } from '@/server/db'
 import { GENERATIONS } from '@/domain/relation'
@@ -52,7 +54,7 @@ const FEW = 12, KIN = 8, NEWEST = 5
 type P = { params: Promise<{ id: string }>; searchParams: Promise<{ foals?: string | string[]; added?: string | string[] }> }
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const h = await getHorse(+(await params).id)
-  if (!h || h.hold) return { title: 'Horse' }
+  if (!h || h.hold || !await mayOpen('horse', String(h.id))) return { title: 'Horse' }
   // Apps that preview a link are visitors too, so this says no more than the short page.
   const by = parentsLine(h), description = `${kind(h)}, ${colourIn(s => s, h.colour, h.colour_name)}.${by ? ` By ${by}.` : ''}`
   return { title: called(h), description, openGraph: { title: `${called(h)} · ${publicId(h.id)}`, description, url: `/horse/${h.id}`, images: [{ url: cardUrl(h, 'wide', 'en'), width: 1200, height: 630, alt: called(h) }] }, twitter: { card: 'summary_large_image' } }
@@ -62,6 +64,7 @@ export default async function HorsePage({ params, searchParams }: P) {
   const [h, me] = await Promise.all([getHorse(+(await params).id), getMe()])
   if (!h) { const into = await joinedInto(+(await params).id); if (into) redirect('/horse/' + into) }
   if (!h || !canSee(me, h)) notFound()
+  if (!(me && isOwner(me, h)) && !await mayOpen('horse', String(h.id))) return <Enough next={`/horse/${h.id}`} />
   if (!me || !seesHorse(me, h)) return <ShortHorse h={h} />
   const type = typeof asked.foals === 'string' && Object.hasOwn(KINDS, asked.foals) ? asked.foals as Kind : undefined, most = type || asked.foals === 'all' ? 500 : FEW
   const t = await getT(), active = me.status === 'active', edit = active && canEdit(me, h), owner = active && isOwner(me, h), sql = db(), admin = active && me.role === 'admin'

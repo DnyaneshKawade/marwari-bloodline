@@ -666,6 +666,18 @@ for (const x of ['Fair in Pushkar', 'Only Gujarat', 'Only Rajasthan', 'Next week
 check('a removed notice is gone', (await shown(rohit)).length === 0); await admin.go('/log'); t = await admin.main(); check('notices are in the log', t.includes('Wrote a notice for Rajasthan') && t.includes('Removed a notice: Fair in Pushkar'))
 }
 
+// Bulk copying is slowed, stopped and told to admin
+{
+  const robot = await person(), many = async (u, n, path) => { const out = []; for (let i = 0; i < n; i += 10) out.push(...await Promise.all(Array.from({ length: Math.min(10, n - i) }, (_, k) => u.c.request.get(site + path(i + k)).then(r => r.text())))); return out }
+  await robot.c.setExtraHTTPHeaders({ 'x-forwarded-for': '203.0.113.7' }); const shut = x => x.includes('That is enough for today')
+  let got = await many(robot, 80, i => '/horses?q=raja' + i); check('a visitor who asks without end is stopped', got.slice(0, 50).every(x => !shut(x)) && shut(got.at(-1)) && got.filter(x => !shut(x)).length < 75)
+  await robot.go('/horses?q=somebody'); check('and is asked to log in', (await robot.main()).includes('Many horses were opened') && await robot.p.locator('.locked a[href^="/login?next="]').count() === 1); await robot.go('/horse/' + raja); check('one kind does not close the other', (await robot.main()).includes('Log in to see the bloodline'))
+  const other = await person(); await other.c.setExtraHTTPHeaders({ 'x-forwarded-for': '203.0.113.8' }); await other.go('/horses?q=raja'); check('nobody else is stopped', await other.p.locator('.glimpses a').count() > 0)
+  await robot.register('Nakal Test', 'Nakal Stud', '9000000017'); await admin.answer('Nakal Test', 'Approve'); await admin.go('/admin'); check('admin is not told about usual readers', !(await admin.main()).includes('Opened very many horses'))
+  await robot.go('/horses?q=raja'); got = await many(robot, 230, i => '/horses?page=' + (i + 2)); check('a member is stopped too, much later', got.slice(0, 180).every(x => !shut(x)) && shut(got.at(-1))); await robot.go('/horses?q=raja'); check('what was open before stays open', await robot.p.locator('.card').count() > 0)
+  await admin.go('/admin'); const told = admin.p.locator('#busy li', { hasText: 'Nakal Stud' }); check('admin is told who it was', /0 horses, 200 lists|horses, 20\d lists/.test(await told.innerText())); await told.locator('a').click(); await admin.p.waitForURL('**/members/*'); check('and can block the account from there', await admin.p.getByRole('button', { name: 'Block' }).count() + await admin.p.getByText('Block').count() > 0)
+  const searches = await Promise.all(Array.from({ length: 130 }, () => robot.c.request.get(site + '/api/search?q=raja').then(r => r.status()))); check('searches without a pause are refused', searches.includes(429) && searches.filter(x => x === 200).length <= 90)
+}
 // The home of a member
 {
   await rohit.go('/'); let h = await rohit.main(); const posts = () => rohit.p.locator('.news li').count(), first = await rohit.p.evaluate(() => document.querySelectorAll('.news li').length)

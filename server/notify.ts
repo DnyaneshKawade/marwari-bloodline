@@ -6,6 +6,7 @@ import { isLanguage, translator } from '../domain/language'
 import { UNDO_DAYS } from '../domain/join'
 import { AGAIN_AFTER, ANSWERS, ASKS, REMIND, compose, type Matter, type Note } from '../domain/notify'
 import { HELPS, RIGHTS } from '../domain/rights'
+import { forgetOpened } from './limits'
 import { db } from './db'
 import { wordsOf } from './language'
 import { siteUrl } from './site'
@@ -120,6 +121,7 @@ export async function daily(hour = +new Intl.DateTimeFormat('en-GB', { hour: '2-
   if (!first) return
   await db()`update joins set undo = null where undo is not null and at < now() - make_interval(days => ${UNDO_DAYS})`
   await db()`delete from push_told where told_on < ${today()}::date - 400`
+  await forgetOpened()
   await deliver([...await news(), ...await foalsDue()])
   await findSamePhotos()
 }
