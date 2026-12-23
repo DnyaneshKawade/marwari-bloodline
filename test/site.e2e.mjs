@@ -476,6 +476,21 @@ await admin.go('/log'); t = await admin.main(); check('a download is in the log'
 check('nobody else can download', (await Promise.all([sahay, jaanch, virat, guest].flatMap(u => ['members', 'horses'].map(x => u.c.request.get(`${site}/admin/download/${x}`))))).every(r => r.status() === 404)); check('no other list exists', (await admin.c.request.get(site + '/admin/download/constructor')).status() === 404)
 }
 
+// Notices of admin
+{
+const day = n => new Date(Date.now() + 198e5 + n * 864e5).toISOString().slice(0, 10), shown = async u => { await u.go('/farms'); return u.p.locator('.notices p').allInnerTexts() }
+const write = async (en, hi, state = '', from = 0, to = 2) => { await admin.go('/notices'); await admin.p.fill('[name=body_en]', en); await admin.p.fill('[name=body_hi]', hi); await admin.p.selectOption('[name=state]', state); await admin.p.fill('[name=from]', day(from)); await admin.p.fill('[name=to]', day(to)); await admin.p.getByRole('button', { name: 'Put up notice' }).click(); await admin.p.locator('.people li', { hasText: en }).or(admin.p.locator('main .err')).first().waitFor() }
+check('only admin writes notices', (await Promise.all([sahay, virat, guest].map(u => u.c.request.get(site + '/notices')))).every(r => r.status() === 404)); check('no notice, no bar', (await shown(guest)).length === 0)
+await write('Fair in Pushkar', 'पुष्कर में मेला'); await write('Only Gujarat', 'सिर्फ गुजरात', 'Gujarat'); await write('Only Rajasthan', 'सिर्फ राजस्थान', 'Rajasthan'); await write('Next week', 'अगले हफ्ते', '', 5, 6)
+check('a visitor sees what is for everybody, from its first day', (await shown(guest)).join() === 'Fair in Pushkar'); check('a member sees their state too', (await shown(virat)).join() === 'Only Rajasthan,Fair in Pushkar')
+await virat.p.locator('.notices > div', { hasText: 'Fair in Pushkar' }).getByRole('button', { name: 'Close notice' }).click(); await virat.p.locator('.notices > div', { hasText: 'Fair in Pushkar' }).waitFor({ state: 'detached' }); await virat.p.waitForLoadState('networkidle')
+check('a closed notice stays closed', (await shown(virat)).join() === 'Only Rajasthan'); const phone2 = await person(); await phone2.login('9000000012', 'new-password-9'); check('on another phone too', (await shown(phone2)).join() === 'Only Rajasthan')
+await guest.p.getByRole('button', { name: 'Close notice' }).click(); check('and for a visitor', (await shown(guest)).length === 0); check('others still see it', (await shown(rohit)).includes('Fair in Pushkar'))
+await admin.go('/notices'); t = await admin.main(); check('admin sees how many closed it', t.includes('Closed by 1 member.') && t.includes('Not started')); await write('Wrong days', 'गलत दिन', '', 2, 1); check('the days must fit', (await admin.main()).includes('cannot be before the first day'))
+for (const x of ['Fair in Pushkar', 'Only Gujarat', 'Only Rajasthan', 'Next week']) { await admin.go('/notices'); const li = admin.p.locator('.people li', { hasText: x }); await li.getByRole('button', { name: 'Remove' }).first().click(); await li.getByRole('button', { name: 'Yes, remove' }).click(); await li.waitFor({ state: 'detached' }) }
+check('a removed notice is gone', (await shown(rohit)).length === 0); await admin.go('/log'); t = await admin.main(); check('notices are in the log', t.includes('Wrote a notice for Rajasthan') && t.includes('Removed a notice: Fair in Pushkar'))
+}
+
 // Languages
 const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, .seg label, .account, .language, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters') && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1 || e.matches('.language') && e.getBoundingClientRect().left < (document.querySelector('.top summary')?.getBoundingClientRect().right ?? 0))).map(e => e.textContent.trim()).join('; ')
 await guest.go('/'); await guest.p.selectOption('.language select', 'hi'); await guest.p.waitForFunction(() => document.documentElement.lang === 'hi'); check('language changes the page', (await guest.main()).includes('घोड़े'))
