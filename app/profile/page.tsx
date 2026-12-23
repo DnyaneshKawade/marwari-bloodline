@@ -7,6 +7,8 @@ import { Form } from '@/components/Form'
 import { Icon } from '@/components/Icon'
 import { LocationField } from '@/components/LocationField'
 import { PhotoField } from '@/components/PhotoField'
+import { VideoFields } from '@/components/VideoFields'
+import { videosOf } from '@/server/queries/videos'
 import { farmSteps } from '@/domain/farm'
 import { saveProfile } from '@/server/actions/accounts'
 import { removeFarmPhoto, setFarmPhoto } from '@/server/actions/farm'
@@ -15,7 +17,7 @@ import { ownDetails } from '@/server/queries/people'
 
 export const metadata: Metadata = { title: 'My details' }
 export default async function Profile() {
-  const t = await getT(), me = await needMember(), p = await ownDetails(me.id)
+  const t = await getT(), me = await needMember(), [p, videos] = await Promise.all([ownDetails(me.id), videosOf({ farm: me.id })])
   const steps = farmSteps(p), done = steps.filter(s => s.done).length
   return <div className="w page"><p><Link className="backlink" href="/settings"><Icon name="back" size={18} />{t('Settings')}</Link></p><h1>{t('My details')}</h1>
     <section className="panel narrow"><b>{done === steps.length ? t('Your farm page is complete') : t('{n} of {all} parts of your farm page are ready', { n: done, all: steps.length })}</b><div className="meter" aria-hidden="true">{steps.map((s, i) => <i key={s.name} className={i < done ? 'on' : ''} />)}</div>
@@ -24,6 +26,7 @@ export default async function Profile() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="farmpic" src={`/file/${p.photo}?small`} alt={t('Your farm')} /><Confirm action={removeFarmPhoto} forGood text={t('Remove photo')} ask={t('Remove this photo?')}>{null}</Confirm></> : null}
       <Form action={setFarmPhoto} className="fields"><PhotoField name="file" label={t(p.photo ? 'Choose another photo' : 'You with a horse, or the farm itself')} required /><div><button>{t('Save photo')}</button></div></Form></section> : null}
+    {me.status === 'active' ? <VideoFields videos={videos} /> : null}
     <Form action={saveProfile} className="fields"><h2>{t('About the farm')}</h2><label>{t('Stud farm name, if any')}<input name="farm" autoComplete="organization" maxLength={60} defaultValue={p.farm} /></label>{p.checked ? <p className="note">{t('Your farm is verified. If you change its name, state, district or taluka, admin has to check it again.')}</p> : null}
       <label>{t('Year it began, if you know')}<input name="founded" inputMode="numeric" maxLength={4} defaultValue={p.founded ?? ''} /></label><AboutField start={p.about} />
       <LocationField start={p} address={p.address} />
