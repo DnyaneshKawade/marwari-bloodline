@@ -8,6 +8,7 @@ import { googleOff } from '@/server/google'
 import { needAdmin } from '@/server/page'
 import { byWeek, databaseBytes, siteState, waitingByKind } from '@/server/queries/admin'
 import { complaintsContact } from '@/server/queries/contact'
+import { countSamePhotos } from '@/server/same-photos'
 import { store } from '@/server/store'
 
 // Only admin sees this page, so it is in English.
@@ -17,11 +18,12 @@ const short = (s: string) => new Date(s).toLocaleDateString('en-IN', { day: 'num
 
 /** What needs attention, what was added and whether the site is well, on one page. */
 export default async function Admin() {
-  const me = await needAdmin(), [waiting, weeks, bytes, site, contact] = await Promise.all([waitingByKind(me), byWeek(), databaseBytes(), siteState(), complaintsContact()])
+  const me = await needAdmin(), [waiting, weeks, bytes, site, contact, twins] = await Promise.all([waitingByKind(me), byWeek(), databaseBytes(), siteState(), complaintsContact(), countSamePhotos()])
   const now = new Date(), used = percentUsed(bytes), alarms = warnings({ bytes, backup: site.backup, daily: site.daily, contact: contact.email }, now), total = waiting.reduce((n, w) => n + w.n, 0)
   return <div className="w page admin"><h1>Admin</h1>
     {alarms.map(a => <p className="note alarm" role="alert" key={a}>{a}</p>)}
     <section><h2>{total ? `${total} waiting for you` : 'Nothing is waiting for you'}</h2>{total ? <ul className="rows">{Object.keys(WAITING_KINDS).flatMap(k => waiting.filter(w => w.kind === k)).map(w => <li key={w.kind}><Link href={`/approvals#${w.kind}`}><b className="howmany">{w.n}</b><span><b>{WAITING_KINDS[w.kind]}</b>{w.oldest ? <small>{waited(w.oldest, now)}</small> : null}</span><Icon name="next" size={18} /></Link></li>)}</ul> : null}</section>
+    {twins ? <p className="note"><Link href="/duplicates#photos">{twins === 1 ? 'One photo is' : `${twins} photos are`} on two different horses</Link></p> : null}
     <section><h2>In the studbook</h2><ul className="counts"><li><Link href="/members"><b>{site.members.toLocaleString('en-IN')}</b><span>Members</span></Link></li><li><Link href="/"><b>{site.horses.toLocaleString('en-IN')}</b><span>Horses</span></Link></li><li><span><b>{site.photos.toLocaleString('en-IN')}</b><span>Photos</span></span></li></ul></section>
     <section><h2>Added each week</h2><table className="weeks"><thead><tr><th scope="col">Week</th><th scope="col">Members</th><th scope="col">Horses</th><th scope="col">Photos</th></tr></thead>
       <tbody>{weeks.map(w => <tr key={w.from}><th scope="row"><Link href={`/log?who=all&from=${w.from}&to=${w.to}`} prefetch={false}>{short(w.from)} to {short(w.to)}</Link></th><td>{w.members}</td><td>{w.horses}</td><td>{w.photos}</td></tr>)}</tbody></table><p className="hint">Press a week to see everything that was done in it.</p></section>
