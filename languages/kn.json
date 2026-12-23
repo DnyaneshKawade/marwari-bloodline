@@ -419,6 +419,7 @@
  "Photos": "ಫೋಟೋಗಳು",
  "Please log in first.": "ಮೊದಲು ಲಾಗಿನ್ ಆಗಿ.",
  "Please wait.": "ದಯವಿಟ್ಟು ಕಾಯಿರಿ.",
+ "Press Search to look for this.": "ಇದನ್ನು ಹುಡುಕಲು ಹುಡುಕಿ ಒತ್ತಿರಿ.",
  "Previous": "ಹಿಂದೆ",
  "Previous photo": "ಹಿಂದಿನ ಫೋಟೋ",
  "Privacy": "ಗೌಪ್ಯತೆ",
@@ -612,8 +613,10 @@
  "Type the colour.": "ಬಣ್ಣ ಬರೆಯಿರಿ.",
  "Under 2 years": "2 ವರ್ಷಕ್ಕಿಂತ ಕಡಿಮೆ",
  "Under 58 inches": "58 ಇಂಚಿಗಿಂತ ಕಡಿಮೆ",
+ "Under {n}": "{n} ಕ್ಕಿಂತ ಕಡಿಮೆ",
  "Undo the sale": "ಮಾರಾಟ ರದ್ದು ಮಾಡಿ",
  "Undo the sale to {name}?": "{name} ಹೆಸರಿನ ಮಾರಾಟವನ್ನು ರದ್ದು ಮಾಡಬೇಕೇ?",
+ "Up to {n}": "{n} ವರೆಗೆ",
  "Update": "ಬದಲಾಯಿಸಿ",
  "Use a password of at least 8 characters.": "ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ.",
  "Verified": "ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
@@ -656,6 +659,7 @@
  "Yes, undo": "ಹೌದು, ರದ್ದು ಮಾಡಿ",
  "You already have a list with this name.": "ಈ ಹೆಸರಿನ ಪಟ್ಟಿ ಈಗಾಗಲೇ ಇದೆ.",
  "You are welcome to visit us. Please call before coming, best between": "ನಮ್ಮನ್ನು ಭೇಟಿಯಾಗಲು ಬನ್ನಿ. ಬರುವ ಮೊದಲು ಕರೆ ಮಾಡಿ, ಸೂಕ್ತ ಸಮಯ:",
+ "You can also write a sentence, such as: black stallion in Rajasthan under 25,000": "ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ವಾಕ್ಯವಾಗಿಯೂ ಬರೆಯಬಹುದು, ಉದಾ: black stallion in Rajasthan under 25,000",
  "You can choose more than one in each group.": "ಪ್ರತಿ ಗುಂಪಿನಲ್ಲಿ ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಆಯ್ಕೆ ಮಾಡಬಹುದು.",
  "You can have {n} lists at most.": "ನೀವು ಗರಿಷ್ಠ {n} ಪಟ್ಟಿಗಳನ್ನು ಹೊಂದಬಹುದು.",
  "You can save {n} horses at most.": "ನೀವು ಗರಿಷ್ಠ {n} ಕುದುರೆಗಳನ್ನು ಉಳಿಸಬಹುದು.",
@@ -716,6 +720,8 @@
  "{n} inches ({cm} cm)": "{n} ಇಂಚು ({cm} ಸೆಂ.ಮೀ.)",
  "{n} of {all} details added": "{all} ರಲ್ಲಿ {n} ವಿವರ ಸೇರಿಸಲಾಗಿದೆ",
  "{n} of {all} parts of your farm page are ready": "ನಿಮ್ಮ ಫಾರ್ಮ್ ಪುಟದ {all} ರಲ್ಲಿ {n} ಭಾಗ ಸಿದ್ಧ",
+ "{n} or more": "{n} ಅಥವಾ ಹೆಚ್ಚು",
  "{n} verified by the mare owner": "ಹೆಣ್ಣು ಕುದುರೆಯ ಮಾಲೀಕರು {n} ಖಚಿತಪಡಿಸಿದ್ದಾರೆ",
- "{n} verified by the stallion owner": "ಗಂಡು ಕುದುರೆಯ ಮಾಲೀಕರು {n} ಖಚಿತಪಡಿಸಿದ್ದಾರೆ"
+ "{n} verified by the stallion owner": "ಗಂಡು ಕುದುರೆಯ ಮಾಲೀಕರು {n} ಖಚಿತಪಡಿಸಿದ್ದಾರೆ",
+ "{n} years": "{n} ವರ್ಷ"
 }

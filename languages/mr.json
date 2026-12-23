@@ -419,6 +419,7 @@
  "Photos": "फोटो",
  "Please log in first.": "आधी लॉग इन करा.",
  "Please wait.": "कृपया थांबा.",
+ "Press Search to look for this.": "हे शोधण्यासाठी शोधा दाबा.",
  "Previous": "मागे",
  "Previous photo": "मागचा फोटो",
  "Privacy": "गोपनीयता",
@@ -612,8 +613,10 @@
  "Type the colour.": "रंग लिहा.",
  "Under 2 years": "2 वर्षांपेक्षा कमी",
  "Under 58 inches": "58 इंचांपेक्षा कमी",
+ "Under {n}": "{n} पेक्षा कमी",
  "Undo the sale": "विक्री मागे घ्या",
  "Undo the sale to {name}?": "{name} यांना झालेली विक्री मागे घ्यायची का?",
+ "Up to {n}": "{n} पर्यंत",
  "Update": "बदला",
  "Use a password of at least 8 characters.": "किमान 8 अक्षरांचा पासवर्ड ठेवा.",
  "Verified": "पडताळलेले",
@@ -656,6 +659,7 @@
  "Yes, undo": "हो, मागे घ्या",
  "You already have a list with this name.": "या नावाची यादी आधीच आहे.",
  "You are welcome to visit us. Please call before coming, best between": "तुम्ही आम्हाला भेटायला येऊ शकता. येण्याआधी कॉल करा, योग्य वेळ:",
+ "You can also write a sentence, such as: black stallion in Rajasthan under 25,000": "तुम्ही हिंदी किंवा इंग्रजीत वाक्यही लिहू शकता, जसे: Rajasthan mein kala ghoda 25,000 tak",
  "You can choose more than one in each group.": "प्रत्येक गटात एकापेक्षा जास्त निवडता येतात.",
  "You can have {n} lists at most.": "तुम्ही जास्तीत जास्त {n} याद्या करू शकता.",
  "You can save {n} horses at most.": "तुम्ही जास्तीत जास्त {n} घोडे जतन करू शकता.",
@@ -716,6 +720,8 @@
  "{n} inches ({cm} cm)": "{n} इंच ({cm} सेमी)",
  "{n} of {all} details added": "{all} पैकी {n} माहिती भरली आहे",
  "{n} of {all} parts of your farm page are ready": "तुमच्या फार्म पेजच्या {all} पैकी {n} भाग तयार आहेत",
+ "{n} or more": "{n} किंवा जास्त",
  "{n} verified by the mare owner": "घोडीच्या मालकाने {n} ची पुष्टी केली",
- "{n} verified by the stallion owner": "नर घोड्याच्या मालकाने {n} ची पुष्टी केली"
+ "{n} verified by the stallion owner": "नर घोड्याच्या मालकाने {n} ची पुष्टी केली",
+ "{n} years": "{n} वर्षे"
 }

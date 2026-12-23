@@ -419,6 +419,7 @@
  "Photos": "புகைப்படங்கள்",
  "Please log in first.": "முதலில் உள்நுழையவும்.",
  "Please wait.": "காத்திருக்கவும்.",
+ "Press Search to look for this.": "இதைத் தேட, தேடு என்பதை அழுத்தவும்.",
  "Previous": "முந்தையது",
  "Previous photo": "முந்தைய படம்",
  "Privacy": "தனியுரிமை",
@@ -612,8 +613,10 @@
  "Type the colour.": "நிறத்தை எழுதவும்.",
  "Under 2 years": "2 வயதுக்குக் கீழ்",
  "Under 58 inches": "58 அங்குலத்திற்குக் கீழ்",
+ "Under {n}": "{n}-க்குக் கீழ்",
  "Undo the sale": "விற்பனையை ரத்து செய்",
  "Undo the sale to {name}?": "{name} பெயருக்கான விற்பனையை ரத்து செய்யவா?",
+ "Up to {n}": "{n} வரை",
  "Update": "புதுப்பி",
  "Use a password of at least 8 characters.": "குறைந்தது 8 எழுத்துகள் கொண்ட கடவுச்சொல்லைப் பயன்படுத்தவும்.",
  "Verified": "சரிபார்க்கப்பட்டது",
@@ -656,6 +659,7 @@
  "Yes, undo": "ஆம், ரத்து செய்",
  "You already have a list with this name.": "இந்தப் பெயரில் ஏற்கனவே ஒரு பட்டியல் உள்ளது.",
  "You are welcome to visit us. Please call before coming, best between": "எங்களைச் சந்திக்க வரலாம். வருமுன் அழையுங்கள், ஏற்ற நேரம்:",
+ "You can also write a sentence, such as: black stallion in Rajasthan under 25,000": "ஆங்கிலத்தில் வாக்கியமாகவும் எழுதலாம், எ.கா.: black stallion in Rajasthan under 25,000",
  "You can choose more than one in each group.": "ஒவ்வொரு குழுவிலும் ஒன்றுக்கு மேல் தேர்ந்தெடுக்கலாம்.",
  "You can have {n} lists at most.": "அதிகபட்சம் {n} பட்டியல்கள் வைத்திருக்கலாம்.",
  "You can save {n} horses at most.": "அதிகபட்சம் {n} குதிரைகளைச் சேமிக்கலாம்.",
@@ -716,6 +720,8 @@
  "{n} inches ({cm} cm)": "{n} அங்குலம் ({cm} செ.மீ.)",
  "{n} of {all} details added": "{all} விவரங்களில் {n} சேர்க்கப்பட்டன",
  "{n} of {all} parts of your farm page are ready": "உங்கள் பண்ணைப் பக்கத்தில் {all} பகுதிகளில் {n} தயார்",
+ "{n} or more": "{n} அல்லது அதற்கு மேல்",
  "{n} verified by the mare owner": "பெண் குதிரை உரிமையாளர் {n} உறுதி செய்தார்",
- "{n} verified by the stallion owner": "ஆண் குதிரை உரிமையாளர் {n} உறுதி செய்தார்"
+ "{n} verified by the stallion owner": "ஆண் குதிரை உரிமையாளர் {n} உறுதி செய்தார்",
+ "{n} years": "{n} ஆண்டுகள்"
 }

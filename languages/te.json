@@ -419,6 +419,7 @@
  "Photos": "ఫోటోలు",
  "Please log in first.": "ముందు లాగిన్ కండి.",
  "Please wait.": "దయచేసి వేచి ఉండండి.",
+ "Press Search to look for this.": "దీని కోసం \"వెతకండి\" నొక్కండి.",
  "Previous": "వెనుకకు",
  "Previous photo": "మునుపటి ఫోటో",
  "Privacy": "గోప్యత",
@@ -612,8 +613,10 @@
  "Type the colour.": "రంగు రాయండి.",
  "Under 2 years": "2 సంవత్సరాల లోపు",
  "Under 58 inches": "58 అంగుళాల కంటే తక్కువ",
+ "Under {n}": "{n} కంటే తక్కువ",
  "Undo the sale": "అమ్మకం రద్దు చేయండి",
  "Undo the sale to {name}?": "{name} పేరుకు జరిగిన అమ్మకాన్ని రద్దు చేయాలా?",
+ "Up to {n}": "{n} వరకు",
  "Update": "మార్చండి",
  "Use a password of at least 8 characters.": "కనీసం 8 అక్షరాల పాస్‌వర్డ్ వాడండి.",
  "Verified": "ధృవీకరించబడింది",
@@ -656,6 +659,7 @@
  "Yes, undo": "అవును, రద్దు చేయండి",
  "You already have a list with this name.": "ఈ పేరుతో ఇప్పటికే జాబితా ఉంది.",
  "You are welcome to visit us. Please call before coming, best between": "మమ్మల్ని కలవడానికి రావచ్చు. వచ్చే ముందు కాల్ చేయండి, సరైన సమయం:",
+ "You can also write a sentence, such as: black stallion in Rajasthan under 25,000": "ఇంగ్లీషులో వాక్యంగా కూడా రాయవచ్చు, ఉదా: black stallion in Rajasthan under 25,000",
  "You can choose more than one in each group.": "ప్రతి గుంపులో ఒకటి కంటే ఎక్కువ ఎంచుకోవచ్చు.",
  "You can have {n} lists at most.": "మీరు గరిష్ఠంగా {n} జాబితాలు ఉంచుకోవచ్చు.",
  "You can save {n} horses at most.": "మీరు గరిష్ఠంగా {n} గుర్రాలను సేవ్ చేయవచ్చు.",
@@ -716,6 +720,8 @@
  "{n} inches ({cm} cm)": "{n} అంగుళాలు ({cm} సెం.మీ.)",
  "{n} of {all} details added": "{all}లో {n} వివరాలు చేరాయి",
  "{n} of {all} parts of your farm page are ready": "మీ ఫారం పేజీలో {all}లో {n} భాగాలు సిద్ధం",
+ "{n} or more": "{n} లేదా ఎక్కువ",
  "{n} verified by the mare owner": "ఆడ గుర్రం యజమాని {n} నిర్ధారించారు",
- "{n} verified by the stallion owner": "మగ గుర్రం యజమాని {n} నిర్ధారించారు"
+ "{n} verified by the stallion owner": "మగ గుర్రం యజమాని {n} నిర్ధారించారు",
+ "{n} years": "{n} సంవత్సరాలు"
 }

@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation'
 import { useRef, useState, type ReactNode } from 'react'
 import { COLOURS, coatUrl } from '@/domain/colours'
-import { AGES, HEIGHTS, KINDS, NO_FILTERS, districtKey, filterUrl, readFilters, toggle, type Filters as F } from '@/domain/search'
+import { AGES, BETWEEN, HEIGHTS, KINDS, NO_FILTERS, districtKey, filterUrl, readFilters, toggle, type Filters as F } from '@/domain/search'
 import { Icon } from './Icon'
 import { useT } from './Language'
 
@@ -29,6 +29,7 @@ export function Filters({ now, count, areas }: { now: F; count: number; areas: {
       <fieldset className="coats"><legend>{t('Colour')}</legend>{COLOURS.map(c =>
         // eslint-disable-next-line @next/next/no-img-element
         <label key={c.id}><input type="checkbox" name="colour" value={c.id} defaultChecked={now.colour.includes(c.id)} /><img src={coatUrl(c.id, '-s')} alt="" width={320} height={314} loading="lazy" decoding="async" /><b>{t(c.name)}</b></label>)}</fieldset>
+      {BETWEEN.map(k => now[k] ? <input key={k} type="hidden" name={k} value={now[k]} /> : null)}
       <Tick name="dna" on={now.dna}>{t('DNA verified')}</Tick>
       <footer><button type="button" className="quiet" onClick={() => go({ ...NO_FILTERS, q: now.q })}>{t('Clear all')}</button><button>{t('Show horses')}</button></footer></form></dialog></>
 }

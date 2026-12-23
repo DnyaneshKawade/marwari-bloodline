@@ -419,6 +419,7 @@
  "Photos": "ਫੋਟੋਆਂ",
  "Please log in first.": "ਪਹਿਲਾਂ ਲੌਗ ਇਨ ਕਰੋ।",
  "Please wait.": "ਕਿਰਪਾ ਕਰਕੇ ਉਡੀਕ ਕਰੋ।",
+ "Press Search to look for this.": "ਇਸਨੂੰ ਲੱਭਣ ਲਈ \"ਲੱਭੋ\" ਦਬਾਓ।",
  "Previous": "ਪਿੱਛੇ",
  "Previous photo": "ਪਿਛਲੀ ਫ਼ੋਟੋ",
  "Privacy": "ਨਿੱਜਤਾ",
@@ -612,8 +613,10 @@
  "Type the colour.": "ਰੰਗ ਲਿਖੋ।",
  "Under 2 years": "2 ਸਾਲ ਤੋਂ ਘੱਟ",
  "Under 58 inches": "58 ਇੰਚ ਤੋਂ ਘੱਟ",
+ "Under {n}": "{n} ਤੋਂ ਘੱਟ",
  "Undo the sale": "ਵਿਕਰੀ ਵਾਪਸ ਲਓ",
  "Undo the sale to {name}?": "{name} ਨੂੰ ਹੋਈ ਵਿਕਰੀ ਵਾਪਸ ਲੈਣੀ ਹੈ?",
+ "Up to {n}": "{n} ਤੱਕ",
  "Update": "ਬਦਲੋ",
  "Use a password of at least 8 characters.": "ਘੱਟੋ-ਘੱਟ 8 ਅੱਖਰਾਂ ਦਾ ਪਾਸਵਰਡ ਰੱਖੋ।",
  "Verified": "ਤਸਦੀਕ ਹੋਇਆ",
@@ -656,6 +659,7 @@
  "Yes, undo": "ਹਾਂ, ਵਾਪਸ ਲਓ",
  "You already have a list with this name.": "ਇਸ ਨਾਂ ਦੀ ਸੂਚੀ ਪਹਿਲਾਂ ਹੀ ਹੈ।",
  "You are welcome to visit us. Please call before coming, best between": "ਤੁਸੀਂ ਸਾਨੂੰ ਮਿਲਣ ਆ ਸਕਦੇ ਹੋ। ਆਉਣ ਤੋਂ ਪਹਿਲਾਂ ਕਾਲ ਕਰੋ, ਸਹੀ ਸਮਾਂ:",
+ "You can also write a sentence, such as: black stallion in Rajasthan under 25,000": "ਤੁਸੀਂ ਹਿੰਦੀ ਜਾਂ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ ਪੂਰਾ ਵਾਕ ਵੀ ਲਿਖ ਸਕਦੇ ਹੋ, ਜਿਵੇਂ: Rajasthan mein kala ghoda 25,000 tak",
  "You can choose more than one in each group.": "ਹਰ ਸਮੂਹ ਵਿੱਚ ਇੱਕ ਤੋਂ ਵੱਧ ਚੁਣ ਸਕਦੇ ਹੋ।",
  "You can have {n} lists at most.": "ਤੁਸੀਂ ਵੱਧ ਤੋਂ ਵੱਧ {n} ਸੂਚੀਆਂ ਬਣਾ ਸਕਦੇ ਹੋ।",
  "You can save {n} horses at most.": "ਤੁਸੀਂ ਵੱਧ ਤੋਂ ਵੱਧ {n} ਘੋੜੇ ਸੇਵ ਕਰ ਸਕਦੇ ਹੋ।",
@@ -716,6 +720,8 @@
  "{n} inches ({cm} cm)": "{n} ਇੰਚ ({cm} ਸੈਮੀ)",
  "{n} of {all} details added": "{all} ਵਿੱਚੋਂ {n} ਜਾਣਕਾਰੀਆਂ ਭਰੀਆਂ ਹਨ",
  "{n} of {all} parts of your farm page are ready": "ਤੁਹਾਡੇ ਫਾਰਮ ਪੇਜ ਦੇ {all} ਵਿੱਚੋਂ {n} ਹਿੱਸੇ ਤਿਆਰ ਹਨ",
+ "{n} or more": "{n} ਜਾਂ ਵੱਧ",
  "{n} verified by the mare owner": "ਘੋੜੀ ਦੇ ਮਾਲਕ ਨੇ {n} ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ",
- "{n} verified by the stallion owner": "ਨਰ ਘੋੜੇ ਦੇ ਮਾਲਕ ਨੇ {n} ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ"
+ "{n} verified by the stallion owner": "ਨਰ ਘੋੜੇ ਦੇ ਮਾਲਕ ਨੇ {n} ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ",
+ "{n} years": "{n} ਸਾਲ"
 }
