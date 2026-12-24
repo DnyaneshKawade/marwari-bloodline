@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { Icon } from './Icon'
 import { useT } from './Language'
 import { Share } from './Share'
+import { noteShare } from '@/server/actions/share'
 
 /** On a phone an answer can get lost on the way without an error. Then waiting longer does not help, but asking again does. */
 const PATIENCE = 12_000
@@ -32,8 +33,8 @@ export function ShareHorse({ card, file, title, text, url, round }: { card: stri
   return <><button type="button" className={round ? 'ghost round' : 'ghost'} aria-label={round ? t('Share') : undefined} onPointerDown={() => void load()} onClick={open}><Icon name="share" />{round ? null : t('Share')}</button>
     <dialog ref={box} className="confirm sharing" aria-label={t('Share')} onClick={e => { if (e.target === box.current) box.current.close() }}><div>
       <div className="sharecard" aria-busy={!picture && !failed}>{picture ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={picture.src} alt={title} width={1080} height={1920} /> : failed ? <p role="alert">{t('The picture could not be made.')} <button type="button" className="link" onClick={() => void load()}>{t('Try again')}</button></p> : <p role="status">{t('Making the picture...')}</p>}</div>
-      {send ? <button type="button" onClick={() => { navigator.share({ files: [picture.file], title, text: `${text}\n${url}` }).catch(() => {}) }}><Icon name="share" />{t('Share picture')}</button> : null}
-      {picture ? <a className={send ? 'ghost' : 'btn'} href={picture.src} download={file}>{t('Save picture')}</a> : null}
-      <Share title={title} text={text} url={url} label={t('Share the link')} />
+      {send ? <button type="button" onClick={() => { navigator.share({ files: [picture.file], title, text: `${text}\n${url}` }).then(noteShare).catch(() => {}) }}><Icon name="share" />{t('Share picture')}</button> : null}
+      {picture ? <a className={send ? 'ghost' : 'btn'} href={picture.src} download={file} onClick={() => void noteShare().catch(() => {})}>{t('Save picture')}</a> : null}
+      <Share title={title} text={text} url={url} label={t('Share the link')} onDone={() => void noteShare().catch(() => {})} />
       <button type="button" className="quiet" onClick={() => box.current?.close()}>{t('Close')}</button></div></dialog></>
 }

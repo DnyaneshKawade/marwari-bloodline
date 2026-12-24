@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { FirstSteps } from '@/components/FirstSteps'
 import { Icon } from '@/components/Icon'
 import { MoreNews } from '@/components/MoreNews'
 import { NewsList, ToFollow } from '@/components/News'
 import { SearchBox } from '@/components/Search'
 import { Cards, showDate } from '@/components/ui'
 import { Welcome } from '@/components/Welcome'
+import { called } from '@/domain/breeding'
 import { seesAll } from '@/domain/access'
 import { NO_FILTERS, filterUrl, readFilters } from '@/domain/search'
 import { getMe } from '@/server/auth'
@@ -13,6 +15,7 @@ import { getT } from '@/server/language'
 import { mailReady } from '@/server/mail'
 import { onlyPasswords } from '@/server/ways'
 import { waitingCount } from '@/server/queries/approvals'
+import { beginningOf, goodNews } from '@/server/queries/beginning'
 import { farmsToFollow, followedBy, maresDue, newestHorses, newsFor } from '@/server/queries/news'
 import { askedOf } from '@/server/queries/requests'
 
@@ -28,15 +31,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const me = await getMe()
   if (!me || !seesAll(me)) return <Welcome q="" to={null} />
   const shown = Math.min(MOST, Math.max(STEP, Math.trunc(+(many(s.news)[0] ?? 0)) || 0))
-  const [t, waiting, asked, due, farms, found] = await Promise.all([getT(), waitingCount(me), askedOf(me.id, 'pending'), maresDue(me.id), followedBy(me.id), newsFor(me.id, shown + 1)])
+  const [t, waiting, asked, due, farms, found, begun, good] = await Promise.all([getT(), waitingCount(me), askedOf(me.id, 'pending'), maresDue(me.id), followedBy(me.id), newsFor(me.id, shown + 1), me.role === 'admin' ? null : beginningOf(me.id), goodNews(me.id)])
   const news = found.slice(0, shown), others = news.length ? [] : await farmsToFollow(me.id), newest = !news.length && others.length < FEW_FARMS ? await newestHorses(8) : [], approvals = waiting - asked.length
-  const todo = (to: string, icon: 'bell' | 'calendar' | 'chat' | 'lock', name: string, note?: string) => <li key={to + name}><Link href={to} prefetch={false}><Icon name={icon} /><span><b>{name}</b>{note ? <small>{note}</small> : null}</span><Icon name="next" size={20} /></Link></li>
+  const todo = (to: string, icon: 'award' | 'bell' | 'calendar' | 'chat' | 'lock', name: string, note?: string) => <li key={to + name}><Link href={to} prefetch={false}><Icon name={icon} /><span><b>{name}</b>{note ? <small>{note}</small> : null}</span><Icon name="next" size={20} /></Link></li>
   const todos = [!onlyPasswords && !me.sure && !me.look && todo('/settings#login', 'lock', t(mailReady ? 'Add your email to log in with' : 'Connect Google'), t('Then you need no password.')),
     approvals > 0 && todo('/approvals', 'bell', approvals === 1 ? t('An approval is waiting for you') : t('{n} approvals are waiting for you', { n: approvals })),
     asked.length > 0 && todo('/approvals', 'chat', `${t('Covering requests')}: ${asked.length}`, asked.slice(0, 3).map(a => `${a.mare}, ${a.stallion}`).join('; ')),
+    ...good.map(g => todo(`/horse/${g.id}#share`, 'award', t('Good news about {name}', { name: called(g, t) }), t('Share it with a picture.'))),
     ...due.map(m => todo(`/horse/${m.id}`, 'calendar', t('Foal expected soon: {mare}', { mare: m.name }), t('Expected date: {date}', { date: showDate(m.due) })))].filter(Boolean)
   return <div className="w page home"><h1 className="sr">{t('Home')}</h1><SearchBox />
     <div className="row"><Link className="ghost" href="/horses"><Icon name="list" />{t('All horses')}</Link><Link className="ghost" href="/ask"><Icon name="ask" />{t('Ask the studbook')}</Link></div>
+    {begun ? <FirstSteps at={begun} /> : null}
     {todos.length ? <section><h2>{t('For you')}</h2><ul className="todos">{todos}</ul></section> : null}
     {news.length ? <section><h2>{t('New at the farms you follow')}</h2><NewsList news={news} />{found.length > shown && shown < MOST ? <MoreNews n={shown + STEP}>{t('More news')}</MoreNews> : null}</section>
       : farms.length ? <p>{t('Nothing new in the last six months. New horses, foals, photos and show wins will show here.')}</p> : null}
