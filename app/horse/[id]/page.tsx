@@ -22,6 +22,7 @@ import { SaveButton, SavedLine } from '@/components/Save'
 import { Reach } from '@/components/Reach'
 import { ShareHorse } from '@/components/ShareHorse'
 import { ShortHorse } from '@/components/ShortHorse'
+import { Showcase } from '@/components/Showcase'
 import { Story } from '@/components/Story'
 import { DNA, DnaMark, Face, FarmTick, Mark, OWNER_SAYS, Owner, OwnerMark, Tiles, showDate } from '@/components/ui'
 import { Tabs } from '@/components/Tabs'
@@ -52,30 +53,33 @@ import { follows } from '@/server/queries/farm'
 import { changesOf } from '@/server/queries/log'
 import { joinedInto } from '@/server/queries/joins'
 import { getPerson } from '@/server/queries/people'
+import { horsePath, isShared, shareCode } from '@/server/share'
 import { siteUrl } from '@/server/site'
 
 /** So many foals, and brothers and sisters, come at once. The rest come when asked. */
 const FEW = 12, KIN = 8, NEWEST = 5
-type P = { params: Promise<{ id: string }>; searchParams: Promise<{ foals?: string | string[]; added?: string | string[] }> }
-export async function generateMetadata({ params }: P): Promise<Metadata> {
-  const h = await getHorse(+(await params).id)
-  if (!h || h.hold || !await mayOpen('horse', String(h.id))) return { title: 'Horse' }
+type P = { params: Promise<{ id: string }>; searchParams: Promise<{ foals?: string | string[]; added?: string | string[]; s?: string | string[] }> }
+export async function generateMetadata({ params, searchParams }: P): Promise<Metadata> {
+  const h = await getHorse(+(await params).id), { s } = await searchParams, code = h && typeof s === 'string' && await isShared(h.id, s) ? s : ''
+  if (!h || h.hold || !code && !await mayOpen('horse', String(h.id))) return { title: 'Horse' }
   // Apps that preview a link are visitors too, so this says no more than the short page.
   const by = parentsLine(h), description = `${kind(h)}, ${colourIn(s => s, h.colour, h.colour_name)}.${by ? ` By ${by}.` : ''}`
-  return { title: called(h), description, openGraph: { title: `${called(h)} · ${publicId(h.id)}`, description, url: `/horse/${h.id}`, images: [{ url: cardUrl(h, 'wide', 'en'), width: 1200, height: 630, alt: called(h) }] }, twitter: { card: 'summary_large_image' } }
+  return { title: called(h), description, openGraph: { title: `${called(h)} · ${publicId(h.id)}`, description, url: horsePath(h.id, code), images: [{ url: cardUrl(h, 'wide', 'en'), width: 1200, height: 630, alt: called(h) }] }, twitter: { card: 'summary_large_image' } }
 }
 export default async function HorsePage({ params, searchParams }: P) {
   const asked = await searchParams
   const [h, me] = await Promise.all([getHorse(+(await params).id), getMe()])
   if (!h) { const into = await joinedInto(+(await params).id); if (into) redirect('/horse/' + into) }
   if (!h || !canSee(me, h)) notFound()
+  // A shared link opens this one horse only, so it does not count towards the limit. Many phones in India share one address.
+  if (!h.hold && (!me || !seesHorse(me, h)) && await isShared(h.id, asked.s)) return <Showcase h={h} />
   if (!(me && isOwner(me, h)) && !await mayOpen('horse', String(h.id))) return <Enough next={`/horse/${h.id}`} />
   if (!me || !seesHorse(me, h)) return <ShortHorse h={h} />
   const type = typeof asked.foals === 'string' && Object.hasOwn(KINDS, asked.foals) ? asked.foals as Kind : undefined, most = type || asked.foals === 'all' ? 500 : FEW
   const t = await getT(), active = me.status === 'active', edit = active && canEdit(me, h), owner = active && isOwner(me, h), sql = db(), admin = active && me.role === 'admin'
   const [parents, nodes, foals, n, report, kin, history, foal, photos, lister, [move], [claim], shows, keeper, followed, breeder, [sale], changes, fairs, videos, posts] = await Promise.all([parentsOf([h.id]), ancestorsOf(h.id, GENERATIONS), foalsOf(h.id, most, type), foalCounts(h.id), foalReport(h.id), siblingHorses(h.id, KIN), ownersOf(h.id), h.sex === 'female' ? pregnancyOf(h.id) : null, filesOf(h.id, 'photo'),
     h.listed_by !== h.owner_id ? getPerson(h.listed_by) : null, edit ? sql<{ name: string; from_id: number }[]>`select p.name, t.from_id from transfers t join people p on p.id = t.to_id where horse_id = ${h.id}` : [], sql`select 1 from claims where horse_id = ${h.id}`, showsOf(h.id), h.owner_id ? getPerson(h.owner_id) : null, h.owner_id ? follows(me.id, h.owner_id) : false, breederOfHorse(h.id), active ? sql<{ phone: string | null }[]>`select phone from sales where horse_id = ${h.id} and to_id = ${h.owner_id} and (by_id = ${me.id} or ${admin})` : [], changesOf(h.id), edit ? begunFairs(today()) : [], videosOf({ horse: h.id }), postsOf(h.id)])
-  const id = <input type="hidden" name="horse" value={h.id} />, path = `/horse/${h.id}`, url = siteUrl + path, years = ageShown(h, today()), wins = shows.filter(s => s.status === 'verified').length
+  const id = <input type="hidden" name="horse" value={h.id} />, path = `/horse/${h.id}`, code = await shareCode(h.id), url = siteUrl + horsePath(h.id, code), years = ageShown(h, today()), wins = shows.filter(s => s.status === 'verified').length
 
   const proof = (role: 'sire' | 'dam'): ReactNode => {
     const l = parents.find(p => p.role === role), n = nodes.find(x => x.path === role[0])
@@ -96,9 +100,9 @@ export default async function HorsePage({ params, searchParams }: P) {
     const look = l.status === 'verified' ? 'yes' : l.status === 'rejected' ? 'no' : 'wait', body = <><Icon name={look === 'yes' ? 'check' : look === 'no' ? 'x' : 'dash'} size={14} /><span>{word} <b>{called(k, t)}</b>{look === 'yes' ? <span className="sr"> {t('Verified')}</span> : <small> {t(look === 'no' ? 'Rejected' : 'Not verified')}</small>}</span></>
     return k.held && !admin ? <span className={'mark ' + look}>{body}</span> : <Link className={'mark ' + look} href={`/horse/${k.id}`} prefetch={false}>{body}</Link>
   }
-  const hello = `${t(h.for_sale && !h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about buying this horse.' : h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about a covering.' : 'Hello, I saw {name} on Marwari Studbook.', { name: called(h, t) })} ${url}`
+  const hello = `${t(h.for_sale && !h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about buying this horse.' : h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about a covering.' : 'Hello, I saw {name} on Marwari Studbook.', { name: called(h, t) })} ${siteUrl}${path}`
   const reach = active && !owner && h.owner_id && h.owner_contact ? h.owner_id : null, unclaimed = !h.owner_member && !h.hold && !sale && !edit
-  const share = { card: cardUrl(h, 'story', (await getWords()).language), file: `marwari-studbook-${h.id}.jpg`, title: called(h, t), text: `${called(h, t)}, ${publicId(h.id)}`, url }
+  const share = { card: cardUrl(h, 'story', (await getWords()).language, code), file: `marwari-studbook-${h.id}.jpg`, title: called(h, t), text: `${called(h, t)}, ${publicId(h.id)}`, url }
   const counts: Count[] = [{ n: n.all.toLocaleString('en-IN'), name: t(n.all === 1 ? 'Foal' : 'Foals'), to: n.all ? '#results' : undefined }, { n: wins, name: t(wins === 1 ? 'Show win' : 'Show wins'), to: shows.length || edit ? '#shows' : undefined },
     ...years ? [{ n: years.n, name: t(years.unit === 'year' ? years.n === 1 ? 'Year old' : 'Years old' : years.n === 1 ? 'Month old' : 'Months old'), to: '#details' }] : h.born ? [{ n: h.born.slice(0, 4), name: t('Born'), to: '#details' }] : []]
 

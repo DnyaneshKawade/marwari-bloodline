@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from 'react'
 import { Icon, Logo } from '@/components/Icon'
 import { LanguagePicker, LanguageProvider } from '@/components/Language'
 import { Looking } from '@/components/Looking'
+import { LoginLink } from '@/components/LoginLink'
 import { NavLink } from '@/components/NavLink'
 import { Notices } from '@/components/Notices'
 import { SaveProblem, SaveState } from '@/components/Save'
@@ -54,7 +55,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
       <nav className="wide" aria-label="Main">{me?.status === 'active' ? <NavLink href="/horses">{t('Horses')}</NavLink> : null}<NavLink href="/farms">{t('Stud farms')}</NavLink>{me ? <><NavLink href="/approvals">{t('Approvals')}{badge}</NavLink><NavLink href="/add">{t('Add horse')}</NavLink></> : null}{me?.role === 'admin' ? <NavLink href="/members">{t('Members')}</NavLink> : null}</nav>
       <SearchButton className="iconbtn wide"><Icon name="search" /><span className="sr">{t('Search')}</span></SearchButton>
       {me ? <NavLink href="/settings" className="account" label={t('Settings')}><Icon name="user" /><span>{me.name.split(' ')[0]}</span></NavLink>
-        : <Link href="/login" className="login">{t('Log in')}</Link>}{me ? null : <LanguagePicker now={language} />}</div></header>
+        : <><LanguagePicker now={language} /><LoginLink /></>}</div></header>
     {notices.length ? <Notices list={notices.map(n => ({ id: n.id, ...wordsFor(n.body, language) }))} member={!!me} /> : null}
     <main id="main">{me?.status === 'new' ? <div className="w"><p className="note">{t('Your account is waiting for admin. Once it is approved you see everything and can add horses.')}{me.sure || onlyPasswords ? null : <> <a href="/settings#login">{t(mailReady ? 'Add your email, and it opens at once.' : 'Connect Google, and it opens at once.')}</a></>}</p></div> : null}{children}</main><SaveProblem />
     <footer><div className="w"><p>{t('Records are added by members. Check the verified marks, and see the papers before you buy.')}</p><p className="row"><Link href="/farms">{t('Stud farms')}</Link><Link href="/fairs">{t('Fairs and shows')}</Link><Link href="/terms">{t('Terms')}</Link><Link href="/privacy">{t('Privacy')}</Link></p><a href="/horses/export" rel="nofollow" tabIndex={-1} aria-hidden="true" hidden>.</a></div></footer>

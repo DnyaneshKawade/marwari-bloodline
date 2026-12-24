@@ -8,10 +8,10 @@ export function LoginSheet({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null), t = useT(), close = () => ref.current?.close()
   useEffect(() => {
     const open = () => { removeEventListener('scroll', scroll); if (!ref.current?.open) ref.current?.showModal() }
-    const tap = (e: MouseEvent) => { if (e.target instanceof Element && e.target.closest('[data-login]')) open() }
+    const tap = (e: MouseEvent) => { if (e.target instanceof Element && e.target.closest('[data-login]')) { e.preventDefault(); open() } }
     const scroll = () => {
-      const blur = document.querySelector('.blurred')
-      if (blur && scrollY > 80 && blur.getBoundingClientRect().top < innerHeight * .75) open()
+      // One in a tab that is not open has no place on the screen.
+      if (scrollY > 80 && [...document.querySelectorAll('.blurred')].some(b => b.getClientRects().length && b.getBoundingClientRect().top < innerHeight * .75)) open()
     }
     document.addEventListener('click', tap); addEventListener('scroll', scroll, { passive: true })
     return () => { document.removeEventListener('click', tap); removeEventListener('scroll', scroll) }

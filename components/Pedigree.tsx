@@ -17,7 +17,8 @@ const smallest = (gens: number) => gens > START ? START / gens : 1
 /** Four generations start so that they fit a phone. With more, the names stay readable and the tree is moved about. */
 const first = (gens: number) => gens > START && onPhone() ? 0.75 : 1
 
-export function Pedigree({ id, name, nodes, edit, seeHeld }: { id: number; name: string; nodes: Node[]; edit: boolean; seeHeld: boolean }) {
+/** login: for a visitor, where a tap on any horse leads instead of its page. */
+export function Pedigree({ id, name, nodes, edit, seeHeld, login }: { id: number; name: string; nodes: Node[]; edit: boolean; seeHeld: boolean; login?: string }) {
   const t = useT(), deepest = Math.max(0, ...nodes.map(n => n.path.length)), [gens, setGens] = useState(START), [large, setLarge] = useState(false)
   const [least, setLeast] = useState(1), { box, zoom, zoomTo } = usePinchZoom(least)
   const show = (g: number) => { setGens(g); setLeast(smallest(g)); zoomTo(first(g), smallest(g)) }
@@ -70,6 +71,6 @@ export function Pedigree({ id, name, nodes, edit, seeHeld }: { id: number; name:
       const sure = n.status === 'verified', shut = n.held && !seeHeld, look = `kin ${shape(span)}`
       const body = <><span className="kinpic"><Portrait h={n} thumb /></span><b>{called(n, t)}</b><small className="rel"><span>{ancestorName(t, p)}</span>{n.year ? <span className="yr">{n.year}</span> : null}</small>
         <small className={sure ? 'sure' : 'unsure'}>{t(n.status === 'rejected' ? 'Rejected' : n.held ? 'Admin is checking' : sure ? 'Verified' : 'Not verified')}</small>{shut ? null : <span className="kingo"><Icon name="next" size={18} /></span>}</>
-      return <li key={p} className={cls} style={at}>{shut ? <span className={look}>{body}</span> : <Link className={look} href={`/horse/${n.id}`} prefetch={false}>{body}</Link>}</li>
+      return <li key={p} className={cls} style={at}>{shut ? <span className={look}>{body}</span> : login ? <a className={look} href={login} data-login>{body}</a> : <Link className={look} href={`/horse/${n.id}`} prefetch={false}>{body}</Link>}</li>
     })}</ul></div></div>
 }

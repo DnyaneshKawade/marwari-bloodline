@@ -5,10 +5,13 @@ import { called } from '@/domain/breeding'
 import type { Glance } from '@/domain/types'
 import { getT } from '@/server/language'
 
-/** A few horses for somebody who is not logged in. */
-export async function Teaser({ rows }: { rows: Glance[] }) {
+/** A few horses for somebody who is not logged in. login: a tap asks for the login instead of opening the short page. */
+export async function Teaser({ rows, login }: { rows: Glance[]; login?: string }) {
   const t = await getT()
-  return <div className="tiles teaser">{rows.map((h, i) => <Link key={h.id} className="tile" href={`/horse/${h.id}`} prefetch={false}><Portrait h={h} eager={i < 4} /><span><b>{called(h, t)}</b></span></Link>)}</div>
+  return <div className="tiles teaser">{rows.map((h, i) => {
+    const body = <><Portrait h={h} eager={!login && i < 4} /><span><b>{called(h, t)}</b></span></>
+    return login ? <a key={i} className="tile" href={login} data-login>{body}</a> : <Link key={h.id} className="tile" href={`/horse/${h.id}`} prefetch={false}>{body}</Link>
+  })}</div>
 }
 
 /** What comes next, out of focus. It is always the same painted horse, because anybody can take a blur off a real photo. A tap asks for the login. */
