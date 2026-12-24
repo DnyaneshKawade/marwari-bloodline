@@ -64,7 +64,9 @@ export const pregnancyOf = async (id: number) => (await db()<{ stallion_id: numb
 
 export const showsOf = (id: number) => db()<Show[]>`select id, show, place, year, class, result, status, fair_id from shows where horse_id = ${id} order by year desc, id desc`
 
-export const filesOf = (id: number, kind: string) => db()<{ id: string; mime: string; cover: boolean; side: Side | null }[]>`select id, mime, cover, side from files where horse_id = ${id} and kind = ${kind} order by cover desc, array_position(array['left', 'right', 'front', 'back'], side), created_at desc`
+/** The newest DNA report, when everyone may open it. */
+export const openReport = async (h: Horse) => h.hold || h.dna === 'none' ? null : (await db()<{ id: string }[]>`select id from (select id, open from files where horse_id = ${h.id} and kind = 'dna' order by created_at desc limit 1) f where open`)[0]?.id ?? null
+export const filesOf = (id: number, kind: string) => db()<{ id: string; mime: string; cover: boolean; side: Side | null; open: boolean }[]>`select id, mime, cover, side, open from files where horse_id = ${id} and kind = ${kind} order by cover desc, array_position(array['left', 'right', 'front', 'back'], side), created_at desc`
 
 /** The breeder of a horse, or null when not known. A blocked member's page is closed, so they are not linked. */
 export const breederOfHorse = async (id: number) => (await db()<{ id: number; name: string; farm: string; member: boolean }[]>`

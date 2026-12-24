@@ -6,7 +6,7 @@ import { Portrait } from './Portrait'
 import { Story } from './Story'
 import { Tabs } from './Tabs'
 import { Blurred, Teaser } from './Teaser'
-import { AdminTag, DnaMark, Face, FarmTick, Mark } from './ui'
+import { AdminTag, DnaMark, Face, FarmTick, Mark, ReportLink } from './ui'
 import { publicId, withoutNumbers } from '@/domain/access'
 import { called, kind } from '@/domain/breeding'
 import { cm } from '@/domain/height'
@@ -15,12 +15,12 @@ import { SHOWN } from '@/domain/showcase'
 import { rupees } from '@/domain/stud'
 import type { Horse } from '@/domain/types'
 import { getT } from '@/server/language'
-import { ancestorsOf, filesOf, foalsOf, showsOf } from '@/server/queries/horses'
+import { ancestorsOf, filesOf, foalsOf, openReport, showsOf } from '@/server/queries/horses'
 import { getPerson } from '@/server/queries/people'
 
-/** A horse as its owner wants to show it to somebody without a login: for links and QR codes that a member shared. Whatever leads further asks for a login. Numbers, the typed address, the microchip and the DNA report are not sent. */
+/** A horse as its owner wants to show it to somebody without a login: for links and QR codes that a member shared. Whatever leads further asks for a login. Numbers, the typed address and the microchip are not sent. */
 export async function Showcase({ h }: { h: Horse }) {
-  const [t, tree, foals, shows, photos, owner] = await Promise.all([getT(), ancestorsOf(h.id, 3), foalsOf(h.id, SHOWN), showsOf(h.id), filesOf(h.id, 'photo'), h.owner_id && h.owner_member ? getPerson(h.owner_id) : null])
+  const [t, tree, foals, shows, photos, owner, report] = await Promise.all([getT(), ancestorsOf(h.id, 3), foalsOf(h.id, SHOWN), showsOf(h.id), filesOf(h.id, 'photo'), h.owner_id && h.owner_member ? getPerson(h.owner_id) : null, openReport(h)])
   const here = `/horse/${h.id}`, login = `/login?next=${encodeURIComponent(here)}`, all = foals[0]?.of ?? 0
   // The numbers of other horses stay here, so the page does not say where to go on.
   const nodes = tree.map(n => ({ ...n, id: 0 })), home = h.at_state ? [h.at_district, h.at_state] : owner ? [owner.district, owner.state] : [], place = home.filter(Boolean).join(', ')
@@ -40,7 +40,7 @@ export async function Showcase({ h }: { h: Horse }) {
   return <article className="w page horse short"><div className="clearpic"><Portrait h={h} eager /></div>
     <div className="proname"><div><h1>{called(h, t)}</h1><p className="what">{[t(kind(h)), colourIn(t, h.colour, h.colour_name)].join(' · ')} · <span className="whole">{publicId(h.id)}</span></p></div></div>
     {owner ? <a className="ownline" href={login} data-login><Face p={owner} /><span>{t('Owner')} <b>{owner.farm || owner.name}</b>{owner.farm_check ? <FarmTick /> : null}{owner.district ? <small> · {owner.district}</small> : null}</span></a> : null}
-    <div className="marks">{parent('sire')}{parent('dam')}<DnaMark h={h} /><AdminTag h={h} /></div>
+    <div className="marks">{parent('sire')}{parent('dam')}<DnaMark h={h} /><ReportLink id={report} /><AdminTag h={h} /></div>
     {h.at_stud ? offer(t('Available for stud service'), h.stud_fee, h.stud_note) : null}{h.for_sale ? offer(t('For sale'), h.sale_price, h.sale_note) : null}
     {owner?.contact ? <div className="proacts"><a className="btn" href={login} data-login><Icon name="chat" />{t('Message')}</a></div> : null}
     <Tabs tabs={tabs} label={called(h, t)} /><Locked next={here} sheet>{t('Log in to see the full bloodline, all foals and other horses.')}</Locked></article>

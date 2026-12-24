@@ -23,6 +23,11 @@ type Look = 'yes' | 'wait' | 'no'
 export const Mark = ({ look, children }: { look: Look; children: ReactNode }) => <span className={'mark ' + look}><Icon name={look === 'yes' ? 'check' : look === 'no' ? 'x' : 'dash'} size={14} />{children}</span>
 export const DNA = { none: ['wait', 'DNA not verified'], sent: ['wait', 'DNA report sent, not checked yet'], verified: ['yes', 'DNA verified'], mismatch: ['no', 'DNA did not match'] } as const
 export const DnaMark = async ({ h }: { h: Horse }) => <Mark look={DNA[h.dna][0]}>{(await getT())(DNA[h.dna][1])}</Mark>
+/** Opens the DNA report itself. */
+export async function ReportLink({ id }: { id: string | null }) {
+  const t = await getT()
+  return id ? <a className="mark openreport" href={`/file/${id}`} target="_blank" rel="noopener noreferrer">{t('Open report')}</a> : null
+}
 /** Who made the entry. It is no proof of anything, so it does not look like a verified mark. */
 export async function AdminTag({ h }: { h: Horse }) {
   const [t, admin] = await Promise.all([getT(), isAdminId(h.listed_by)])
