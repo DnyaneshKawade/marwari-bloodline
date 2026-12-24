@@ -29,6 +29,7 @@ export type Me = { id: number; name: string; farm: string; role: 'member' | 'adm
   helps: 'helper' | 'dna' | null
   /** Google or a code sent by email has confirmed who this is. */ sure?: boolean
   /** In the first days of an account that opened without admin. */ fresh?: boolean
+  /** Not yet noted as here today. */ unseen?: boolean
   /** Set while admin looks at the site as this member. over: the time is up, and the login is admin's own again, but nothing can be saved until they leave. */
   look: { name: string; ends: string; over: boolean } | null }
 /** All that a visitor gets of a horse in a list. */

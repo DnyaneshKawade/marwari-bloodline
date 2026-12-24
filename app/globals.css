@@ -288,3 +288,4 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 @media(max-height:700px){html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)) .welcomeart{display:none}}
 .firststeps{display:grid;gap:12px;max-width:680px}.firststeps p{margin:0}.firststeps progress{width:100%;height:10px;accent-color:var(--yes)}.firststeps ol{display:grid;gap:8px}.firststeps li{display:flex;align-items:center;gap:10px}.firststeps .done{color:var(--mute)}.firststeps .done .icon{color:var(--yes)}.firststeps .btn{justify-self:start}
 .goodnews{max-width:620px;scroll-margin-top:90px}.goodnews li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding-block:8px}.goodnews li+li{border-top:1px solid var(--line)}.goodnews small{display:block;color:var(--mute)}.goodnews li>.icon{color:var(--yes)}
+.added p{margin:6px 0 0;font-weight:400}
