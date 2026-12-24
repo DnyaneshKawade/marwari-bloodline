@@ -30,6 +30,7 @@ import { canEdit, canSee, isOwner, publicId, seesHorse } from '@/domain/access'
 import { ageShown, dueDate, kind, today, called, parentsLine } from '@/domain/breeding'
 import { colourIn } from '@/domain/language'
 import { cm } from '@/domain/height'
+import { momentsOf } from '@/domain/moments'
 import { REPORT_REASONS } from '@/domain/reports'
 import { KINDS, type Kind } from '@/domain/search'
 import { SHOW_CLASSES, SHOW_RESULTS } from '@/domain/shows'
@@ -102,7 +103,8 @@ export default async function HorsePage({ params, searchParams }: P) {
   }
   const hello = `${t(h.for_sale && !h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about buying this horse.' : h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about a covering.' : 'Hello, I saw {name} on Marwari Studbook.', { name: called(h, t) })} ${siteUrl}${path}`
   const reach = active && !owner && h.owner_id && h.owner_contact ? h.owner_id : null, unclaimed = !h.owner_member && !h.hold && !sale && !edit
-  const share = { card: cardUrl(h, 'story', (await getWords()).language, code), file: `marwari-studbook-${h.id}.jpg`, title: called(h, t), text: `${called(h, t)}, ${publicId(h.id)}`, url }
+  const { language } = await getWords(), news = edit && !h.hold ? momentsOf(h, shows, today()) : []
+  const share = { card: cardUrl(h, 'story', language, code), file: `marwari-studbook-${h.id}.jpg`, title: called(h, t), text: `${called(h, t)}, ${publicId(h.id)}`, url }
   const counts: Count[] = [{ n: n.all.toLocaleString('en-IN'), name: t(n.all === 1 ? 'Foal' : 'Foals'), to: n.all ? '#results' : undefined }, { n: wins, name: t(wins === 1 ? 'Show win' : 'Show wins'), to: shows.length || edit ? '#shows' : undefined },
     ...years ? [{ n: years.n, name: t(years.unit === 'year' ? years.n === 1 ? 'Year old' : 'Years old' : years.n === 1 ? 'Month old' : 'Months old'), to: '#details' }] : h.born ? [{ n: h.born.slice(0, 4), name: t('Born'), to: '#details' }] : []]
 
@@ -147,9 +149,11 @@ export default async function HorsePage({ params, searchParams }: P) {
     {h.at_stud ? <div className="offer"><p><b>{t('Available for stud service')}</b><strong>{h.stud_fee ? rupees(h.stud_fee) : t('Ask the owner')}</strong></p>{h.stud_note ? <p>{h.stud_note}</p> : null}{!owner && h.owner_member && !h.hold && active ? <Link className="btn" href={`${path}/request`} prefetch={false}>{t('Request a covering')}</Link> : null}</div> : null}
     {h.for_sale ? <div className="offer" id="sale"><p><b>{t('For sale')}</b><strong>{h.sale_price ? rupees(h.sale_price) : t('Ask the owner')}</strong></p>{h.sale_note ? <p>{h.sale_note}</p> : null}<p>{t('Agree on the sale with the owner directly. Marwari Studbook takes no money.')}</p></div> : null}
     {foal ? <a className="offer" href="#infoal"><p><b>{t('In foal to {name}', { name: called({ name: foal.stallion, late: foal.late }, t) })}</b><strong>{t('Due {date}', { date: showDate(dueDate(foal.covered_on)) })}</strong></p></a> : null}
-    {reach || edit || unclaimed ? <div className="proacts">{reach ? <Reach farm={reach} text={hello} /> : null}
+    {reach || edit || unclaimed ? <div className="proacts" id={edit && !news.length ? 'share' : undefined}>{reach ? <Reach farm={reach} text={hello} /> : null}
       {edit ? <><Link className="ghost" href={`${path}/edit`}><Icon name="edit" />{t('Edit')}</Link>{h.hold ? null : <ShareHorse key={h.id} {...share} />}</> : null}
       {unclaimed ? <a className="ghost" href="#owner">{t('Is this your horse?')}</a> : null}</div> : null}
+    {news.length ? <section className="panel goodnews" id="share"><h2>{t('Good news to share')}</h2><p className="hint">{t('Each makes a picture for WhatsApp or Instagram.')}</p><ul>{news.map(m => <li key={m.key}><Icon name={m.show ? 'award' : 'check'} size={26} /><span><b>{t(m.title)}</b>{m.show ? <small>{m.class ? t(m.class) + ', ' : ''}{m.show}</small> : null}</span>
+      <ShareHorse {...share} card={cardUrl(h, 'story', language, code, m)} file={`marwari-studbook-${h.id}-${m.key}.jpg`} text={`${t(m.title)}${m.show ? ', ' + m.show : ''}: ${share.text}`} /></li>)}</ul></section> : null}
     {edit && done < steps.length ? <p className="hint"><Link href={`${path}/edit`}>{t('{n} of {all} details added', { n: done, all: steps.length })}</Link>. {t('A complete record is easier to trust.')}</p> : null}
       {move ? <div className="panel"><p>{t('Waiting for {name} to accept this horse.', { name: move.name })}</p>{move.from_id === me.id || admin ? <Form action={cancelTransfer}>{id}<button className="quiet">{t('Cancel transfer')}</button></Form> : null}</div> : null}
       {sale ? <div className="panel"><p>{t('{name} is the new owner and has not joined yet.', { name: h.owner_name! })}</p><div className="row">{sale.phone ? <a className="ghost" href={`https://wa.me/91${sale.phone}?text=${encodeURIComponent(t('{horse} is now in your name on Marwari Studbook. Register with this mobile number to receive it:', { horse: h.name }) + ` ${siteUrl}/register`)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />{t('Invite on WhatsApp')}</a> : null}

@@ -7,6 +7,7 @@ import { publicId } from '../domain/access'
 import { called, kind } from '../domain/breeding'
 import { coatUrl } from '../domain/colours'
 import { colourIn, type Language, type T } from '../domain/language'
+import type { Moment } from '../domain/moments'
 import type { Horse } from '../domain/types'
 import { horsePath } from './share'
 import { siteUrl } from './site'
@@ -19,9 +20,9 @@ export type Shape = keyof typeof SHAPES
 /** Raise this when the design changes, so that pictures kept by phones and by the host are made again. */
 const DESIGN = 2
 /** The address changes with everything the picture shows, so a kept picture is never out of date. code: from shareCode, for a picture whose QR code opens the showcase. */
-export function cardUrl(h: Horse, shape: Shape, language: Language, code = '') {
-  const shown = [DESIGN, h.name, h.late, h.sex, h.gelding, h.born, h.born_year_only, h.colour, h.colour_name, h.height, h.photo, h.sire_name, h.sire_late, h.sire_status, h.dam_name, h.dam_late, h.dam_status]
-  return `/card/${h.id}?as=${shape}&l=${language}&v=${createHash('sha256').update(JSON.stringify(shown)).digest('hex').slice(0, 10)}${code && '&s=' + code}`
+export function cardUrl(h: Horse, shape: Shape, language: Language, code = '', news?: Moment) {
+  const shown = [DESIGN, h.name, h.late, h.sex, h.gelding, h.born, h.born_year_only, h.colour, h.colour_name, h.height, h.photo, h.sire_name, h.sire_late, h.sire_status, h.dam_name, h.dam_late, h.dam_status, ...news ? [news] : []]
+  return `/card/${h.id}?as=${shape}&l=${language}&v=${createHash('sha256').update(JSON.stringify(shown)).digest('hex').slice(0, 10)}${code && '&s=' + code}${news ? '&m=' + news.key : ''}`
 }
 
 const PLUM = '#5a0f1a', GOLD = '#c9973f', CREAM = '#f5e3c4', WHITE = '#ffffff'
@@ -77,8 +78,8 @@ export async function withMark(photo: Buffer, id: number): Promise<Buffer> {
   return sharp(photo).composite([{ input: back, left: width - w - pad, top: height - h - pad }, { input: text.input, left: width - w, top: height - h }]).jpeg({ quality: 82 }).toBuffer()
 }
 
-/** The picture people share. It never holds a phone number, and a parent whose owner has not agreed says so. */
-export async function makeCard(h: Horse, shape: Shape, t: T, share = ''): Promise<Buffer> {
+/** The picture people share. news: what it announces in a band across the photo, on the tall picture. It never holds a phone number, and a parent whose owner has not agreed says so. */
+export async function makeCard(h: Horse, shape: Shape, t: T, share = '', news?: Moment): Promise<Buffer> {
   await loadFonts()
   const [W, H] = SHAPES[shape], tall = shape === 'story', on: OverlayOptions[] = []
   const put = (p: { input: Buffer }, left: number, top: number) => { on.push({ input: p.input, left: Math.round(left), top: Math.round(top) }) }
@@ -90,10 +91,10 @@ export async function makeCard(h: Horse, shape: Shape, t: T, share = ''): Promis
   const parents = [parent('sire'), parent('dam')].filter(p => p !== null)
   const facts = [t(kind(h)), colourIn(t, h.colour, h.colour_name), h.born && t('born {date}', { date: h.born.slice(0, 4) }), h.height && t('{n} inches', { n: h.height })].filter(Boolean).join(', ')
   const pad = tall ? 72 : 44, left = tall ? pad : 600 + pad, room = W - left - pad, gap = tall ? 48 : 0, column = tall ? (room - gap) / 2 : room
-  const picW = tall ? W : 600, picH = tall ? 900 : H, code = publicId(h.id)
+  const picW = tall ? W : 600, band = tall && news ? 170 : 0, picH = tall ? 900 : H, code = publicId(h.id)
 
   const [photo, name, line, logo, brand, codeText, ...blocks] = await Promise.all([
-    picture(h, picW, picH),
+    picture(h, picW, picH - band),
     write(called(h, t), { size: tall ? 100 : 66, colour: WHITE, width: room, lines: 2 }),
     write(facts, { size: tall ? 44 : 30, colour: CREAM, width: room, lines: 2 }),
     sharp(asset('public/logo.svg'), { density: 150 }).resize(tall ? 104 : 60).png().toBuffer(),
@@ -105,6 +106,12 @@ export async function makeCard(h: Horse, shape: Shape, t: T, share = ''): Promis
   if (tall) on.push({ input: { create: { width: W, height: 8, channels: 3, background: GOLD } }, left: 0, top: picH })
   else on.push({ input: { create: { width: 6, height: H, channels: 3, background: GOLD } }, left: picW, top: 0 })
 
+  if (band) {
+    on.push({ input: { create: { width: W, height: band, channels: 3, background: GOLD } }, left: 0, top: picH - band })
+    const under = [news!.class && t(news!.class), news!.show].filter(Boolean).join(' · '), [head, foot] = await Promise.all([write(t(news!.title), { size: under ? 72 : 88, colour: '#2a0509', width: room }), under ? write(under, { size: 38, colour: '#2a0509', width: room }) : null])
+    const high = head.height + (foot ? foot.height + 12 : 0), from = picH - band + (band - high) / 2
+    put(head, (W - head.width) / 2, from); if (foot) put(foot, (W - foot.width) / 2, from + head.height + 12)
+  }
   let y = tall ? picH + 64 : 44
   if (!tall) { put(codeText, left, y); y += codeText.height + 20 }
   put(name, left, y); y += name.height + (tall ? 30 : 18)
