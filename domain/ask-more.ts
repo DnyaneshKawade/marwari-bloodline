@@ -46,7 +46,7 @@ export function readMore(words: string[], person: string | null, places: (name: 
   const { wish } = readWish(words, i => at >= 0 && i >= at && i < at + run.length, places), days = daysIn(words)
   const help = person ? null : readHelp(words)
   if (help) return { do: 'help', about: help }
-  if (is('password', 'price', 'transfer', 'kimat', 'daam')) return null
+  if (is('password', 'price', 'saleprice', 'onsale', 'transfer', 'kimat', 'daam')) return null
   if (person) {
     const topics: Topic[] = []
     const add = (t: Topic, when: boolean) => { if (when) topics.push(t) }

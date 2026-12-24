@@ -5,7 +5,7 @@ import { THEIRS, isHinglish, isKnown, isRefused, isRelation, possibleNames, read
 import { plainWord, possiblePeople, readMore } from '../../domain/ask-more'
 import { kind, nameKey, today, called, parentsLine } from '../../domain/breeding'
 import { colourName } from '../../domain/colours'
-import { NO_WISH, SORTS, conditions, counted, isWish, type Wish } from '../../domain/find'
+import { NO_WISH, conditions, counted, isWish, sortName, type Wish } from '../../domain/find'
 import { cm } from '../../domain/height'
 import { rupees } from '../../domain/stud'
 import { ancestorInEnglish, ancestorInHinglish, descendant, sideways, type Sex } from '../../domain/relation'
@@ -195,6 +195,7 @@ async function factsOf(h: Horse, facts: Fact[], hi: boolean, me: Me | null, out:
     breeder: async () => { const b = await breederOfHorse(h.id); return b ? hi ? `${n} ke breeder ${farmLink(b, true)} hain.` : `The breeder of ${n} is ${farmLink(b, true)}.` : none('ka breeder', 'breeder') },
     place: () => h.at_place ? hi ? `${n} ${h.at_place} mein hai.` : `${n} is in ${h.at_place}.` : h.owner_place ? hi ? `${n} ke owner ${h.owner_place} mein hain.` : `The owner of ${n} is in ${h.owner_place}.` : none('ki jagah', 'place'),
     stud: () => !h.at_stud ? hi ? `${n} abhi stud service ke liye available nahi hai.` : `${n} is not listed as available for stud service.` : hi ? `${n} stud service ke liye available hai. ${h.stud_fee ? `Covering charge ${rupees(h.stud_fee)} hai.` : 'Covering charge owner se poochhiye.'}` : `${n} is available for stud service. ${h.stud_fee ? `The covering charge is ${rupees(h.stud_fee)}.` : 'Ask the owner for the covering charge.'}`,
+    sale: () => !h.for_sale ? hi ? `${n} abhi bikri ke liye nahi hai.` : `${n} is not for sale now.` : hi ? `${n} bikri ke liye hai. ${h.sale_price ? `Daam ${rupees(h.sale_price)} hai.` : 'Daam owner se poochhiye.'}` : `${n} is for sale. ${h.sale_price ? `The price is ${rupees(h.sale_price)}.` : 'Ask the owner for the price.'}`,
     dna: () => h.dna === 'verified' ? hi ? `${n} DNA verified hai.` : `${n} is DNA verified.` : hi ? `${n} DNA verified nahi hai.` : `${n} is not DNA verified.`,
     late: () => h.late ? hi ? `${n} ab is duniya mein nahi ${she ? 'rahi' : 'raha'}.` : `${n} has died.` : hi ? `Register mein ${n} ke guzar jaane ki koi entry nahi hai.` : `The studbook has no entry that ${n} has died.`,
     owners: deep('owners'), shows: deep('shows'), infoal: deep('infoal'), contact: deep('contact'), coverings: deep('coverings'), chip: deep('chip'), markings: deep('markings'), about: deep('about'), listed: deep('listed'), photo: deep('photo'),
@@ -208,13 +209,14 @@ function shown(h: Horse & { foals?: number }, w: Wish, hi: boolean, facts: Fact[
   const want = (f: Fact) => facts.includes(f)
   return [
     w.sort === 'foals' && h.foals ? hi ? `${h.foals} ${h.foals === 1 ? 'bachcha' : 'bachche'}` : `${h.foals} foal${h.foals === 1 ? '' : 's'}` : '', colourName(h.colour, h.colour_name),
-    (w.height || w.sort === 'tallest' || w.sort === 'shortest' || want('height')) && h.height ? `${h.height} inch` : '', (w.stud || w.fee || w.sort === 'cheapest' || w.sort === 'dearest' || want('stud')) && h.stud_fee ? rupees(h.stud_fee) : '',
+    (w.height || w.sort === 'tallest' || w.sort === 'shortest' || want('height')) && h.height ? `${h.height} inch` : '', (w.stud || w.fee || !w.sale && (w.sort === 'cheapest' || w.sort === 'dearest') || want('stud')) && h.stud_fee ? rupees(h.stud_fee) : '',
+    w.sale || want('sale') ? h.for_sale ? h.sale_price ? hi ? `daam ${rupees(h.sale_price)}` : `price ${rupees(h.sale_price)}` : hi ? 'daam owner se poochhiye' : 'ask the owner for the price' : '' : '',
     want('owner') || w.q ? h.owner_farm || h.owner_name : '', h.at_place || h.owner_place,
   ].filter(Boolean).join(', ')
 }
 /** Horses that fit, among all or among the relatives of one horse. */
 async function search(w: Wish, hi: boolean, skip: number, lost: string[] = [], of?: { ids: number[]; title: string }, facts: Fact[] = []): Promise<Answer> {
-  const found = await findHorses(w, of?.ids ?? null, SHOWN, skip), asked = conditions(w, hi), what = [...asked.map(c => c.text), ...found.count && w.sort ? [SORTS[w.sort][hi ? 1 : 0]] : []].join(', '), say: string[] = []
+  const found = await findHorses(w, of?.ids ?? null, SHOWN, skip), asked = conditions(w, hi), what = [...asked.map(c => c.text), ...found.count && w.sort ? [sortName(w, hi)] : []].join(', '), say: string[] = []
   const whose = of ? hi ? `${of.title} mein se ` : `Among ${of.title}: ` : ''
   say.push(found.count ? hi ? `${whose}${counted(found.count, w, true)} ${found.count === 1 ? 'mila' : 'mile'}${what ? ': ' + what : ''}.` : `${whose}${counted(found.count, w, false)} found${what ? ': ' + what : ''}.` : hi ? `${whose}${of ? '' : 'Aisa '}koi ${counted(1, w, true).slice(2)} nahi mila${what ? ': ' + what : ''}.` : `${whose}no ${counted(0, w, false).slice(2)} found${what ? ': ' + what : ''}.`)
   // A few are named at once, and of a sorted list the first.
@@ -226,9 +228,9 @@ async function search(w: Wish, hi: boolean, skip: number, lost: string[] = [], o
     for (const c of asked) { const { count } = await findHorses(c.without, of?.ids ?? null, 0); if (count > best.n) best = { n: count, text: c.text } }
     if (best.n) say.push(hi ? `“${best.text}” hata dein to ${best.n} ${best.n === 1 ? 'milta hai' : 'milte hain'}.` : `Without “${best.text}” there ${best.n === 1 ? 'is 1' : `are ${best.n}`}.`)
   }
-  const tall = w.height || w.sort === 'tallest' || w.sort === 'shortest', old = w.age || w.born || w.sort === 'oldest' || w.sort === 'youngest', charge = w.fee || w.sort === 'cheapest' || w.sort === 'dearest'
-  const missing = [old && (hi ? 'umar' : 'age'), tall && 'height', charge && 'covering charge'].filter(Boolean).join(hi ? ' ya ' : ' or ')
-  if (missing) say.push(hi ? `Jin ghodon ${charge && !old && !tall ? 'ka' : 'ki'} ${missing} record mein nahi hai, wo ismein nahi hain.` : `Horses without a recorded ${missing} are not in this list.`)
+  const tall = w.height || w.sort === 'tallest' || w.sort === 'shortest', old = w.age || w.born || w.sort === 'oldest' || w.sort === 'youngest', sum = w.sort === 'cheapest' || w.sort === 'dearest', price = w.price || w.sale && sum, charge = w.fee || !w.sale && sum
+  const missing = [old && (hi ? 'umar' : 'age'), tall && 'height', charge && 'covering charge', price && (hi ? 'daam' : 'price')].filter(Boolean).join(hi ? ' ya ' : ' or ')
+  if (missing) say.push(hi ? `Jin ghodon ${(charge || price) && !old && !tall ? 'ka' : 'ki'} ${missing} record mein nahi hai, wo ismein nahi hain.` : `Horses without a recorded ${missing} are not in this list.`)
   return { hinglish: hi, say: say.map(cap), rows: found.rows.map(h => horseRow(h, shown(h, w, hi, facts))), list: true, ...(found.count > skip + SHOWN && { next: skip + SHOWN }) }
 }
 /** Every relative that the end of a question asks for. */

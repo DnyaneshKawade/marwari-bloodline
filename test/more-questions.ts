@@ -106,5 +106,5 @@ export const MORE: [string, string][] = [
   ['sabse achha stud farm', 'farms'],
   ['aaj kya kya hua', 'activity 1'],
   ['mera koi stallion hai kya', 'mine horses'],
-  ['Sultan ka price', 'horse none'],
+  ['Sultan ka price', 'horse sultan sale'],
 ]
