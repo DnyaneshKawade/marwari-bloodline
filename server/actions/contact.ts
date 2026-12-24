@@ -4,6 +4,7 @@ import { db } from '../db'
 import { Say, type State, admin, member, refuse, run, text } from '../form'
 import { getT } from '../language'
 import { cleanEmail } from '../password'
+import { apart } from '../queries/blocks'
 import { getPerson } from '../queries/people'
 import { log } from '../records'
 
@@ -16,7 +17,7 @@ export async function numberOf(farm: number): Promise<{ phone: string; error: st
     const me = await member()
     if (await tooMany('number:' + me.id, me.fresh ? FRESH_NUMBERS : NUMBERS, 1440)) throw new Say('You have opened many numbers today. Please try again tomorrow.')
     const p = await getPerson(farm)
-    if (!p?.contact) throw new Say('This member does not show a number now.')
+    if (!p?.contact || await apart(me.id, farm)) throw new Say('This member does not show a number now.')
     return { phone: p.contact, error: '' }
   } catch (e) {
     if (e instanceof Say) return { phone: '', error: t(e.message, e.values) }

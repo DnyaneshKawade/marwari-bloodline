@@ -11,7 +11,7 @@ import { addNote, closeMember, markFarm, removeNote, setHelps } from '@/server/a
 import { startView } from '@/server/actions/support'
 import { HELPS } from '@/domain/rights'
 import { needAdmin } from '@/server/page'
-import { fullMember, notesOn, reportsAbout } from '@/server/queries/members'
+import { conductOf, fullMember, notesOn, reportsAbout } from '@/server/queries/members'
 
 // Only admin sees this page, so it is in English.
 export const metadata: Metadata = { title: 'Member' }
@@ -20,7 +20,7 @@ const day = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
 export default async function MemberPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await needAdmin(), p = await fullMember(+(await params).id)
   if (!p) notFound()
-  const [notes, reports] = await Promise.all([notesOn(p.id), reportsAbout(p.id)]), id = <input type="hidden" name="id" value={p.id} />, other = p.id !== me.id
+  const [notes, reports, conduct] = await Promise.all([notesOn(p.id), reportsAbout(p.id), conductOf(p.id)]), id = <input type="hidden" name="id" value={p.id} />, other = p.id !== me.id
   const ways = [p.password && 'Password', p.google && 'Google', p.confirmed && 'Code by email'].filter(Boolean).join(' and ')
   return <div className="w page admin"><p><Link href="/members">Members</Link></p><h1>{p.name}</h1><p>{[p.farm, p.place].filter(Boolean).join(', ')}</p>
     {p.status === 'blocked' ? <p className="note alarm">Blocked. {p.block_reason ? `The member reads this reason: ${p.block_reason}.` : 'No reason was written.'}</p> : p.status === 'new' ? <p className="note">Waiting for your approval.</p> : null}
@@ -28,6 +28,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
     <section><ul className="counts">{([[p.owned, 'Horses owned'], [p.listed, 'Horses listed'], [p.photos, 'Photos added'], [p.asked, 'Approvals waiting']] as const).map(([n, what]) => <li key={what}><span><b>{n.toLocaleString('en-IN')}</b><span>{what}</span></span></li>)}</ul></section>
     <section><h2>Account</h2><dl className="facts"><dt>Status</dt><dd>{p.role === 'admin' ? 'Admin' : p.helps ? HELPS[p.helps].name : STATUS[p.status]}</dd><dt>Joined</dt><dd>{day(p.created_at)}</dd><dt>Last login</dt><dd>{p.last_login ? day(p.last_login) : 'Not known'}<small>A login lasts up to 90 days, so the member may have been here since.</small></dd><dt>Logs in with</dt><dd>{ways}</dd><dt>Mobile number</dt><dd>{p.phone_checked ? 'Checked by admin' : 'Not checked'}{p.phone_checked ? null : <small>The account opened by itself. Call the number to be sure, and give the verified farm mark if all is right.</small>}</dd>{p.email ? <><dt>Email</dt><dd>{p.email}</dd></> : null}</dl>
       <p><Link href={`/log?who=${p.id}`}>Everything this member did</Link></p></section>
+    {conduct.length ? <section><h2>Reports about this member</h2><ul className="people">{conduct.map(r => <li key={r.id}><b>{r.reason}</b><small>{r.note ? `${r.note} ` : ''}{r.open ? 'Open' : 'Closed'}. Sent by {r.who}, {day(r.at)}</small></li>)}</ul></section> : null}
     <section><h2>Reports about their horses</h2>{reports.length ? <ul className="people">{reports.map(r => <li key={r.id}><b>{r.reason}</b><small><Link href={`/horse/${r.horse_id}`} prefetch={false}>{r.horse}</Link>, {r.open ? 'open' : 'closed'}. Sent by {r.who}, {day(r.at)}</small></li>)}</ul> : <p>Nobody reported a mistake.</p>}</section>
     <section><h2>Private notes</h2><p className="hint">Only admin can read these. The member never sees them.</p>{notes.length ? <ul className="people">{notes.map(n => <li key={n.id}><span className="noted">{n.note}</span><small>{n.who}, {day(n.at)}</small><div><Confirm action={removeNote} ask="Remove this note?" text="Remove" yes="Yes, remove"><input type="hidden" name="id" value={n.id} /></Confirm></div></li>)}</ul> : null}
       <Form key={notes[0]?.id ?? 0} action={addNote} className="fields">{id}<label>New note<textarea name="note" rows={3} maxLength={1000} required /></label><div><button>Save note</button></div></Form></section>

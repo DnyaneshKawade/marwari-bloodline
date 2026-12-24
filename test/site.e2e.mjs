@@ -529,6 +529,25 @@ await admin.answer('Jaane Beta', 'Approve'); await guest.go('/horse/' + foal); c
 await guest.go(page); check('the farm page says that nobody is registered', (await guest.main()).includes('Not registered'))
 }
 
+// Block and report a member, and delete the own account
+{
+const bura = await person(), acha = await person(); await bura.c.setExtraHTTPHeaders({ 'x-forwarded-for': '198.51.100.31' }); await acha.c.setExtraHTTPHeaders({ 'x-forwarded-for': '198.51.100.32' })
+await bura.register('Bura Admi', 'Bura Stud', '9000000071'); await acha.register('Acha Admi', 'Acha Stud', '9000000072')
+const pageOf = async u => { await u.go('/settings'); return u.p.locator('main a.me').getAttribute('href') }, buraPage = await pageOf(bura), achaPage = await pageOf(acha)
+await bura.go(achaPage); await bura.p.getByRole('button', { name: 'Follow', exact: true }).click(); await bura.p.getByRole('button', { name: 'Following' }).waitFor()
+await acha.go(buraPage); await acha.p.getByText('Report this member').click(); await acha.p.selectOption('[name=reason]', 'Rude or threatening'); await acha.p.fill('[name=note]', 'Gaali di'); await acha.p.getByRole('button', { name: 'Send to admin' }).click(); await acha.p.getByText('Admin will look into it').waitFor()
+await acha.p.getByText('Block this member').click(); await acha.p.getByRole('button', { name: 'Block Bura Stud' }).click(); await acha.p.getByText('You blocked this member.').waitFor(); check('a blocked member has no Follow button', await acha.p.getByRole('button', { name: 'Follow', exact: true }).count() === 0)
+await bura.go(achaPage); check('the follow has ended and nothing tells of the block', await bura.p.getByRole('button', { name: 'Follow', exact: true }).count() === 1 && !(await bura.main()).includes('blocked'))
+await bura.p.getByRole('button', { name: 'Follow', exact: true }).click(); await bura.p.getByText('This member was not found.').waitFor(); check('and cannot follow again', true)
+await acha.go('/blocked'); check('Settings lists the blocked member', (await acha.main()).includes('Bura Stud')); await acha.p.getByRole('button', { name: 'Unblock' }).click(); await acha.p.getByText('You have not blocked anybody.').waitFor()
+await admin.go('/approvals'); const told = admin.p.locator('li.ask', { hasText: 'Report about the member Bura Stud' }); check('admin reads the report', (await told.innerText()).includes('Gaali di')); await told.getByRole('button', { name: 'Dealt with' }).click(); await told.waitFor({ state: 'detached' })
+await admin.go(buraPage.replace('farm', 'members')); check('and finds it on the page of the member', (await admin.main()).includes('Reports about this member'))
+await out.go('/delete-account'); check('the page to delete an account opens without a login', (await out.main()).includes('Marwari Studbook') && await out.p.locator('main').getByRole('link', { name: 'Log in' }).count() === 1)
+await admin.go('/delete-account'); check('admin cannot delete the own account there', (await admin.main()).includes('The account of admin cannot be deleted here.'))
+await bura.go('/settings'); await bura.p.getByRole('link', { name: 'Delete my account' }).click(); await bura.p.waitForURL('**/delete-account'); await bura.p.locator('[name=sure]').check(); await bura.p.getByRole('button', { name: 'Delete my account' }).click(); await bura.p.getByRole('heading', { name: 'Your account was deleted' }).waitFor()
+await bura.go('/settings'); check('a deleted account is logged out', bura.p.url().includes('/login')); await guest.go(buraPage); check('and only the name is left', (await guest.main()).includes('Not registered'))
+}
+
 // The same photo on two horses
 {
 const drawing = (l, t, r, b) => sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="1200" height="900" fill="#cde"/><rect y="600" width="1200" height="300" fill="#563"/><ellipse cx="560" cy="430" rx="300" ry="130" fill="#731"/><rect x="330" y="480" width="50" height="280" fill="#420"/><rect x="740" y="480" width="50" height="280" fill="#420"/><circle cx="250" cy="250" r="90" fill="#731"/><rect x="960" y="300" width="160" height="330" fill="#eee"/></svg>')).extract({ left: l, top: t, width: 1200 - l - r, height: 900 - t - b })

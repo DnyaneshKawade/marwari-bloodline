@@ -113,6 +113,15 @@ export const DECISIONS: Record<string, Decision> = {
       await log(t, me, id, 'DNA report: ' + to)
     },
   },
+  /** A report about a member, not a record. For admin alone. */
+  conduct: {
+    async apply({ t, me, id, yes }) {
+      if (me.role !== 'admin') throw new Say('Only admin can do this.')
+      const [r] = await t<{ about_id: number; reason: string }[]>`update member_reports set open = false where id = ${id} and open returning about_id, reason`
+      if (!r) throw gone()
+      await log(t, me, null, `${yes ? 'Dealt with' : 'Dismissed'} a report about a member: ${r.reason}`, r.about_id)
+    },
+  },
   report: {
     async apply({ t, me, id, yes }) {
       const [r] = await t<{ horse_id: number; reason: string }[]>`update reports set open = false where id = ${id} and open returning horse_id, reason`

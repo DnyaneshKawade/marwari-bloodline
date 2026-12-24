@@ -42,7 +42,7 @@ export const followedBy = (me: number) => db()<{ id: number; name: string; photo
 /** Farms to begin with: those with the most horses that are not followed yet. */
 export type FarmToFollow = { id: number; name: string; photo: string | null; checked: boolean; n: number }
 export const farmsToFollow = (me: number) => db()<FarmToFollow[]>`select p.id, coalesce(nullif(p.farm, ''), p.name) as name, (select f.id from files f where f.person_id = p.id) as photo, p.farm_check is not null as checked, count(h.id)::int as n
-  from people p join horses h on h.owner_id = p.id and h.hold is null where p.phone is not null and p.status = 'active' and p.role = 'member' and p.id <> ${me} and not exists (select 1 from follows w where w.follower_id = ${me} and w.farm_id = p.id) group by p.id order by p.farm_check is not null desc, n desc, p.id limit 6`
+  from people p join horses h on h.owner_id = p.id and h.hold is null where p.phone is not null and p.status = 'active' and p.role = 'member' and p.id <> ${me} and not exists (select 1 from follows w where w.follower_id = ${me} and w.farm_id = p.id) and not exists (select 1 from blocks b where (b.person_id = ${me} and b.blocked_id = p.id) or (b.person_id = p.id and b.blocked_id = ${me})) group by p.id order by p.farm_check is not null desc, n desc, p.id limit 6`
 
 /** The horses added last, for a home page without news. */
 export const newestHorses = (most: number) => db()<Horse[]>`select * from horse_now where id in (select id from horses where hold is null order by id desc limit ${most}) order by id desc`

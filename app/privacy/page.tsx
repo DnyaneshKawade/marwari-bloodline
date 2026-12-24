@@ -10,6 +10,7 @@ export default function Privacy() {
     <h2>Videos</h2><p>Videos come from Instagram, YouTube or Facebook. Those sites learn of your visit only when you press play.</p>
     <h2>Against copying</h2><p>So that nobody can copy the whole studbook, we note which horses and lists each member opens, for eight days, and admin sees who opened very many. For visitors we keep a code instead of the internet address. It changes every day and is deleted the next day.</p>
     <h2>What stays private</h2><p>The mobile number you registered with is seen only by you and admin. The number of a buyer who has not joined yet is seen only by the person who recorded the sale and admin. Your email address is not shown to other members. DNA reports and microchip numbers are seen only by the horse&apos;s owner, the member who listed the horse while its owner has not joined, and admin.</p>
+    <h2>Blocking and reports</h2><p>If you block a member, only you see it, and they are not told. If you report a member, only admin reads it.</p>
     <h2>Your visits</h2><p>We note the last day on which you opened the site, one date only, to see how many members come back.</p>
     <h2>First steps</h2><p>We note the day on which you first share a horse, to tick it off in your list of first steps. We do not keep which horse it was or whom you sent it to.</p>
     <h2>Google login</h2><p>If you use it, Google gives us your name, email address and an account id. We use them only to log you in. We never get your Google password, and we cannot read your mail, contacts or files.</p>
@@ -19,5 +20,5 @@ export default function Privacy() {
     <h2>Location</h2><p>We never ask your phone for its location. The state, district, taluka and address that you write are seen by members, the state and district by everyone. The exact place of a farm is shown only if its owner adds a Google Maps link.</p>
     <h2>Photos</h2><p>We remove hidden details, such as where a photo was taken, when you upload it.</p>
     <h2>Cookies</h2><p>We use cookies only to keep you logged in, to complete a login, and to remember your language. There are no advertising cookies.</p>
-    <h2>Correct or remove your details</h2><p>Change your own details in Settings. If a record about you or your horse is wrong, use &quot;Report a mistake&quot; on the horse&apos;s page and admin will check it.</p></div>
+    <h2>Correct or remove your details</h2><p>Change your own details in Settings. You can <Link href="/delete-account">delete your account</Link> yourself at any time. If a record about you or your horse is wrong, use &quot;Report a mistake&quot; on the horse&apos;s page and admin will check it.</p></div>
 }

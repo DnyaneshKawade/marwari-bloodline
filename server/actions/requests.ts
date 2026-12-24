@@ -5,6 +5,7 @@ import type { Horse } from '../../domain/types'
 import { tooMany } from '../auth'
 import { db } from '../db'
 import { Say, type State, date, lines, member, num, run } from '../form'
+import { apart } from '../queries/blocks'
 import { log } from '../records'
 
 /** The owner of a mare asks for a covering. */
@@ -17,7 +18,7 @@ export async function askCovering(_: State, f: FormData) {
       // One at a time for each member, so that two quick presses cannot pass the limits.
       await t`select 1 from people where id = ${me.id} for update`
       const [s] = await t<Horse[]>`select * from horse_now where id = ${stallion} and at_stud and hold is null and owner_member`
-      if (!s || !(await t`select 1 from people where id = ${s.owner_id} and status = 'active'`).length) throw new Say('This stallion is not available for stud service now.')
+      if (!s || !(await t`select 1 from people where id = ${s.owner_id} and status = 'active'`).length || await apart(me.id, s.owner_id!, t)) throw new Say('This stallion is not available for stud service now.')
       if (s.owner_id === me.id) throw new Say('This stallion is yours. Write the covering into its covering register.')
       const [m] = await t<Horse[]>`select * from horse_now where id = ${num(f, 'mare')} and owner_id = ${me.id}`
       if (!m || !canBeCovered(m)) throw new Say('Choose one of your mares.')

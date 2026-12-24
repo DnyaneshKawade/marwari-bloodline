@@ -16,7 +16,7 @@ export const ASKS: Record<string, string> = {
   infoal: later('Is {mare} in foal to {stallion}?'), covering: later('Was {mare} covered by {stallion}?'),
   transfer: later('Accept {horse} into your stud?'), sale: later('Accept {horse} into your stud?'),
   request: later('Can {mare} be covered by {stallion}?'),
-  member: 'New member: {name}', hold: 'Check new entry: {horse}', claim: 'Ownership claim: {horse}', show: 'Show record: {horse}', dna: 'DNA report: {horse}', report: 'Report on {horse}',
+  member: 'New member: {name}', hold: 'Check new entry: {horse}', claim: 'Ownership claim: {horse}', show: 'Show record: {horse}', dna: 'DNA report: {horse}', report: 'Report on {horse}', conduct: 'Report about a member: {name}',
 }
 
 /** What the owner of a mare hears once their request for a covering is answered. */
