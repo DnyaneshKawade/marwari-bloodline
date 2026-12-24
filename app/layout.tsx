@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import type { Metadata, Viewport } from 'next'
 import { Anek_Devanagari, Anek_Gujarati, Anek_Gurmukhi, Anek_Kannada, Anek_Latin, Anek_Malayalam, Anek_Tamil, Anek_Telugu, Rozha_One } from 'next/font/google'
 import Link from 'next/link'
@@ -6,6 +7,7 @@ import { Icon, Logo } from '@/components/Icon'
 import { LanguagePicker, LanguageProvider } from '@/components/Language'
 import { Looking } from '@/components/Looking'
 import { LoginLink } from '@/components/LoginLink'
+import { noteSeen } from '@/server/queries/progress'
 import { NavLink } from '@/components/NavLink'
 import { Notices } from '@/components/Notices'
 import { SaveProblem, SaveState } from '@/components/Save'
@@ -48,6 +50,7 @@ async function Badge({ me }: { me: Me }) { const n = await waitingCount(me); ret
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const [me, { language, words }, notices, saved] = await Promise.all([getMe(), getWords(), getMe().then(p => noticesFor(p?.id ?? null)), getMe().then(p => p && !p.look ? savedIds(p.id) : [])]), t = translator(words), badge = me?.status === 'active' ? <Suspense><Badge me={me} /></Suspense> : null
+  if (me?.unseen && !me.look) after(() => noteSeen(me.id))
   return <html lang={language} className={fonts}><body><LanguageProvider words={words}><SaveState key={me?.id ?? 0} ids={saved} reader={!me ? 'visitor' : me.look ? 'look' : 'member'}>
     <a className="skip" href="#main">{t('Skip to content')}</a>
     {me?.look ? <Looking {...me.look} /> : null}

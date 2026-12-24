@@ -52,6 +52,7 @@ import { GENERATIONS } from '@/domain/relation'
 import { breederOfHorse, ancestorsOf, filesOf, foalCounts, foalReport, foalsOf, getHorse, ownersOf, parentsOf, pregnancyOf, showsOf, siblingHorses } from '@/server/queries/horses'
 import { follows } from '@/server/queries/farm'
 import { changesOf } from '@/server/queries/log'
+import { isFirstHorse } from '@/server/queries/progress'
 import { joinedInto } from '@/server/queries/joins'
 import { getPerson } from '@/server/queries/people'
 import { horsePath, isShared, shareCode } from '@/server/share'
@@ -103,6 +104,7 @@ export default async function HorsePage({ params, searchParams }: P) {
   }
   const hello = `${t(h.for_sale && !h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about buying this horse.' : h.at_stud ? 'Hello, I saw {name} on Marwari Studbook and would like to ask about a covering.' : 'Hello, I saw {name} on Marwari Studbook.', { name: called(h, t) })} ${siteUrl}${path}`
   const reach = active && !owner && h.owner_id && h.owner_contact ? h.owner_id : null, unclaimed = !h.owner_member && !h.hold && !sale && !edit
+  const added = asked.added !== undefined && edit, first = added && !h.hold && me.role !== 'admin' && await isFirstHorse(me.id), sire = added && !h.hold ? nodes.find(x => x.path === 's' && x.status !== 'rejected' && !x.held) : undefined, his = sire ? (await foalCounts(sire.id)).all : 0
   const { language } = await getWords(), news = edit && !h.hold ? momentsOf(h, shows, today()) : []
   const share = { card: cardUrl(h, 'story', language, code), file: `marwari-studbook-${h.id}.jpg`, title: called(h, t), text: `${called(h, t)}, ${publicId(h.id)}`, url }
   const counts: Count[] = [{ n: n.all.toLocaleString('en-IN'), name: t(n.all === 1 ? 'Foal' : 'Foals'), to: n.all ? '#results' : undefined }, { n: wins, name: t(wins === 1 ? 'Show win' : 'Show wins'), to: shows.length || edit ? '#shows' : undefined },
@@ -139,7 +141,7 @@ export default async function HorsePage({ params, searchParams }: P) {
   const tabs = ([[photos.length || videos.length || edit, 'photos', t('Photos'), pictures], [posts.length || edit, 'updates', t('Updates'), updates], [true, 'bloodline', t('Bloodline'), bloodline], [n.all, 'results', t('Results'), results], [shows.length || edit, 'shows', t('Shows'), records], [true, 'owner', t('Owner'), owners], [true, 'details', t('Details'), details]] as const).filter(x => x[0]).map(([, id, name, body]) => ({ id, name, body }))
 
   return <article className="w page horse">
-    {asked.added !== undefined && edit ? <p className="ok added" role="status"><Icon name="check" />{t('{name} has been added.', { name: h.name })}</p> : null}
+    {added ? <div className="ok added" role="status"><Icon name="check" /><div>{t('{name} has been added.', { name: h.name })}{first ? <p>{t('Thank you! This is your first horse in the studbook.')}</p> : null}{sire && his > 1 ? <p>{t('{name} now has {n} foals in the studbook.', { name: called(sire, t), n: his })}</p> : null}</div></div> : null}
     {h.hold ? <p className="note"><b>{t('Not public yet.')}</b> {h.hold} {t('Admin will check it')}</p> : null}
     <ProfileTop counts={counts} picture={<ViewTransition name={`horse-${h.id}`} share="morph" default="none"><span className="face"><Portrait h={{ ...h, photo: photos[0]?.id ?? null }} eager /></span></ViewTransition>} />
     <div className="proname"><div><h1>{called(h, t)}</h1><p className="what">{[t(kind(h)), colourIn(t, h.colour, h.colour_name)].join(' · ')} · <span className="whole">{publicId(h.id)}</span></p></div>{h.hold ? null : <div className="signs"><SaveButton id={h.id} name={h.name} round />{edit ? null : <ShareHorse key={h.id} {...share} round />}</div>}</div>{h.hold ? null : <SavedLine id={h.id} />}
