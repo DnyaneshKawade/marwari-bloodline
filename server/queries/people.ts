@@ -11,6 +11,7 @@ type Own = { about: string; founded: number | null; map_url: string; photo: stri
 export const ownDetails = async (id: number) => (await db()<Own[]>`select farm_check is not null as checked, name, farm, place, address, state, district, taluka, phone, contact, email, email_verified as confirmed, google_sub is not null as google, password is not null as password, about, founded, map_url, (select f.id from files f where f.person_id = people.id) as photo from people where id = ${id}`)[0]
 
 export type FarmRow = { id: number; name: string; farm: string; place: string; photo: string | null; n: number; stallions: number; checked: boolean }
+export const isAdminId = async (id: number) => (await db()`select 1 from people where id = ${id} and role = 'admin'`).length > 0
 /** Members with their horses counted, in one state or district when asked. */
 export const farms = (state: string, district: string) => db()<FarmRow[]>`select p.id, p.name, p.farm, p.place, p.farm_check is not null as checked, (select f.id from files f where f.person_id = p.id) as photo, count(h.id)::int as n, (count(h.id) filter (where h.at_stud))::int as stallions
   from people p left join horses h on h.owner_id = p.id and h.hold is null

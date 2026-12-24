@@ -10,7 +10,7 @@ import type { Me } from '../domain/types'
 import { areaName, type Whereabouts } from '../domain/places'
 import { getMe } from './auth'
 import { getT } from './language'
-import { pointOf } from './areas'
+import { areas, pointOf } from './areas'
 import { tellWaiting } from './notify'
 
 export type State = { error?: string; ok?: string }
@@ -130,11 +130,11 @@ export const chip = (f: FormData) => {
   return c || null
 }
 
-/** State, district and taluka from our list, and an address as typed. All empty when no state is chosen. */
+/** State, district and taluka from our list, and an address as typed. Only the state is needed for a place. All empty when no state is chosen. */
 export function location(f: FormData): Whereabouts {
   const q = { state: text(f, 'state'), district: text(f, 'district'), taluka: text(f, 'taluka') }, address = text(f, 'address', 160)
   if (!q.state) return { ...q, district: '', taluka: '', lat: null, lng: null, address, place: address }
-  const at = q.taluka ? pointOf(q) : null
-  if (!at) throw new Say('Choose the state, district and taluka.')
-  return { ...q, ...at, address, place: areaName(q) }
+  const { state, district, taluka } = areas(q), at = { state, district, taluka }
+  if (!state) throw new Say('Choose the state.')
+  return { ...at, ...pointOf(at) ?? { lat: null, lng: null }, address, place: areaName(at) }
 }

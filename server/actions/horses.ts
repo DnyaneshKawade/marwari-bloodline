@@ -56,7 +56,7 @@ export async function editHorse(_: State, f: FormData) {
     const coat = colour(f), b = birth(f), tall = height(f, b.born_year_only ? null : b.born), microchip = chip(f), unfit = typeProblem(type, b), sex = sexOf(type), gelding = type === 'gelding'
     if (unfit) throw new Say(unfit)
     const at = location(f), late = f.get('late') === 'yes'
-    if (at.address && !at.state) throw new Say('Choose the state, district and taluka.')
+    if (at.address && !at.state) throw new Say('Choose the state.')
     await db().begin(async t => {
       const h = await lockHorse(t, id)
       if (!canEdit(me, h)) throw new Say('Only the owner can do this.')

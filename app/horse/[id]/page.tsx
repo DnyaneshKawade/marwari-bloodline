@@ -25,7 +25,7 @@ import { ShareHorse } from '@/components/ShareHorse'
 import { ShortHorse } from '@/components/ShortHorse'
 import { Showcase } from '@/components/Showcase'
 import { Story } from '@/components/Story'
-import { DNA, DnaMark, Face, FarmTick, Mark, OWNER_SAYS, Owner, OwnerMark, Tiles, showDate } from '@/components/ui'
+import { AdminTag, DNA, DnaMark, Face, FarmTick, Mark, OWNER_SAYS, Owner, OwnerMark, Tiles, showDate } from '@/components/ui'
 import { Tabs } from '@/components/Tabs'
 import { canEdit, canSee, isOwner, publicId, seesHorse } from '@/domain/access'
 import { ageShown, dueDate, kind, today, called, parentsLine } from '@/domain/breeding'
@@ -55,7 +55,7 @@ import { follows } from '@/server/queries/farm'
 import { changesOf } from '@/server/queries/log'
 import { isFirstHorse } from '@/server/queries/progress'
 import { joinedInto } from '@/server/queries/joins'
-import { getPerson } from '@/server/queries/people'
+import { getPerson, isAdminId } from '@/server/queries/people'
 import { horsePath, isShared, shareCode } from '@/server/share'
 import { siteUrl } from '@/server/site'
 
@@ -125,10 +125,11 @@ export default async function HorsePage({ params, searchParams }: P) {
   const records = <section><h2>{t('Show records')}</h2>{shows.length ? <ul className="wins">{shows.map(s => <li key={s.id}><Icon name="award" size={30} /><div><b>{t(s.result)}</b><span>{t(s.class)}</span><span>{s.fair_id ? <Link href={`/fairs/${s.fair_id}`} prefetch={false}>{s.show}</Link> : s.show}, {[s.place, s.year].filter(Boolean).join(', ')}</span>
         <Mark look={s.status === 'verified' ? 'yes' : 'wait'}>{t(s.status === 'verified' ? 'Verified' : 'Not verified')}</Mark></div>{edit ? <Confirm action={removeShow} label={t('Remove {name}', { name: `${s.show} ${s.year}` })} ask={t('Remove {name}?', { name: `${s.show} ${s.year}` })}>{id}<input type="hidden" name="show" value={s.id} /></Confirm> : null}</li>)}</ul> : null}
         {edit ? <details><summary className="btn quiet"><Icon name="plus" />{t('Add a show record')}</summary><Form action={addShow} className="fields panel">{id}<WhichShow fairs={fairs.map(x => ({ id: x.id, name: `${x.name}, ${x.from_day.slice(0, 4)}` }))} /><label>{t('Class')}<select name="class" required defaultValue=""><option value="" disabled>{t('Choose')}</option>{SHOW_CLASSES.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label><label>{t('Result')}<select name="result" required defaultValue=""><option value="" disabled>{t('Choose')}</option>{SHOW_RESULTS.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label><button>{t('Add show record')}</button></Form></details> : null}</section>
+  const byAdmin = lister ? await isAdminId(lister.id) : false
   const place = keeper ? [keeper.farm && keeper.name, keeper.member ? keeper.district || keeper.place : t('not registered')].filter(Boolean).join(', ') : ''
   const claimBox = active && !h.owner_member && !h.hold && !sale ? claim ? <p className="note">{t('An ownership claim is with admin.')}</p> : <div className="panel"><p>{h.owner_name ? t('The owner, {name}, has not joined yet.', { name: h.owner_name }) : t('The owner is not known.')} {t('Is it you?')}</p><Form action={claimHorse}>{id}<button className="quiet">{t('This is my horse')}</button></Form></div> : null
   const owners = <>{claimBox}<section><h2>{t('Owner now')}</h2>{keeper ? <FollowState key={keeper.id} farm={keeper.id} on={followed} count={0}><div className="keeper"><Face p={keeper} /><span><Link href={`/farm/${keeper.id}`}>{keeper.farm || keeper.name}</Link>{keeper.farm_check ? <FarmTick /> : null}<small>{place}</small></span>{me.id === keeper.id ? null : <FollowButton />}</div><FollowProblem /></FollowState> : <p>{t('Not known')}</p>}
-      {lister ? <p className="own">{t('Listed by')}: <Owner {...lister} /></p> : null}</section>
+      {lister ? <p className="own">{t('Listed by')}: {byAdmin ? t('Admin') : <Owner {...lister} />}</p> : null}</section>
     <section><h2>{t('Ownership history')}</h2><ol className="line">{history.map((o, i) => <li key={i}><b><Owner id={o.person_id} name={o.name} farm={o.farm} member={o.member} /></b><span>{t('{from} to {to}', { from: showDate(o.from_date, t), to: history[i + 1] ? showDate(history[i + 1].from_date, t) : t('now') })}</span></li>).reverse()}</ol></section>
     <section><h2>{t('Breeder')}</h2><p className="breeder">{breeder ? <Owner {...breeder} /> : t('Not known')}</p></section></>
   const change = (c: (typeof changes)[number]) => <li key={c.id}><b>{t(c.text, c.name ? { name: c.name } : undefined)}</b><span>{showDate(new Date(+c.at + 198e5).toISOString().slice(0, 10))}{c.byAdmin ? ', ' + t('Admin') : c.who ? <>, <Link href={`/farm/${c.who.id}`} prefetch={false}>{c.who.name}</Link></> : null}</span></li>
@@ -147,7 +148,7 @@ export default async function HorsePage({ params, searchParams }: P) {
     <ProfileTop counts={counts} picture={<span className="face"><Portrait h={{ ...h, photo: photos[0]?.id ?? null }} eager /></span>} />
     <div className="proname"><div><h1>{called(h, t)}</h1><p className="what">{[t(kind(h)), colourIn(t, h.colour, h.colour_name)].join(' · ')} · <span className="whole">{publicId(h.id)}</span></p></div>{h.hold ? null : <div className="signs"><SaveButton id={h.id} name={h.name} round />{edit ? null : <ShareHorse key={h.id} {...share} round />}</div>}</div>{h.hold ? null : <SavedLine id={h.id} />}
     {keeper ? <Link className="ownline" href={`/farm/${keeper.id}`}><Face p={keeper} /><span>{t('Owner')} <b>{keeper.farm || keeper.name}</b>{keeper.farm_check ? <FarmTick /> : null}{keeper.member ? null : ` (${t('not registered')})`}</span></Link> : <p className="own">{t('Owner')}: {t('Not known')}</p>}
-    <div className="marks">{parent('sire')}{parent('dam')}<DnaMark h={h} /></div>
+    <div className="marks">{parent('sire')}{parent('dam')}<DnaMark h={h} /><AdminTag h={h} /></div>
     {looks ? <p className="hint">{looks === 1 ? t('One member looked at this horse in 7 days. Only you see this.') : t('{n} members looked at this horse in 7 days. Only you see this.', { n: looks })}</p> : null}
     {photos.length ? null : <p className="hint">{t('Painting. No photo yet')}</p>}
     {h.at_stud ? <div className="offer"><p><b>{t('Available for stud service')}</b><strong>{h.stud_fee ? rupees(h.stud_fee) : t('Ask the owner')}</strong></p>{h.stud_note ? <p>{h.stud_note}</p> : null}{!owner && h.owner_member && !h.hold && active ? <Link className="btn" href={`${path}/request`} prefetch={false}>{t('Request a covering')}</Link> : null}</div> : null}
