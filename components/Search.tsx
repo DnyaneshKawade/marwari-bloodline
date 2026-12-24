@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from './Icon'
 import { useT } from './Language'
 import { Portrait } from './Portrait'
+import { Speak } from './Speak'
 import { NO_FILTERS, filterUrl, type Filters } from '@/domain/search'
 import { called } from '@/domain/breeding'
 import type { Hit } from '@/domain/types'
@@ -30,10 +31,10 @@ export function SearchBox({ start = '', auto, onGo, filters = NO_FILTERS }: { st
   const all = filterUrl({ ...filters, q: q.trim() }), go = (to: string) => { setOpen(false); input.current?.blur(); onGo?.(); router.push(to) }
   const show = open && !!found && q.trim().length > 1
   return <form className="search" role="search" action="/horses" onSubmit={e => { e.preventDefault(); go(at >= 0 && items[at] ? items[at].to : all) }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
-    <div className="searchbar"><Icon name="search" /><input ref={input} name="q" type="search" autoComplete="off" autoFocus={auto} placeholder={t('Horse, owner or ID')} aria-label={t('Search horses, owners and stud farms')} role="combobox" aria-expanded={show} aria-controls={id} aria-activedescendant={at >= 0 ? id + at : undefined}
+    <div className="searchbar speakable"><Icon name="search" /><input ref={input} name="q" type="search" autoComplete="off" autoFocus={auto} placeholder={t('Horse, owner or ID')} aria-label={t('Search horses, owners and stud farms')} role="combobox" aria-expanded={show} aria-controls={id} aria-activedescendant={at >= 0 ? id + at : undefined}
       value={q} onChange={e => { setQ(e.target.value); setAt(-1); setOpen(true) }} onFocus={() => setOpen(true)} onKeyDown={e => {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt(a => { const n = items.length; return n ? (a + (e.key === 'ArrowDown' ? 1 : a < 0 ? 0 : -1) + n) % n : -1 }) }
-        if (e.key === 'Escape' && show && !auto) { e.preventDefault(); setOpen(false) } }} /><button>{t('Search')}</button></div>
+        if (e.key === 'Escape' && show && !auto) { e.preventDefault(); setOpen(false) } }} /><Speak names /><button>{t('Search')}</button></div>
     {show ? <div className="hits" id={id} role="listbox" aria-label={t('Results')}>{found!.r.similar ? <p role="presentation">{t('No exact match. Similar names:')}</p> : null}{items.map((x, i) => <Link key={x.key} id={id + i} role="option" aria-selected={i === at} href={x.to} prefetch={false} onClick={() => { setOpen(false); onGo?.() }}>{x.body}</Link>)}
       {items.length ? null : <p>{q.trim().split(/\s+/).length > 2 ? t('Press Search to look for this.') : t('No horse or owner matches “{q}”. Try a shorter name.', { q: found!.q })}</p>}</div> : null}
     {open && !q ? <p className="hint">{t('You can also write a sentence, such as: black stallion in Rajasthan under 25,000')}</p> : null}
