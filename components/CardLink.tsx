@@ -1,10 +1,23 @@
 'use client'
 import Link, { useLinkStatus } from 'next/link'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Portrait } from './Portrait'
 
-const Wait = () => { const { pending } = useLinkStatus(); return <span className={'loading' + (pending ? ' on' : '')} aria-hidden="true" /> }
-/** Loads the next page as soon as a finger or pointer touches the card, so it opens at once. */
-export function CardLink({ href, children, className = 'card' }: { href: string; children: ReactNode; className?: string }) {
-  const [near, setNear] = useState(false), go = () => setNear(true)
-  return <Link href={href} className={className} prefetch={near} onPointerEnter={go} onTouchStart={go} onFocus={go}>{children}<Wait /></Link>
+/** What a card already knows of the page it leads to. */
+export type Top = { name: string; what: string; pic: { name: string; photo: string | null; colour: string } }
+
+/** The top of the horse's page, drawn by the phone itself while the page is on its way. It stands where the page will have it, so nothing moves when that comes. */
+function Coming({ name, what, pic }: Top) {
+  const main = document.getElementById('main')
+  return createPortal(<div className="coming" style={{ top: main?.offsetTop }} aria-hidden="true"><div className="w page horse">
+    <div className="protop"><span className="face"><Portrait h={pic} eager /></span><ul>{[0, 1, 2].map(i => <li key={i}><i /></li>)}</ul></div>
+    <div className="proname"><div><p className="as-h1">{name}</p><p className="what">{what}</p></div></div>
+    <i /><i /><i className="tall" />
+  </div></div>, document.body)
 }
+const Wait = ({ top }: { top?: Top }) => { const { pending } = useLinkStatus(); return pending && top ? <Coming {...top} /> : <span className={'loading' + (pending ? ' on' : '')} aria-hidden="true" /> }
+
+/** Never loads the page before the tap: a finger touches many cards while scrolling, and each would count as a horse that was opened. */
+export const CardLink = ({ href, children, className = 'card', top }: { href: string; children: ReactNode; className?: string; top?: Top }) =>
+  <Link href={href} className={className} prefetch={false}>{children}<Wait top={top} /></Link>

@@ -3,7 +3,7 @@ import { begunFairs } from '@/server/queries/fairs'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ViewTransition, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Confirm } from '@/components/Confirm'
 import { Enough } from '@/components/Enough'
 import { FollowButton, FollowProblem, FollowState } from '@/components/Follow'
@@ -144,7 +144,7 @@ export default async function HorsePage({ params, searchParams }: P) {
   return <article className="w page horse">
     {added ? <div className="ok added" role="status"><Icon name="check" /><div>{t('{name} has been added.', { name: h.name })}{first ? <p>{t('Thank you! This is your first horse in the studbook.')}</p> : null}{sire && his > 1 ? <p>{t('{name} now has {n} foals in the studbook.', { name: called(sire, t), n: his })}</p> : null}</div></div> : null}
     {h.hold ? <p className="note"><b>{t('Not public yet.')}</b> {h.hold} {t('Admin will check it')}</p> : null}
-    <ProfileTop counts={counts} picture={<ViewTransition name={`horse-${h.id}`} share="morph" default="none"><span className="face"><Portrait h={{ ...h, photo: photos[0]?.id ?? null }} eager /></span></ViewTransition>} />
+    <ProfileTop counts={counts} picture={<span className="face"><Portrait h={{ ...h, photo: photos[0]?.id ?? null }} eager /></span>} />
     <div className="proname"><div><h1>{called(h, t)}</h1><p className="what">{[t(kind(h)), colourIn(t, h.colour, h.colour_name)].join(' · ')} · <span className="whole">{publicId(h.id)}</span></p></div>{h.hold ? null : <div className="signs"><SaveButton id={h.id} name={h.name} round />{edit ? null : <ShareHorse key={h.id} {...share} round />}</div>}</div>{h.hold ? null : <SavedLine id={h.id} />}
     {keeper ? <Link className="ownline" href={`/farm/${keeper.id}`}><Face p={keeper} /><span>{t('Owner')} <b>{keeper.farm || keeper.name}</b>{keeper.farm_check ? <FarmTick /> : null}{keeper.member ? null : ` (${t('not registered')})`}</span></Link> : <p className="own">{t('Owner')}: {t('Not known')}</p>}
     <div className="marks">{parent('sire')}{parent('dam')}<DnaMark h={h} /></div>
