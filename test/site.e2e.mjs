@@ -555,6 +555,15 @@ const en = await fonts('en', '/'), ta = await fonts('ta', '/')
 check(`letters stay light in English (${Math.round(en.kb)} KB) and Tamil (${Math.round(ta.kb)} KB)`, en.lang === 'en' && ta.lang === 'ta' && en.kb < 120 && ta.kb > en.kb && ta.kb < 200)
 }
 
+// The owner sees how many members looked, and nobody else does
+{
+const id = await virat.add({ name: 'Dekha Gaya', born: '2017-07-07' }), says = /One member looked at this horse in 7 days/
+await virat.go('/horse/' + id); check('nothing is said when nobody looked', !says.test(await virat.main()))
+await guest.go('/horse/' + id); check('who looks does not read the number', !says.test(await guest.main())); await guest.go('/horse/' + id)
+await virat.go('/horse/' + id); check('the owner reads that one member looked, counted once', says.test(await virat.main()))
+await virat.go('/'); check('the home of the owner tells of it', /members? looked at your horses in 7 days/.test(await virat.main()) && (await virat.main()).includes('Most looked at:'))
+}
+
 // The same photo on two horses
 {
 const drawing = (l, t, r, b) => sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="1200" height="900" fill="#cde"/><rect y="600" width="1200" height="300" fill="#563"/><ellipse cx="560" cy="430" rx="300" ry="130" fill="#731"/><rect x="330" y="480" width="50" height="280" fill="#420"/><rect x="740" y="480" width="50" height="280" fill="#420"/><circle cx="250" cy="250" r="90" fill="#731"/><rect x="960" y="300" width="160" height="330" fill="#eee"/></svg>')).extract({ left: l, top: t, width: 1200 - l - r, height: 900 - t - b })
