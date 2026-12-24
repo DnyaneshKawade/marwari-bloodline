@@ -16,6 +16,6 @@ export async function GET(r: NextRequest) {
   // The state proves that this browser started this login.
   if (!googleReady || !code || !attempt?.state || p.get('state') !== attempt.state) redirect(back + '?google=failed')
   const who = await whoIs(code, attempt).catch(e => { console.error(e); return null })
-  const to = who && await finishGoogle(who, attempt.link)
+  const to = who && await finishGoogle(who, attempt.link, backTo(attempt.next))
   redirect(to ? to === '/' ? backTo(attempt.next) : to : back + '?google=failed')
 }

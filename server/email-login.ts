@@ -3,7 +3,7 @@ import { createHash, randomInt } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { CODE, LETTERS } from '../domain/code'
 import type { Me } from '../domain/types'
-import { BLOCKED, MAILED, SIGNUP, hashToken, ip, newToken, shortCookie, startSession, tooMany } from './auth'
+import { AFTER, BLOCKED, MAILED, SIGNUP, hashToken, ip, newToken, shortCookie, startSession, tooMany } from './auth'
 import { db, type Tx } from './db'
 import { Say } from './form'
 import { freeEmail } from './free-email'
@@ -73,17 +73,17 @@ export async function finishCode(code: string, me: Me | null): Promise<{ to: str
   const known = await accountOf(email)
   if (known?.status === 'blocked') { (await cookies()).set(BLOCKED, known.block_reason, shortCookie); return { to: '/login?google=blocked' } }
   if (known) { await startSession(known.id); return { to: next } }
-  await startSignup({ google_sub: null, email, name: '' })
+  await startSignup({ google_sub: null, email, name: '' }, next)
   return { to: '/register/details' }
 }
 
 export type Signup = { token_hash: string; google_sub: string | null; email: string; name: string; /** An account that waits for a proof uses this email. */ older?: boolean }
-/** Somebody confirmed, who still has to say who they are. */
-export async function startSignup(who: Omit<Signup, 'token_hash' | 'older'>) {
+/** Somebody confirmed, who still has to say who they are. next: the page they wanted to see. */
+export async function startSignup(who: Omit<Signup, 'token_hash' | 'older'>, next: string) {
   const token = newToken(), sql = db()
   await sql`delete from signups where expires_at < now()`
   await sql`insert into signups (token_hash, google_sub, email, name, expires_at) values (${hashToken(token)}, ${who.google_sub}, ${who.email}, ${who.name}, now() + interval '30 minutes')`
-  ;(await cookies()).set(SIGNUP, token, { ...shortCookie, maxAge: 1800 })
+  ;(await cookies()).set(SIGNUP, token, { ...shortCookie, maxAge: 1800 }).set(AFTER, next, { ...shortCookie, maxAge: 1800 })
 }
 /** The person whom Google or a code confirmed in this browser and who still has to finish registering. */
 export async function getSignup(): Promise<Signup | null> {

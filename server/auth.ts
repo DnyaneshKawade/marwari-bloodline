@@ -8,7 +8,7 @@ import { db } from './db'
 
 const COOKIE = 'sid', DAYS = 90
 /** Cookies for the few minutes a login with Google or a code takes. "lax" lets them come back with Google's redirect. */
-export const ATTEMPT = 'google', SIGNUP = 'signup', MAILED = 'mailed', BLOCKED = 'blocked'
+export const ATTEMPT = 'google', SIGNUP = 'signup', MAILED = 'mailed', AFTER = 'after', BLOCKED = 'blocked'
 export const shortCookie = { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 600 } as const
 export const newToken = () => randomBytes(32).toString('base64url')
 export const hashToken = (t: string) => createHash('sha256').update(t).digest('hex')

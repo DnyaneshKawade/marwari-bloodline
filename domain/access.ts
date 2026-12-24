@@ -18,4 +18,4 @@ export const seesHorse = (me: Me | null, h: Horse) => seesAll(me) || !!me && (h.
 /** A page of this site to go back to after the login. Any other address leads home. */
 export const backTo = (to: unknown) => typeof to === 'string' && to.length <= 400 && /^\/(?![/\\])[^\\\s]*$/.test(to) ? to : '/'
 /** What somebody wrote about themselves, without the numbers in it. */
-export const withoutNumbers = (s: string) => s.replace(/\+?\d(?:[\s().-]{0,3}\d){7,}/g, '…')
+export const withoutNumbers = (s: string) => s.replace(/\+?\p{Nd}(?:[\s().-]{0,3}\p{Nd}){7,}/gu, '…')

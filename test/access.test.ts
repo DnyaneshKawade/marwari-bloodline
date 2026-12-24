@@ -13,6 +13,6 @@ test('after the login only a page of this site is opened', () => {
   for (const bad of ['//evil.example', '/\\evil.example', 'https://evil.example', 'horse/9', '/a b', '/a\nb', '/' + 'x'.repeat(400), undefined, ['/horse/9']]) assert.equal(backTo(bad), '/')
 })
 test('a number in a description is not shown to visitors', () => {
-  for (const s of ['Call 9829012345 now', 'Call +91 98290 12345 now', 'Call 98290-12345 now', 'Call 0291 (234) 5678 now']) assert.ok(!/\d/.test(withoutNumbers(s)), s)
+  for (const s of ['Call 9829012345 now', 'Call +91 98290 12345 now', 'Call 98290-12345 now', 'Call 0291 (234) 5678 now', 'फोन ९८२९० १२३४५']) assert.ok(!/\p{Nd}/u.test(withoutNumbers(s)), s)
   assert.equal(withoutNumbers('Since 1998, 62.5 inches, 12 mares'), 'Since 1998, 62.5 inches, 12 mares')
 })

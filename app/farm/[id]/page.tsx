@@ -14,6 +14,7 @@ import { ProfileTop } from '@/components/Profile'
 import { Share } from '@/components/Share'
 import { Shelves } from '@/components/Shelves'
 import { Story } from '@/components/Story'
+import { Blurred, Teaser } from '@/components/Teaser'
 import { Face, Mark, Tiles, showDate } from '@/components/ui'
 import { seesAll, withoutNumbers } from '@/domain/access'
 import { farmSteps } from '@/domain/farm'
@@ -21,6 +22,7 @@ import { KINDS, type Kind } from '@/domain/search'
 import { getMe } from '@/server/auth'
 import { farmCounts, farmHorses, isShelf, type Shelf } from '@/server/queries/farm'
 import { getPerson } from '@/server/queries/people'
+import { farmGlances } from '@/server/queries/search'
 import type { Person } from '@/domain/types'
 import { siteUrl } from '@/server/site'
 
@@ -35,12 +37,13 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 }
 /** What a visitor sees of a farm. The rest is not sent at all. */
 async function ShortFarm({ p }: { p: Person }) {
-  const [t, n] = await Promise.all([getT(), farmCounts(p.id, 0)]), where = [p.district, p.state].filter(Boolean).join(', ')
+  const [t, n, rows] = await Promise.all([getT(), farmCounts(p.id, 0), farmGlances(p.id, 6)]), where = [p.district, p.state].filter(Boolean).join(', ')
   return <div className="w page farmpage short"><ProfileTop picture={<Face p={p} />} counts={[{ n: n.all.toLocaleString('en-IN'), name: t('Horses') }]} />
     <div className="proname"><div><h1>{p.farm || p.name}</h1></div></div>
     {where ? <p className="place"><Icon name="pin" size={20} /><span>{where}</span></p> : null}
     {p.about ? <Story text={withoutNumbers(p.about)} /> : null}
-    <Locked next={`/farm/${p.id}`}>{t('Log in to see the horses of this farm and to contact it.')}</Locked></div>
+    {rows.length ? <><Teaser rows={rows} /><Blurred n={2} /></> : null}
+    <Locked next={`/farm/${p.id}`} sheet>{t('Log in to see everything about this farm and to contact it.')}</Locked></div>
 }
 export default async function Farm({ params, searchParams }: P) {
   const s = await searchParams, asked: Shelf = isShelf(s.show) ? s.show : 'all'

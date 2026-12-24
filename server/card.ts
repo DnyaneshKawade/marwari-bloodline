@@ -8,6 +8,7 @@ import { called, kind } from '../domain/breeding'
 import { coatUrl } from '../domain/colours'
 import { colourIn, type Language, type T } from '../domain/language'
 import type { Horse } from '../domain/types'
+import { horsePath } from './share'
 import { siteUrl } from './site'
 import { openFile } from './uploads'
 
@@ -16,11 +17,11 @@ export const SHAPES = { story: [1080, 1920], wide: [1200, 630] } as const
 export type Shape = keyof typeof SHAPES
 
 /** Raise this when the design changes, so that pictures kept by phones and by the host are made again. */
-const DESIGN = 1
-/** The address changes with everything the picture shows, so a kept picture is never out of date. */
-export function cardUrl(h: Horse, shape: Shape, language: Language) {
+const DESIGN = 2
+/** The address changes with everything the picture shows, so a kept picture is never out of date. code: from shareCode, for a picture whose QR code opens the showcase. */
+export function cardUrl(h: Horse, shape: Shape, language: Language, code = '') {
   const shown = [DESIGN, h.name, h.late, h.sex, h.gelding, h.born, h.born_year_only, h.colour, h.colour_name, h.height, h.photo, h.sire_name, h.sire_late, h.sire_status, h.dam_name, h.dam_late, h.dam_status]
-  return `/card/${h.id}?as=${shape}&l=${language}&v=${createHash('sha256').update(JSON.stringify(shown)).digest('hex').slice(0, 10)}`
+  return `/card/${h.id}?as=${shape}&l=${language}&v=${createHash('sha256').update(JSON.stringify(shown)).digest('hex').slice(0, 10)}${code && '&s=' + code}`
 }
 
 const PLUM = '#5a0f1a', GOLD = '#c9973f', CREAM = '#f5e3c4', WHITE = '#ffffff'
@@ -77,7 +78,7 @@ export async function withMark(photo: Buffer, id: number): Promise<Buffer> {
 }
 
 /** The picture people share. It never holds a phone number, and a parent whose owner has not agreed says so. */
-export async function makeCard(h: Horse, shape: Shape, t: T): Promise<Buffer> {
+export async function makeCard(h: Horse, shape: Shape, t: T, share = ''): Promise<Buffer> {
   await loadFonts()
   const [W, H] = SHAPES[shape], tall = shape === 'story', on: OverlayOptions[] = []
   const put = (p: { input: Buffer }, left: number, top: number) => { on.push({ input: p.input, left: Math.round(left), top: Math.round(top) }) }
@@ -121,8 +122,8 @@ export async function makeCard(h: Horse, shape: Shape, t: T): Promise<Buffer> {
   }
   if (tall) {
     // Apps cover the lowest part of a story with their own buttons, so the code to scan stays above it.
-    const size = 196, top = 1480, scan = await write(t('Scan to see the bloodline'), { size: 40, colour: WHITE, width: room - size - 36, lines: 2 })
-    put({ input: await qr(`${siteUrl}/horse/${h.id}`, size) }, left, top)
+    const size = 234, top = 1476, scan = await write(t('Scan to see the bloodline'), { size: 40, colour: WHITE, width: room - size - 36, lines: 2 })
+    put({ input: await qr(siteUrl + horsePath(h.id, share), size) }, left, top)
     put(codeText, left + size + 36, top + (size - codeText.height - scan.height - 26) / 2); put(scan, left + size + 36, top + (size + codeText.height - scan.height + 26) / 2)
     const x = (W - 104 - 24 - brand.width) / 2
     put({ input: logo }, x, 1752); put(brand, x + 128, 1752 + (104 - brand.height) / 2)
