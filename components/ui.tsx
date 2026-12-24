@@ -26,7 +26,7 @@ export const DnaMark = async ({ h }: { h: Horse }) => <Mark look={DNA[h.dna][0]}
 /** Opens the DNA report itself. */
 export async function ReportLink({ id }: { id: string | null }) {
   const t = await getT()
-  return id ? <a className="mark" href={`/file/${id}`} target="_blank" rel="noopener noreferrer">{t('DNA report')}</a> : null
+  return id ? <a className="mark openreport" href={`/file/${id}`} target="_blank" rel="noopener noreferrer">{t('Open report')}</a> : null
 }
 /** Who made the entry. It is no proof of anything, so it does not look like a verified mark. */
 export async function AdminTag({ h }: { h: Horse }) {
