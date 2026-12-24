@@ -17,6 +17,7 @@ export async function waitingByKind(me: Me) {
     union all select 'claim', count(*)::int, ${none} from claims
     union all select 'show', count(*)::int, min(s.created_at) from shows s join horses h on h.id = s.horse_id where s.status = 'pending' and h.hold is null
     union all select 'report', count(*)::int, min(created_at) from reports where open
+    union all select 'conduct', count(*)::int, min(created_at) from member_reports where open
     union all select 'dna', count(*)::int, min((select max(created_at) from files where horse_id = h.id and kind = 'dna')) from horses h where dna = 'sent'
     union all select 'transfer', count(*)::int, min(created_at) from transfers where to_id = ${me.id}
     union all select 'sale', count(*)::int, min(s.created_at) from sales s join people b on b.phone = s.phone where b.id = ${me.id} and not exists (select 1 from claims c where c.horse_id = s.horse_id and c.person_id = b.id)) w where n > 0`

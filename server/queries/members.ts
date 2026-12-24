@@ -27,5 +27,7 @@ export type AboutThem = { id: number; horse_id: number; horse: string; reason: s
 /** Mistakes that others reported on horses this member owns or listed. */
 export const reportsAbout = (id: number) => db()<AboutThem[]>`select r.id, r.horse_id, h.name as horse, r.reason, r.open, w.name as who, r.created_at as at from reports r join horses h on h.id = r.horse_id join people w on w.id = r.person_id
   where ${id} in (h.owner_id, h.listed_by) and r.person_id <> ${id} order by r.open desc, r.id desc limit 20`
+/** What others told admin about this member. */
+export const conductOf = (id: number) => db()<{ id: number; reason: string; note: string; open: boolean; who: string; at: Date }[]>`select r.id, r.reason, r.note, r.open, p.name as who, r.created_at as at from member_reports r join people p on p.id = r.person_id where r.about_id = ${id} order by r.open desc, r.id desc limit 20`
 export type Note = { id: number; note: string; at: Date; who: string }
 export const notesOn = (id: number) => db()<Note[]>`select n.id, n.note, n.at, p.name as who from member_notes n join people p on p.id = n.by_id where n.member_id = ${id} order by n.id desc limit 50`

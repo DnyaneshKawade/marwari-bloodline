@@ -16,7 +16,7 @@ export async function closeAccount(t: Tx, id: number) {
   // Nobody can be called about these stallions any more.
   await t`update horses set at_stud = false, stud_fee = null, stud_note = '', for_sale = false, sale_price = null, sale_note = '' where owner_id = ${id} and (at_stud or for_sale)`
   // Everything that belongs to the account and not to a horse. Logging out also ends the notifications.
-  for (const [table, column] of [['sessions', 'person_id'], ['push_told', 'person_id'], ['saved_horses', 'person_id'], ['lists', 'person_id'], ['closed_notices', 'person_id'], ['follows', 'follower_id'], ['member_notes', 'member_id'], ['support_views', 'member_id'], ['videos', 'person_id'], ['posts', 'person_id']]) await t`delete from ${t(table)} where ${t(column)} = ${id}`
+  for (const [table, column] of [['sessions', 'person_id'], ['push_told', 'person_id'], ['saved_horses', 'person_id'], ['lists', 'person_id'], ['closed_notices', 'person_id'], ['follows', 'follower_id'], ['member_notes', 'member_id'], ['support_views', 'member_id'], ['videos', 'person_id'], ['posts', 'person_id'], ['blocks', 'person_id'], ['blocks', 'blocked_id'], ['member_reports', 'person_id'], ['member_reports', 'about_id']]) await t`delete from ${t(table)} where ${t(column)} = ${id}`
   const files = await t<{ id: string; stored: boolean }[]>`delete from files where person_id = ${id} returning id, stored`
   await t`delete from login_attempts where key = ${'in:' + p.phone}`
   // A blocked member stays blocked, so that their name does not come back to the pages.

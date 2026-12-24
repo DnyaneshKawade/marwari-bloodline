@@ -10,6 +10,7 @@ import { databaseBytes, siteState, waitingByKind } from './admin'
 import { waitingCount } from './approvals'
 import { expecting } from './horses'
 import { likelyPairs } from './joins'
+import { apart } from './blocks'
 import { fullMember, notesOn, reportsAbout } from './members'
 import { getPerson } from './people'
 
@@ -63,7 +64,7 @@ export async function aboutPerson(w: Who, topics: Topic[], hi: boolean, me: Me |
   const member = (f: (m: NonNullable<typeof full>) => string) => !inside ? secret() : full ? f(full) : none
   for (const t of topics) {
     if (t === 'contact') {
-      const phone = admin ? full?.phone : p?.contact
+      const phone = admin ? full?.phone : me && await apart(me.id, w.id) ? null : p?.contact
       if (phone) { out.say.push(admin ? hi ? `${n} ka number ${phone} hai.` : `The number of ${n} is ${phone}.` : hi ? `${n} se baat karne ke liye neeche ka button dabaiye.` : `Press a button below to reach ${n}.`); out.call = { farm: w.id, name: title(w), ...(admin && { phone }) } }
       else out.say.push(p && !p.member ? none : hi ? `${n} ne apna number nahi dikhaya hai.` : `${n} has not chosen to show a number.`)
     } else if (t === 'place') { const at = p?.state && p.address ? plain(`${p.address}, ${p.place}`) : w.place; out.say.push(at ? hi ? `${n} ${at} mein hai.` : `${n} is in ${at}.` : hi ? `${n} ki jagah record mein nahi hai.` : `The place of ${n} is not recorded.`); if (p?.map_url) out.map = p.map_url }
@@ -77,7 +78,7 @@ export async function aboutPerson(w: Who, topics: Topic[], hi: boolean, me: Me |
       else if (t === 'notes') { const l = await notesOn(w.id); out.say.push(l.length ? hi ? `${n} ke baare mein ${l.length} private note:` : `${count(l.length, 'private note')} about ${n}:` : hi ? `${n} ke baare mein koi note nahi hai.` : `No notes about ${n}.`, ...l.slice(0, 5).map(x => `${day(x.at)}: ${quote(x.note)}`)); out.more = `/members/${w.id}` }
       else { const l = await reportsAbout(w.id); out.say.push(l.length ? hi ? `${n} ke ghodon par ${l.length} report hain, ${l.filter(x => x.open).length} khuli.` : `${count(l.length, 'report')} about horses of ${n}, ${l.filter(x => x.open).length} open.` : hi ? `${n} ke ghodon par koi report nahi hai.` : `No reports about horses of ${n}.`, ...l.slice(0, 5).map(x => `${horseLink({ id: x.horse_id, name: x.horse })}: ${plain(`${x.reason}, ${x.who}`)}, ${day(x.at)}`)); out.more = `/members/${w.id}` }
     } else if (t === 'summary' && c) {
-      const phone = admin ? full?.phone : p?.contact, at = p?.state && p.address ? plain(`${p.address}, ${p.place}`) : plain(w.place)
+      const phone = admin ? full?.phone : me && await apart(me.id, w.id) ? null : p?.contact, at = p?.state && p.address ? plain(`${p.address}, ${p.place}`) : plain(w.place)
       const some = c.owned ? (await db()<{ id: number; name: string; late: boolean }[]>`select id, name, late from horses where owner_id = ${w.id} and hold is null order by late, at_stud desc, id desc limit 3`).map(horseLink) : [], rest = c.owned > some.length
       const say = hi ? [
         [w.farm ? `${n} ${at ? at + ' mein ' : ''}hai${p?.founded ? `, ${p.founded} se` : ''}. Ise ${plain(w.name)} chalate hain.` : `${n} ${at ? at + ' se hain' : 'ki jagah record mein nahi hai'}.`],

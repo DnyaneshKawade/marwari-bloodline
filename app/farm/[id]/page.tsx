@@ -6,6 +6,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { FollowButton, FollowerCount, FollowProblem, FollowState } from '@/components/Follow'
+import { Form } from '@/components/Form'
 import { Enough } from '@/components/Enough'
 import { Icon } from '@/components/Icon'
 import { Locked } from '@/components/Locked'
@@ -19,7 +20,10 @@ import { Face, Mark, Tiles, showDate } from '@/components/ui'
 import { seesAll, withoutNumbers } from '@/domain/access'
 import { farmSteps } from '@/domain/farm'
 import { KINDS, type Kind } from '@/domain/search'
+import { MEMBER_REASONS } from '@/domain/reports'
+import { reportMember, setBlock } from '@/server/actions/blocks'
 import { getMe } from '@/server/auth'
+import { between } from '@/server/queries/blocks'
 import { farmCounts, farmHorses, isShelf, type Shelf } from '@/server/queries/farm'
 import { getPerson } from '@/server/queries/people'
 import { farmGlances } from '@/server/queries/search'
@@ -51,7 +55,7 @@ export default async function Farm({ params, searchParams }: P) {
   if (!p) notFound()
   if (me?.id !== p.id && !await mayOpen('list', `/farm/${p.id}`)) return <Enough next={`/farm/${p.id}`} />
   if (!me || !seesAll(me) && me.id !== p.id) return <ShortFarm p={p} />
-  const n = await farmCounts(p.id, me.id), path = `/farm/${p.id}`, name = p.farm || p.name, mine = me.id === p.id, left = farmSteps(p).filter(x => !x.done)
+  const [n, { blocked, can }] = await Promise.all([farmCounts(p.id, me.id), between(me.id, p.id)]), who = <input type="hidden" name="member" value={p.id} />, path = `/farm/${p.id}`, name = p.farm || p.name, mine = me.id === p.id, left = farmSteps(p).filter(x => !x.done)
   // An empty tab is not shown. "All" stays, so that a farm without horses says so.
   const tabs = (['all', ...Object.keys(KINDS) as Kind[], 'bred', 'earlier'] as Shelf[]).filter(x => x === 'all' || n[x]).map(x => ({ id: x, n: n[x], name: t(x === 'all' ? 'All' : x === 'bred' ? 'Bred here' : x === 'earlier' ? 'Owned earlier' : KINDS[x]), to: x === 'all' ? path : `${path}?show=${x}` }))
   const now = n[asked] ? asked : 'all', [rows, videos] = await Promise.all([farmHorses(p.id, now, s.all ? MOST : FIRST), videosOf({ farm: p.id })])
@@ -66,12 +70,14 @@ export default async function Farm({ params, searchParams }: P) {
     {p.about ? <Story text={p.about} /> : null}
     <p className="hint">{p.member ? t('On Marwari Studbook since {date}', { date: p.joined }) : t('Not registered. Details were added by other members.')}</p>
     <div className="proacts">{mine ? <><Link className="ghost" href="/profile">{t('Edit profile')}</Link><Share {...share} label={t('Share profile')} /></>
-      : <><FollowButton />{p.contact ? <Reach farm={p.id} text={hello} first={false} /> : null}</>}</div>
+      : blocked ? <Form action={setBlock}>{who}<p className="note">{t('You blocked this member.')}</p><button className="quiet">{t('Unblock')}</button></Form> : <><FollowButton />{p.contact ? <Reach farm={p.id} text={hello} first={false} /> : null}</>}</div>
     <FollowProblem /></FollowState>
     {mine && left.length ? <p className="hint">{t('Still to add: {list}', { list: left.map(x => t(x.name)).join(', ') })}</p> : null}
     {p.map_url ? <p><a className="link" href={p.map_url} target="_blank" rel="noopener noreferrer nofollow">{t('Way to the farm on Google Maps')}</a></p>
       : p.lat !== null ? <p><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`} target="_blank" rel="noopener noreferrer">{t('See {place} on Google Maps', { place: p.taluka || p.district })}</a> <span className="hint">{t('Shows the town, not the farm.')}</span></p> : null}
     <Shelves now={now} tabs={tabs} label={t('Horses')} grid="horses" />
     <section id="horses">{rows.length ? <Tiles rows={rows} /> : <p>{t('None yet.')}</p>}
-      {n[now] > rows.length && !s.all ? <p><Link className="btn quiet" href={`${path}?${new URLSearchParams({ ...(now !== 'all' && { show: now }), all: '1' })}`} scroll={false} replace>{t('See all {n}', { n: n[now] })}</Link></p> : null}</section><Videos urls={videos.map(v => v.url)} /></div>
+      {n[now] > rows.length && !s.all ? <p><Link className="btn quiet" href={`${path}?${new URLSearchParams({ ...(now !== 'all' && { show: now }), all: '1' })}`} scroll={false} replace>{t('See all {n}', { n: n[now] })}</Link></p> : null}</section><Videos urls={videos.map(v => v.url)} />
+    {can && seesAll(me) ? <div className="row report"><details><summary className="btn quiet"><Icon name="flag" />{t('Report this member')}</summary><Form action={reportMember} className="fields panel">{who}<label>{t('What is wrong?')}<select name="reason" required defaultValue=""><option value="" disabled>{t('Choose')}</option>{MEMBER_REASONS.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label><label>{t('Details')}<textarea name="note" rows={3} maxLength={600} /></label><p className="hint">{t('Only admin sees this.')}</p><div><button>{t('Send to admin')}</button></div></Form></details>
+      {blocked ? null : <details><summary className="btn quiet"><Icon name="lock" />{t('Block this member')}</summary><Form action={setBlock} className="fields panel">{who}<input type="hidden" name="block" value="yes" /><p>{t('You will not see the updates of each other, and neither can follow the other, open the number or ask for a covering. The horses stay in the studbook for both. They are not told.')}</p><div><button>{t('Block {name}', { name })}</button></div></Form></details>}</div> : null}</div>
 }

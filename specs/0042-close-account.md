@@ -4,6 +4,7 @@ Task: #132
 
 ## Rules
 
+- A member deletes their own account in Settings, see `0058-android-ready.md`.
 - Admin closes the account of a member on that member's page, after ticking that the member asked for it and that it cannot be undone.
 - Deleted: login, mobile number, email, contact number, typed address, map link, description, farm photo, saved horses and lists, follows, notifications, private notes about them, and requests they had open.
 - Kept: the horses, bloodlines, photos of horses and the log, with the name, farm name and district. The member becomes an owner known only by name, a state the site already knows. If they join again, they claim their horses with "This is my horse".

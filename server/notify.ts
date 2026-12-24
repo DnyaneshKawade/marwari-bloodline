@@ -73,7 +73,8 @@ const openQuestions = (who: number[]) => db().begin(async t => {
       union all select 'show:' || s.id, h.id, h.name from shows s join horses h on h.id = s.horse_id where s.status = 'pending' and h.hold is null
       union all select 'dna:' || h.id || ':' || (select max(created_at) from files where horse_id = h.id and kind = 'dna'), h.id, h.name from horses h where h.dna = 'sent'
       union all select 'report:' || r.id, h.id, h.name from reports r join horses h on h.id = r.horse_id where r.open
-    ) x on split_part(x.matter, ':', 1) = any(w.rights) and (w.admin or not exists (select 1 from horses h where h.id = x.horse and w.id in (h.owner_id, h.listed_by)))),
+      union all select 'conduct:' || r.id, null, coalesce(nullif(p.farm, ''), p.name) from member_reports r join people p on p.id = r.about_id where r.open
+    ) x on (split_part(x.matter, ':', 1) = any(w.rights) or (w.admin and x.matter like 'conduct:%')) and (w.admin or not exists (select 1 from horses h where h.id = x.horse and w.id in (h.owner_id, h.listed_by)))),
   told as (insert into push_told as p (person_id, matter, told_on) select person, matter, ${today()}::date from matters where matter is not null
     on conflict (person_id, matter) do update set times = p.times + 1, told_on = excluded.told_on where p.times < 2 and p.told_on <= excluded.told_on - ${AGAIN_AFTER}::int returning person_id, matter)
   select m.person, m.matter, m.horse, m.vals from told join matters m on m.person = told.person_id and m.matter = told.matter order by m.matter`
