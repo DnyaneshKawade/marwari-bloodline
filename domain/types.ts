@@ -31,3 +31,5 @@ export type Me = { id: number; name: string; farm: string; role: 'member' | 'adm
   /** In the first days of an account that opened without admin. */ fresh?: boolean
   /** Set while admin looks at the site as this member. over: the time is up, and the login is admin's own again, but nothing can be saved until they leave. */
   look: { name: string; ends: string; over: boolean } | null }
+/** All that a visitor gets of a horse in a list. */
+export type Glance = Pick<Horse, 'id' | 'name' | 'late' | 'photo' | 'colour'>

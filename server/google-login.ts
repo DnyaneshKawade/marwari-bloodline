@@ -8,7 +8,7 @@ import type { GooglePerson } from './google'
 
 /** What happens once Google has confirmed somebody. Returns the page to open.
  *  This must stay out of server/actions: anything exported there can be called by a browser. */
-export async function finishGoogle(who: GooglePerson, link: boolean): Promise<string> {
+export async function finishGoogle(who: GooglePerson, link: boolean, next: string): Promise<string> {
   const sql = db(), [found] = await sql<{ id: number; status: string; block_reason: string }[]>`select id, status, block_reason from people where google_sub = ${who.sub}`
   if (link) {
     const me = await getMe()
@@ -32,6 +32,6 @@ export async function finishGoogle(who: GooglePerson, link: boolean): Promise<st
   if (known?.status === 'blocked') (await cookies()).set(BLOCKED, known.block_reason, shortCookie)
   if (known?.status === 'blocked') return '/login?google=blocked'
   if (known) { await startSession(known.id); return '/' }
-  await startSignup({ google_sub: who.sub, email: who.email, name: who.name })
+  await startSignup({ google_sub: who.sub, email: who.email, name: who.name }, next)
   return '/register/details'
 }

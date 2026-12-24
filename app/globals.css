@@ -278,3 +278,8 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 .cliprow{display:flex;align-items:center;justify-content:space-between;gap:12px}.cliprow a{min-width:0;overflow-wrap:anywhere}.cliprow small{display:block}
 .post p{margin:0 0 8px;white-space:pre-line;overflow-wrap:anywhere}.post img{display:block;width:100%;max-width:420px;border-radius:14px;margin-bottom:8px}
 .codein{font-size:26px;letter-spacing:.3em;max-width:260px;font-variant-numeric:tabular-nums}.oldway{margin-top:28px}.oldway summary{cursor:pointer;min-height:44px;padding:10px 0;text-decoration:underline}
+.welcome:not(.asked) .w{min-height:0;padding-block:26px 8px}.welcome:not(.asked) .welcomeart{height:min(24svh,260px)}.newest h2{margin-block:18px 14px}
+.blurred{margin-top:3px;cursor:pointer;overflow:hidden;mask-image:linear-gradient(#000 40%,transparent)}.blurred img{filter:blur(11px) grayscale(.6);opacity:.65}.blurred+.locked{position:relative;margin-top:-90px!important}
+.locked .google{max-width:none}.locked .row{align-items:center}
+.closedtabs{position:static;margin-top:20px;padding:0;flex-wrap:wrap}.closedtabs button{flex:none;min-height:50px;padding:0 12px;border-radius:0;background:none;color:var(--mute);font-weight:600;font-size:16px;box-shadow:none}.clearpic{margin-inline:-18px;aspect-ratio:4/3;max-height:62svh;overflow:hidden;background:var(--sand)}.clearpic img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}.clearpic .model{object-fit:contain;padding:4%}.loginsheet{padding-bottom:calc(22px + var(--safe))}.loginsheet .google{max-width:none}.loginsheet .row{align-items:center;margin-block:14px 8px}
+@media(min-width:860px){.clearpic{margin-inline:0;max-width:640px;border-radius:var(--r)}}

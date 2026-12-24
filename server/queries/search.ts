@@ -3,7 +3,7 @@ import { publicId } from '../../domain/access'
 import { nameKey, parentsLine } from '../../domain/breeding'
 import { AGES, HEIGHTS, limits, stateOf, type Filters, type Kind } from '../../domain/search'
 import type { Wish } from '../../domain/find'
-import type { Hit, Horse } from '../../domain/types'
+import type { Glance, Hit, Horse } from '../../domain/types'
 import { db } from '../db'
 
 const like = (q: string) => '%' + q.trim().replace(/[\\%_]/g, '\\$&') + '%'
@@ -113,3 +113,8 @@ export async function glimpse(q: string): Promise<Awaited<ReturnType<typeof sugg
 }
 const GLIMPSE = 5
 export const hitOf = (h: Horse): Hit => ({ id: h.id, name: h.name, late: h.late, code: publicId(h.id), year: h.born?.slice(0, 4) ?? 'year not known', owner: h.owner_farm || h.owner_name || 'owner not known', photo: h.photo, colour: h.colour, parents: parentsLine(h) })
+
+/** For the home page of a visitor: the newest horses, those with a photo first. Everybody gets the same ones, so asking again brings nothing new. */
+export const newestGlances = (most: number) => db()<Glance[]>`select id, name, late, photo, colour from horse_now where hold is null and id in (select id from horses where hold is null order by id desc limit 60) order by photo is null, id desc limit ${most}`
+/** A few horses of a farm for a visitor. */
+export const farmGlances = (farm: number, most: number) => db()<Glance[]>`select id, name, late, photo, colour from horse_now where owner_id = ${farm} and hold is null order by photo is null, id desc limit ${most}`

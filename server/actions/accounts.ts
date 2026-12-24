@@ -1,7 +1,8 @@
 'use server'
+import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { endOtherSessions, endSession, getMe, ip, startSession, tooMany } from '../auth'
+import { AFTER, endOtherSessions, endSession, getMe, ip, startSession, tooMany } from '../auth'
 import { readMapLink } from '../../domain/places'
 import { backTo } from '../../domain/access'
 import { JOINS_A_DAY, readCode } from '../../domain/code'
@@ -66,7 +67,9 @@ export async function finishRegister(_: State, f: FormData) {
     if (!s) throw new Say('This took too long. Go to Log in and start again.')
     await join(f, { google_sub: s.google_sub, email: s.email })
     await db()`delete from signups where token_hash = ${s.token_hash}`
-    return { to: '/' }
+    const jar = await cookies(), to = backTo(jar.get(AFTER)?.value)
+    jar.delete(AFTER)
+    return { to }
   })
 }
 
