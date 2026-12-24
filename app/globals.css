@@ -6,7 +6,10 @@
   --r:18px;--safe:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:84px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--latin),var(--hindi),var(--punjabi),var(--gujarati),var(--tamil),var(--telugu),var(--kannada),var(--malayalam),system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+/* Letters of the phone in the width of ours, so that nothing moves when ours arrive. Next makes the same from Arial, which Android phones do not have. */
+@font-face{font-family:Waiting;font-weight:100 549;src:local(Roboto),local(Roboto Regular),local(Roboto-Regular);size-adjust:93.3%;ascent-override:96.4%;descent-override:21.4%;line-gap-override:0%}@font-face{font-family:Waiting;font-weight:550 650;src:local(Roboto Bold),local(Roboto-Bold),local(Roboto);size-adjust:95.2%;ascent-override:94.5%;descent-override:21.0%;line-gap-override:0%}@font-face{font-family:Waiting;font-weight:651 900;src:local(Roboto Bold),local(Roboto-Bold),local(Roboto);size-adjust:97.2%;ascent-override:92.6%;descent-override:20.6%;line-gap-override:0%}
+html{--own:var(--latin)}html:lang(hi),html:lang(mr){--own:var(--hindi)}html:lang(pa){--own:var(--punjabi)}html:lang(gu){--own:var(--gujarati)}html:lang(ta){--own:var(--tamil)}html:lang(te){--own:var(--telugu)}html:lang(kn){--own:var(--kannada)}html:lang(ml){--own:var(--malayalam)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--latin),Waiting,var(--own),system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .logo{font-family:var(--title),serif}h1,h2{margin:0;line-height:1.08;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
 h1{font-size:clamp(36px,7vw,60px)}h2{font-size:clamp(24px,3.4vw,32px)}
 p{margin:0}a{color:var(--hot);text-underline-offset:3px}ul,ol,dl,dd,figure,fieldset{margin:0;padding:0;border:0}ul,ol{list-style:none}
@@ -115,7 +118,7 @@ summary{width:fit-content;list-style:none;cursor:pointer}summary::-webkit-detail
 .proofs li>div{display:grid;gap:3px;justify-items:start}.proofs b{font-size:17px;line-height:1.2}.proofs span{color:var(--mute)}.proofs a{color:var(--hot)}.proofs .wa{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-weight:600}.proofs button.quiet{background:none}
 .horse section[id],.horse .two{margin-top:48px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.horse>.w>.panel,.horse>.w>p{margin-top:20px}
 .strength{grid-template-columns:minmax(0,1fr)}.meter{display:flex;gap:5px}.meter i{height:9px;flex:1;border-radius:5px;background:var(--line)}.meter .on{background:var(--yes)}
-.infoal .due b{display:block;font-size:clamp(28px,5vw,40px);font-weight:700;font-stretch:112%;line-height:1.1}.infoal p:has(.mark){display:flex;flex-wrap:wrap;gap:8px;align-items:center}.infoal .mark{background:var(--bg)}.infoal .mark.yes{background:var(--yesbg)}
+.infoal .due b{display:block;font-size:clamp(28px,5vw,40px);font-weight:700;line-height:1.1}.infoal p:has(.mark){display:flex;flex-wrap:wrap;gap:8px;align-items:center}.infoal .mark{background:var(--bg)}.infoal .mark.yes{background:var(--yesbg)}
 .pedbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-bottom:14px}
 .scroll{overflow:auto;max-height:max(320px,min(64dvh,680px));margin-inline:-18px;padding:4px 18px 10px}.tree{display:grid;font-size:calc(16px*var(--z,1));width:calc(100%*var(--z,1)*var(--k,1));max-width:calc(420px*var(--cols,3)*var(--z,1))}
 .node{display:flex;align-items:center;padding:4px 0 4px 18px;position:relative}.node.first{padding-left:0}

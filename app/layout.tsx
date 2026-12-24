@@ -25,17 +25,18 @@ import { noticesFor } from '@/server/queries/notices'
 import { savedIds } from '@/server/queries/saved'
 import { siteUrl } from '@/server/site'
 
-const latin = Anek_Latin({ subsets: ['latin'], axes: ['wdth'], variable: '--latin' })
+// One weight axis and no width axis: the widths made each file about twice as large.
+const latin = Anek_Latin({ subsets: ['latin'], variable: '--latin' })
 // Only for the name of the site.
 const title = Rozha_One({ subsets: ['latin'], weight: '400', variable: '--title' })
-// The same family for each script. The browser loads one only when its letters are on the page.
-const hindi = Anek_Devanagari({ subsets: ['devanagari'], axes: ['wdth'], variable: '--hindi', preload: false })
-const punjabi = Anek_Gurmukhi({ subsets: ['gurmukhi'], axes: ['wdth'], variable: '--punjabi', preload: false })
-const gujarati = Anek_Gujarati({ subsets: ['gujarati'], axes: ['wdth'], variable: '--gujarati', preload: false })
-const tamil = Anek_Tamil({ subsets: ['tamil'], axes: ['wdth'], variable: '--tamil', preload: false })
-const telugu = Anek_Telugu({ subsets: ['telugu'], axes: ['wdth'], variable: '--telugu', preload: false })
-const kannada = Anek_Kannada({ subsets: ['kannada'], axes: ['wdth'], variable: '--kannada', preload: false })
-const malayalam = Anek_Malayalam({ subsets: ['malayalam'], axes: ['wdth'], variable: '--malayalam', preload: false })
+// The same family for each script. Only the script of the chosen language is used (globals.css); a name in another script comes in the phone's own letters.
+const hindi = Anek_Devanagari({ subsets: ['devanagari'], variable: '--hindi', preload: false })
+const punjabi = Anek_Gurmukhi({ subsets: ['gurmukhi'], variable: '--punjabi', preload: false })
+const gujarati = Anek_Gujarati({ subsets: ['gujarati'], variable: '--gujarati', preload: false })
+const tamil = Anek_Tamil({ subsets: ['tamil'], variable: '--tamil', preload: false })
+const telugu = Anek_Telugu({ subsets: ['telugu'], variable: '--telugu', preload: false })
+const kannada = Anek_Kannada({ subsets: ['kannada'], variable: '--kannada', preload: false })
+const malayalam = Anek_Malayalam({ subsets: ['malayalam'], variable: '--malayalam', preload: false })
 const fonts = [latin, title, hindi, punjabi, gujarati, tamil, telugu, kannada, malayalam].map(f => f.variable).join(' ')
 
 export const metadata: Metadata = {
