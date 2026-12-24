@@ -30,6 +30,20 @@ export async function addFile(_: State, f: FormData) {
   })
 }
 
+/** For a report from the time when reports were private. */
+export async function showReport(_: State, f: FormData) {
+  return run(async () => {
+    const me = await member(), id = num(f, 'horse'), file = text(f, 'file')
+    if (!/^[0-9a-f-]{36}$/.test(file)) throw new Say('Choose a file first.')
+    await db().begin(async t => {
+      if (!canEdit(me, await lockHorse(t, id))) throw new Say('Only the owner can do this.')
+      if (!(await t`update files set open = true where id = ${file} and horse_id = ${id} and kind = 'dna' and not open returning 1`).length) throw new Say('Choose a file first.')
+      await log(t, me, id, 'Opened a DNA report to everyone')
+    })
+    return { ok: 'Everyone can open the report now.' }
+  })
+}
+
 export async function removePhoto(_: State, f: FormData) {
   return run(async () => {
     const me = await member(), id = num(f, 'horse'), file = text(f, 'file')

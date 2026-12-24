@@ -19,7 +19,7 @@ import { VideoFields } from '@/components/VideoFields'
 import { videosOf } from '@/server/queries/videos'
 import { SaleFields } from '@/components/SaleFields'
 import { StudFields } from '@/components/StudFields'
-import { addFile, makeCover, removePhoto, setSide } from '@/server/actions/files'
+import { addFile, makeCover, removePhoto, setSide, showReport } from '@/server/actions/files'
 import { breederOfHorse, filesOf, parentsOf, pregnancyOf } from '@/server/queries/horses'
 import { editHorse, removeHorse } from '@/server/actions/horses'
 import { db } from '@/server/db'
@@ -57,7 +57,7 @@ export default async function Edit({ params }: { params: Promise<{ id: string }>
     <HeightFields height={h.height} on={h.measured_on} />
     <label>{t('Markings')}<input name="markings" maxLength={200} defaultValue={h.markings} /></label>
     <label>{t('Microchip, if any')}<input name="chip" maxLength={30} defaultValue={h.microchip ?? ''} /></label><div><button>{t('Save')}</button></div></Form>
-    <section id="dna"><h2>{t('DNA report')}</h2><p className="hint">{t('Only you and admin can open this file.')}</p>{reports.map((r, i) => <p key={r.id}><a href={`/file/${r.id}`}>{t('Open report')}{reports.length > 1 ? ' ' + (reports.length - i) : ''}</a></p>)}
+    <section id="dna"><h2>{t('DNA report')}</h2><p className="hint">{t('Everyone can open the report. Cover phone numbers and addresses on it before you attach it.')}</p>{reports.map((r, i) => <div key={r.id}><p><a href={`/file/${r.id}`}>{t('Open report')}{reports.length > 1 ? ' ' + (reports.length - i) : ''}</a></p>{r.open ? null : <><p className="hint">{t('Only you and admin can open this file.')}</p><Form action={showReport}>{id}<input type="hidden" name="file" value={r.id} /><button className="quiet">{t('Show it to everyone')}</button></Form></>}</div>)}
         {h.dna !== 'verified' ? <Form action={addFile} className="fields">{id}<input type="hidden" name="kind" value="dna" /><label>{t('Attach a photo or PDF')}<input name="file" type="file" accept="image/*,application/pdf" required /></label><div><button className="quiet">{t('Send report')}</button></div></Form> : null}</section>
     <details className="report"><summary className="btn quiet">{t('Remove this horse')}</summary><Form action={removeHorse} className="fields panel"><input type="hidden" name="horse" value={h.id} /><p>{t('The horse, its photos and reports are deleted for good.')}</p>
       <label className="tick"><input type="checkbox" name="sure" value="yes" required />{t('Yes, remove {name}', { name: h.name })}</label><div><button>{t('Remove')}</button></div></Form></details></div>
