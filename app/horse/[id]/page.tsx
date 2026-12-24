@@ -27,7 +27,7 @@ import { Showcase } from '@/components/Showcase'
 import { Story } from '@/components/Story'
 import { AdminTag, DNA, DnaMark, Face, FarmTick, Mark, OWNER_SAYS, Owner, OwnerMark, ReportLink, Tiles, showDate } from '@/components/ui'
 import { Tabs } from '@/components/Tabs'
-import { canEdit, canSee, isOwner, publicId, seesHorse } from '@/domain/access'
+import { canEdit, canSee, isOwner, mayChangeParent, publicId, seesHorse } from '@/domain/access'
 import { ageShown, dueDate, kind, today, called, parentsLine } from '@/domain/breeding'
 import { colourIn } from '@/domain/language'
 import { cm } from '@/domain/height'
@@ -92,7 +92,7 @@ export default async function HorsePage({ params, searchParams }: P) {
       <span>{t(role === 'sire' ? 'Sire' : 'Dam')}: {n.held && !admin ? called(n, t) : <Link href={`/horse/${n.id}`} prefetch={false}>{called(n, t)}</Link>}{l.status === 'verified' ? '. ' + t('Confirmed by {name}', { name: l.approver_name ?? 'admin' }) : ''}</span>
       {l.status === 'pending' && edit ? <a className="wa" href={'https://wa.me/?text=' + encodeURIComponent(ask)} target="_blank" rel="noopener noreferrer"><Icon name="share" size={18} />{t('Ask the owner on WhatsApp')}</a> : null}
       {l.status === 'pending' && admin && !l.approver_member ? <Form action={decide}><input type="hidden" name="what" value={role} /><input type="hidden" name="id" value={h.id} /><input type="hidden" name="parent" value={n.id} /><div className="row"><button name="answer" value="yes">Verify</button><button className="quiet" name="answer" value="no">Reject</button></div></Form> : null}
-      {edit && (l.status === 'pending' || admin || l.approver_id === me.id) && l.status !== 'rejected' ? <Confirm action={removeParent} className="link" label={t('Remove {name}', { name: n.name })} ask={t('Remove {name}?', { name: n.name })}>{id}<input type="hidden" name="role" value={role} /></Confirm> : null}
+      {edit && mayChangeParent(me, l) && l.status !== 'rejected' ? <><Link href={`${path}/parent/${role}`}>{t('Change')}<span className="sr"> {t(role === 'sire' ? 'Sire' : 'Dam')}</span></Link><Confirm action={removeParent} className="link" label={t('Remove {name}', { name: n.name })} ask={t('Remove {name}?', { name: n.name })}>{id}<input type="hidden" name="role" value={role} /></Confirm></> : null}
       {l.status === 'rejected' && edit ? <Link href={`/horse/${h.id}/parent/${role}`}>{t(role === 'sire' ? 'Choose another sire' : 'Choose another dam')}</Link> : null}</div></li>
   }
   const has = (r: string) => parents.some(p => p.role === r && p.status !== 'rejected'), steps = horseSteps(h, { photo: !!photos.length, sire: has('sire'), dam: has('dam') }), done = steps.filter(x => x.done).length

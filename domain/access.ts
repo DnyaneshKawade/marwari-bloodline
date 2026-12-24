@@ -19,3 +19,5 @@ export const seesHorse = (me: Me | null, h: Horse) => seesAll(me) || !!me && (h.
 export const backTo = (to: unknown) => typeof to === 'string' && to.length <= 400 && /^\/(?![/\\])[^\\\s]*$/.test(to) ? to : '/'
 /** What somebody wrote about themselves, without the numbers in it. */
 export const withoutNumbers = (s: string) => s.replace(/\+?\p{Nd}(?:[\s().-]{0,3}\p{Nd}){7,}/gu, '…')
+/** What another owner has confirmed can only be undone by admin. */
+export const mayChangeParent = (me: Me, l: { status: string; approver_id: number | null }) => l.status !== 'verified' || l.approver_id === me.id || me.role === 'admin'

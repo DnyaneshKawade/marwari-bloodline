@@ -9,8 +9,9 @@ import { HeightFields } from '@/components/HeightFields'
 import { Icon } from '@/components/Icon'
 import { LocationField } from '@/components/LocationField'
 import { LongText } from '@/components/LongText'
-import { isOwner } from '@/domain/access'
-import { MIN_MARE_DAYS, MIN_STALLION_DAYS, TYPES, ageOn, kind, today } from '@/domain/breeding'
+import { OwnerMark } from '@/components/ui'
+import { isOwner, mayChangeParent } from '@/domain/access'
+import { MIN_MARE_DAYS, MIN_STALLION_DAYS, TYPES, ageOn, called, kind, today } from '@/domain/breeding'
 import { MAX_PHOTOS, SIDES, emptySides } from '@/domain/photos'
 import { horseSteps } from '@/domain/steps'
 import { Outline } from '@/components/Outline'
@@ -44,6 +45,9 @@ export default async function Edit({ params }: { params: Promise<{ id: string }>
       {empty.map(s => <Form key={s + photos.length} action={addFile} className="fields slot">{id}<input type="hidden" name="kind" value="photo" /><input type="hidden" name="side" value={s} /><PhotoField name="file" label={t(SIDES[s])} required now><Outline side={s} /></PhotoField></Form>)}
       {photos.length < MAX_PHOTOS ? <Form key={photos.length} action={addFile} className="fields addany">{id}<input type="hidden" name="kind" value="photo" /><PhotoField name="file" label={t('Add a photo')} required /><button>{t('Add photo')}</button></Form> : null}</div></section>
     <VideoFields videos={videos} horse={h.id} />
+    <section id="parents"><h2>{t('Sire and dam')}</h2><ul className="parentrows">{(['sire', 'dam'] as const).map(role => { const l = parents.find(p => p.role === role), name = h[`${role}_name`], to = `${path}/parent/${role}`, stands = l && name && l.status !== 'rejected'
+      return <li key={role}><div><span>{t(role === 'sire' ? 'Sire' : 'Dam')}</span><b>{stands ? called({ name, late: h[`${role}_late`] }, t) : t('Not recorded')}</b>{stands ? <OwnerMark role={role} status={l.status} /> : null}</div>
+        {!stands ? <Link className="btn quiet" href={to}>{t(role === 'sire' ? 'Add sire' : 'Add dam')}</Link> : mayChangeParent(me, l) ? <Link className="btn quiet" href={to}>{t('Change')}<span className="sr"> {t(role === 'sire' ? 'Sire' : 'Dam')}</span></Link> : <p className="hint">{t('This parent was verified by its owner, so only admin can change or remove it.')}</p>}</li> })}</ul></section>
     <h2 id="details">{t('Details')}</h2><Form action={editHorse} className="fields editing"><input type="hidden" name="horse" value={h.id} />
     <label>{t('Name')}<input name="name" required maxLength={40} defaultValue={h.name} /></label>
     <fieldset className="seg"><legend>{t('Which is it?')}</legend>{Object.entries(TYPES).map(([k, n]) => <label key={k}><input type="radio" name="type" value={k} defaultChecked={n === kind(h)} />{t(n)}</label>)}</fieldset><Colours value={h.colour} typed={h.colour_name} />
