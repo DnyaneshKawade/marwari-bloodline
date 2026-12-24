@@ -1,13 +1,14 @@
 import Link from 'next/link'
-import { ViewTransition, type ReactNode } from 'react'
-import { CardLink } from './CardLink'
+import type { ReactNode } from 'react'
+import { CardLink, type Top } from './CardLink'
 import { Icon } from './Icon'
+import { getMe } from '@/server/auth'
 import { getT } from '@/server/language'
 import { Portrait } from './Portrait'
 import { SaveButton } from './Save'
-import { publicId } from '@/domain/access'
+import { publicId, seesHorse } from '@/domain/access'
 import { called, kind, parentsLine } from '@/domain/breeding'
-import type { T } from '@/domain/language'
+import { colourIn, type T } from '@/domain/language'
 import type { Horse, Status } from '@/domain/types'
 
 export const showDate = (d: string | null, t: T = s => s) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : t('Not known')
@@ -30,17 +31,22 @@ export async function OwnerMark({ role, status }: { role: 'sire' | 'dam'; status
   const t = await getT()
   return <Mark look={status === 'verified' ? 'yes' : status === 'rejected' ? 'no' : 'wait'}>{t(OWNER_SAYS[role][status])}</Mark>
 }
+/** Only for who gets the full page: the short page of a visitor looks different. */
+async function topOf(h: Horse): Promise<Top | undefined> {
+  const [t, me] = await Promise.all([getT(), getMe()])
+  return h.hold || !seesHorse(me, h) ? undefined : { name: called(h, t), what: `${t(kind(h))} · ${colourIn(t, h.colour, h.colour_name)} · ${publicId(h.id)}`, pic: { name: '', photo: h.photo, colour: h.colour } }
+}
 export async function Card({ h, mark, eager }: { h: Horse; mark?: ReactNode; eager?: boolean }) {
   const t = await getT(), parents = parentsLine(h, t)
-  return <div className="savable"><CardLink href={`/horse/${h.id}`}><ViewTransition name={`horse-${h.id}`} share="morph" default="none"><span className="pic"><Portrait h={h} eager={eager} /></span></ViewTransition>
+  return <div className="savable"><CardLink href={`/horse/${h.id}`} top={await topOf(h)}><span className="pic"><Portrait h={h} eager={eager} /></span>
     <span className="cardtext"><b>{called(h, t)}</b><span>{t(kind(h))}, {t(yearOf(h))}</span>{parents ? <span className="by">{parents}</span> : null}{mark ?? <DnaMark h={h} />}</span></CardLink><SaveButton id={h.id} name={h.name} /></div>
 }
 export const Cards = ({ rows, mark }: { rows: Horse[]; mark?: (h: Horse) => ReactNode }) => <div className="cards">{rows.map((h, i) => <Card key={h.id} h={h} mark={mark?.(h)} eager={i < 4} />)}</div>
 
 /** Photos side by side with the name on each. `note` is what stands under the name. Rows that are not in sight at first load their photos later. */
 export async function Tiles<H extends Horse>({ rows, note, later }: { rows: H[]; note?: (h: H) => ReactNode; later?: boolean }) {
-  const t = await getT()
-  return <div className="tiles">{rows.map((h, i) => <div key={h.id} className="savable"><CardLink className="tile" href={`/horse/${h.id}`}><Portrait h={h} eager={!later && i < 4} /><span><b>{called(h, t)}</b>{note ? note(h) : h.for_sale ? <small className="good">{t('For sale')}</small> : h.at_stud ? <small className="good">{t('For stud service')}</small> : null}</span></CardLink><SaveButton id={h.id} name={h.name} /></div>)}</div>
+  const [t, tops] = await Promise.all([getT(), Promise.all(rows.map(topOf))])
+  return <div className="tiles">{rows.map((h, i) => <div key={h.id} className="savable"><CardLink className="tile" href={`/horse/${h.id}`} top={tops[i]}><Portrait h={h} eager={!later && i < 4} /><span><b>{called(h, t)}</b>{note ? note(h) : h.for_sale ? <small className="good">{t('For sale')}</small> : h.at_stud ? <small className="good">{t('For stud service')}</small> : null}</span></CardLink><SaveButton id={h.id} name={h.name} /></div>)}</div>
 }
 
 export async function Owner({ id, name, farm, member }: { id: number | null; name: string | null; farm: string | null; member: boolean | null }) {

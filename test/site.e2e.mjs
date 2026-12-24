@@ -564,6 +564,17 @@ await virat.go('/horse/' + id); check('the owner reads that one member looked, c
 await virat.go('/'); check('the home of the owner tells of it', /members? looked at your horses in 7 days/.test(await virat.main()) && (await virat.main()).includes('Most looked at:'))
 }
 
+// A tap answers at once, and only a tap opens a horse
+{
+await guest.go('/horses'); const cards = guest.p.locator('main .savable>a'), asked = [], ask = r => { if (new URL(r.url()).pathname.startsWith('/horse/')) asked.push(r.url()) }; guest.p.on('request', ask)
+for (let i = 0; i < 3; i++) { await cards.nth(i).dispatchEvent('touchstart'); await cards.nth(i).hover() }
+await guest.p.waitForTimeout(500); check('a card that is only touched does not open its horse', asked.length === 0); guest.p.off('request', ask)
+const slow = async r => { await new Promise(f => setTimeout(f, 1200)); await r.continue() }, name = (await cards.first().locator('b').first().innerText()).trim(); await guest.p.route('**/horse/*', slow)
+const at = async s => { const b = await guest.p.locator(s).boundingBox(); return b && [b.x, b.y, b.width].map(Math.round).join() }
+await cards.first().click(); await guest.p.locator('.coming').waitFor({ timeout: 700 }); check('the name stands there before the page has come', (await guest.p.locator('.coming').innerText()).includes(name) && !guest.p.url().includes('/horse/')); const before = await at('.coming .face')
+await guest.p.waitForURL('**/horse/*'); await guest.p.locator('main .marks').waitFor(); check('and makes room for it', await guest.p.locator('.coming').count() === 0 && (await guest.p.locator('main h1').innerText()).trim() === name); check(`the picture does not move (${before})`, await at('main .protop .face') === before); await guest.p.unroute('**/horse/*', slow)
+}
+
 // The same photo on two horses
 {
 const drawing = (l, t, r, b) => sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="1200" height="900" fill="#cde"/><rect y="600" width="1200" height="300" fill="#563"/><ellipse cx="560" cy="430" rx="300" ry="130" fill="#731"/><rect x="330" y="480" width="50" height="280" fill="#420"/><rect x="740" y="480" width="50" height="280" fill="#420"/><circle cx="250" cy="250" r="90" fill="#731"/><rect x="960" y="300" width="160" height="330" fill="#eee"/></svg>')).extract({ left: l, top: t, width: 1200 - l - r, height: 900 - t - b })
