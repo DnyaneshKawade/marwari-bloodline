@@ -24,7 +24,7 @@ type NewMember = { password: string; email: string | null } | { google_sub: stri
 /** One way in for every new member. With Google or a code to their email the account opens at once, with only a password it waits for admin. */
 async function join(f: FormData, by: NewMember) {
   const name = text(f, 'name'), farm = text(f, 'farm'), at = location(f), phone = cleanPhone(text(f, 'phone'))
-  if (!name || !at.place) throw new Say('Enter your name, and choose your state, district and taluka.')
+  if (!name || !at.state) throw new Say('Enter your name, and choose your state.')
   if (!phone) throw new Say('Enter a 10-digit Indian mobile number.')
   if (await tooMany('reg:' + await ip(), 10)) throw new Say('Too many tries. Please wait 15 minutes.')
   const sure = 'google_sub' in by
@@ -109,7 +109,7 @@ export async function login(_: State, f: FormData) {
 export async function saveProfile(_: State, f: FormData) {
   return run(async () => {
     const me = await signedIn(), farm = text(f, 'farm'), at = location(f), show = !!f.get('show'), contact = show ? cleanPhone(text(f, 'contact')) : null
-    if (!at.place) throw new Say('Choose your state, district and taluka.')
+    if (!at.state) throw new Say('Choose the state.')
     if (show && !contact) throw new Say('Enter the 10-digit mobile number to show.')
     const about = lines(f, 'about', 800), since = text(f, 'founded'), founded = since ? +since : null, link = text(f, 'map_url', 900), map_url = readMapLink(link)
     if (founded !== null && (!/^\d{4}$/.test(since) || founded < 1500 || founded > new Date().getFullYear())) throw new Say('Enter the year the farm began as four digits, such as 1998.')

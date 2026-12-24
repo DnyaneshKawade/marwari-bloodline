@@ -11,6 +11,7 @@ import { db } from '../db'
 import { isAdmin } from './ask-more'
 import { coveringsOf } from './coverings'
 import { ancestorsOf, breederOfHorse, expecting, filesOf, foalsOf, ownersOf, pregnancyOf, showsOf } from './horses'
+import { isAdminId } from './people'
 
 /** The details of a horse that need a look into other tables. The rules of the horse's page hold here too: what it hides from this person stays hidden. */
 export type Deep = Extract<Fact, 'owners' | 'shows' | 'infoal' | 'contact' | 'coverings' | 'chip' | 'markings' | 'about' | 'listed' | 'photo'>
@@ -50,7 +51,7 @@ export async function deepFact(h: Horse, f: Deep, hi: boolean, me: Me | null, ou
   if (f === 'chip') return !inside ? hidden(hi) : h.microchip ? hi ? `${n} ka microchip number ${h.microchip} hai.` : `The microchip of ${n} is ${h.microchip}.` : hi ? `${n} ka microchip record mein nahi hai.` : `The microchip of ${n} is not recorded.`
   if (f === 'photo') { const k = (await filesOf(h.id, 'photo')).length; out.more = `/horse/${h.id}`; return k ? hi ? `${n} ki ${k} photo record mein ${k === 1 ? 'hai' : 'hain'}. Dekhne ke liye neeche dabaiye.` : `${n} has ${k} photo${k === 1 ? '' : 's'}. Press below to see ${k === 1 ? 'it' : 'them'}.` : hi ? `${n} ki photo abhi nahi hai.` : `${n} has no photo yet.` }
   if (f === 'markings') return h.markings ? hi ? `${n} ki markings: ${plain(h.markings)}.` : `Markings of ${n}: ${plain(h.markings)}.` : hi ? `${n} ki markings record mein nahi hain.` : `The markings of ${n} are not recorded.`
-  if (f === 'listed') { const [p] = await db()<{ id: number; name: string; farm: string }[]>`select id, name, farm from people where id = ${h.listed_by} and status <> 'blocked'`; return p ? hi ? `${n} ko ${farmLink(p, true)} ne record mein dala.` : `${n} was listed by ${farmLink(p, true)}.` : hi ? `Pata nahi ki ${n} ko kisne dala.` : `It is not known who listed ${n}.` }
+  if (f === 'listed') { if (await isAdminId(h.listed_by)) return hi ? `${n} ko admin ne record mein dala.` : `${n} was uploaded by admin.`; const [p] = await db()<{ id: number; name: string; farm: string }[]>`select id, name, farm from people where id = ${h.listed_by} and status <> 'blocked'`; return p ? hi ? `${n} ko ${farmLink(p, true)} ne record mein dala.` : `${n} was listed by ${farmLink(p, true)}.` : hi ? `Pata nahi ki ${n} ko kisne dala.` : `It is not known who listed ${n}.` }
   return h.about ? hi ? `${n} ke baare mein likha hai: ${quote(h.about, 500)}` : `This is written about ${n}: ${quote(h.about, 500)}` : hi ? `${n} ka description nahi likha gaya hai.` : `No description of ${n} is written.`
 }
 

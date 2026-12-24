@@ -26,7 +26,7 @@ export function Filters({ now, count, areas }: { now: F; count: number; areas: {
       <Choices name="age" legend={t('Age')} options={Object.entries(AGES).map(([k, a]) => [k, t(a[0])])} chosen={now.age} />
       <Choices name="height" legend={t('Height')} options={Object.entries(HEIGHTS).map(([k, a]) => [k, t(a[0])])} chosen={now.height} />
       {all.length ? <Choices name="state" legend={t('State')} options={all.map(s => [s, s])} chosen={states} onPick={s => setStates(x => toggle(x, s))} /> : null}
-      {all.filter(s => states.includes(s)).map(s => <Choices key={s} name="district" legend={t('Districts in {state}', { state: s })} options={areas.filter(a => a.state === s).map(a => [districtKey(a), a.district])} chosen={now.district} />)}
+      {all.filter(s => states.includes(s) && areas.some(a => a.state === s && a.district)).map(s => <Choices key={s} name="district" legend={t('Districts in {state}', { state: s })} options={areas.filter(a => a.state === s && a.district).map(a => [districtKey(a), a.district])} chosen={now.district} />)}
       <fieldset className="coats"><legend>{t('Colour')}</legend>{COLOURS.map(c =>
         // eslint-disable-next-line @next/next/no-img-element
         <label key={c.id}><input type="checkbox" name="colour" value={c.id} defaultChecked={now.colour.includes(c.id)} /><img src={coatUrl(c.id, '-s')} alt="" width={320} height={314} loading="lazy" decoding="async" /><b>{t(c.name)}</b></label>)}</fieldset>

@@ -4,6 +4,7 @@ import { CardLink, type Top } from './CardLink'
 import { Icon } from './Icon'
 import { getMe } from '@/server/auth'
 import { getT } from '@/server/language'
+import { isAdminId } from '@/server/queries/people'
 import { Portrait } from './Portrait'
 import { SaveButton } from './Save'
 import { publicId, seesHorse } from '@/domain/access'
@@ -22,6 +23,11 @@ type Look = 'yes' | 'wait' | 'no'
 export const Mark = ({ look, children }: { look: Look; children: ReactNode }) => <span className={'mark ' + look}><Icon name={look === 'yes' ? 'check' : look === 'no' ? 'x' : 'dash'} size={14} />{children}</span>
 export const DNA = { none: ['wait', 'DNA not verified'], sent: ['wait', 'DNA report sent, not checked yet'], verified: ['yes', 'DNA verified'], mismatch: ['no', 'DNA did not match'] } as const
 export const DnaMark = async ({ h }: { h: Horse }) => <Mark look={DNA[h.dna][0]}>{(await getT())(DNA[h.dna][1])}</Mark>
+/** Who made the entry. It is no proof of anything, so it does not look like a verified mark. */
+export async function AdminTag({ h }: { h: Horse }) {
+  const [t, admin] = await Promise.all([getT(), isAdminId(h.listed_by)])
+  return admin ? <span className="mark">{t('Uploaded by admin')}</span> : null
+}
 /** The whole sentence is one key, because each language puts these words in its own order. */
 export const OWNER_SAYS = {
   sire: { verified: 'Stallion owner verified', rejected: 'Stallion owner rejected this', pending: 'Stallion owner not verified' },
