@@ -102,4 +102,7 @@ export const SENTENCES: [string, string][] = [
   ['Toofan', ''],
   ['Moti ghodi', ''],
   ['khubsurat kala stallion', ''],
+  ['bikau ghodi Rajasthan mein', 'type=mare&state=Rajasthan&sale=1'],
+  ['2 lakh tak ke stallion', 'type=stallion&sale=1&price=..200000'],
+  ['बिकाऊ काला घोड़ा 2 लाख तक', 'colour=black&sale=1&price=..200000'],
 ]

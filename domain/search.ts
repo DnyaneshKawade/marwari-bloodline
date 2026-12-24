@@ -10,14 +10,14 @@ export type Age = keyof typeof AGES
 /** Inches: from, and up to but not including. */
 export const HEIGHTS = { '-58': ['Under 58 inches', 0, 58], '58-60': ['58 to 60 inches', 58, 60], '60-62': ['60 to 62 inches', 60, 62], '62-64': ['62 to 64 inches', 62, 64], '64-66': ['64 to 66 inches', 64, 66], '66-': ['66 inches and taller', 66, 100] } as const
 export type Height = keyof typeof HEIGHTS
-/** Limits that come from a sentence, written "10000..25000", "..25000" or "64..": the charge in rupees, the age in months, the height in inches, the year of birth. The end of an age is not included. */
-export const BETWEEN = ['fee', 'months', 'inches', 'born'] as const
+/** Limits that come from a sentence, written "10000..25000", "..25000" or "64..": the charge and the price in rupees, the age in months, the height in inches, the year of birth. The end of an age is not included. */
+export const BETWEEN = ['fee', 'price', 'months', 'inches', 'born'] as const
 export type Between = (typeof BETWEEN)[number]
 export const limits = (s: string) => { const m = /^(\d{1,8}(?:\.\d{1,2})?)?\.\.(\d{1,8}(?:\.\d{1,2})?)?$/.exec(s); return m && (m[1] || m[2]) ? { from: m[1] ? +m[1] : undefined, to: m[2] ? +m[2] : undefined } : null }
 /** Everything a list of horses can be narrowed by. Inside one filter any choice may fit; all filters together must fit.
  *  A district is written "Pali, Rajasthan", because two states can have a district of the same name. */
 export type Filters = { q: string; type: Kind[]; state: string[]; district: string[]; colour: string[]; age: Age[]; height: Height[]; stud: boolean; sale: boolean; dna: boolean } & Record<Between, string>
-export const NO_FILTERS: Filters = { q: '', type: [], state: [], district: [], colour: [], age: [], height: [], stud: false, sale: false, dna: false, fee: '', months: '', inches: '', born: '' }
+export const NO_FILTERS: Filters = { q: '', type: [], state: [], district: [], colour: [], age: [], height: [], stud: false, sale: false, dna: false, fee: '', price: '', months: '', inches: '', born: '' }
 
 export const districtKey = (a: { state: string; district: string }) => `${a.district}, ${a.state}`
 export const stateOf = (district: string) => district.slice(district.lastIndexOf(', ') + 2)
@@ -28,7 +28,7 @@ const places = (chosen: string[]) => [...new Set(chosen.map(s => s.trim().slice(
 export function readFilters(get: (k: string) => string[]): Filters {
   const state = places(get('state')), is = (k: string) => get(k)[0] === '1', between = (k: Between) => { const v = get(k)[0] ?? ''; return limits(v) ? v : '' }
   return { q: (get('q')[0] ?? '').trim().slice(0, 60), type: known(Object.keys(KINDS) as Kind[], get('type')), state, district: places(get('district')).filter(d => state.includes(stateOf(d))),
-    colour: known(COLOURS.map(c => c.id), get('colour')), age: known(Object.keys(AGES) as Age[], get('age')), height: known(Object.keys(HEIGHTS) as Height[], get('height')), stud: is('stud'), sale: is('sale'), dna: is('dna'), fee: between('fee'), months: between('months'), inches: between('inches'), born: between('born') }
+    colour: known(COLOURS.map(c => c.id), get('colour')), age: known(Object.keys(AGES) as Age[], get('age')), height: known(Object.keys(HEIGHTS) as Height[], get('height')), stud: is('stud'), sale: is('sale'), dna: is('dna'), fee: between('fee'), price: between('price'), months: between('months'), inches: between('inches'), born: between('born') }
 }
 /** The page holds the filters in its address, so any list can be shared. A filter with several choices is repeated. */
 export function filterUrl(f: Filters, page = 1) {
@@ -43,6 +43,7 @@ const said = (t: T, v: string, show: (n: number) => string, under = false) => { 
 const tenth = (n: number) => String(Math.round(n * 10) / 10)
 const NAMES: Record<Between, (t: T, v: string) => string> = {
   fee: (t, v) => t('{fee} covering', { fee: said(t, v, rupees) }),
+  price: (t, v) => `${t('Price')}: ${said(t, v, rupees)}`,
   // The end of an age is not included, so "4 to 8 years" is kept as 48..108.
   months: (t, v) => { const { from, to } = limits(v)!; return `${t('Age')}: ${t('{n} years', { n: said(t, from !== undefined && to !== undefined ? `${from}..${Math.max(from, to - 12)}` : v, n => tenth(n / 12), true) })}` },
   // 64 inches is kept as 64..64.99.

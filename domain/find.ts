@@ -9,8 +9,8 @@ export type Place = { state: string; district?: string; taluka?: string }
 export type Range = { from?: number; to?: number }
 export const SORTS = { tallest: ['tallest first', 'sabse lambe pehle'], shortest: ['shortest first', 'sabse chhote kad wale pehle'], oldest: ['oldest first', 'sabse badi umar wale pehle'], youngest: ['youngest first', 'sabse kam umar wale pehle'], cheapest: ['lowest charge first', 'sabse kam fee wale pehle'], dearest: ['highest charge first', 'sabse zyada fee wale pehle'], foals: ['most recorded foals first', 'sabse zyada bachchon wale pehle'] } as const
 export type Sort = keyof typeof SORTS
-/** Inside one list any choice may fit; everything else must fit together. Heights in inches and fees in rupees include both ends. Age is in months and leaves out `to`. */
-export type Wish = { type: Kind[]; colour: string[]; place: Place[]; age?: Range; born?: Range; height?: Range; fee?: Range; stud?: boolean; dna?: boolean; sort?: Sort; q?: string }
+/** Inside one list any choice may fit; everything else must fit together. Heights in inches, and fees and prices in rupees, include both ends. A price is only of horses for sale. Age is in months and leaves out `to`. */
+export type Wish = { type: Kind[]; colour: string[]; place: Place[]; age?: Range; born?: Range; height?: Range; fee?: Range; price?: Range; stud?: boolean; sale?: boolean; dna?: boolean; sort?: Sort; q?: string }
 export const NO_WISH: Wish = { type: [], colour: [], place: [] }
 export const isWish = (w: Wish) => Object.values(w).some(v => Array.isArray(v) ? v.length > 0 : v !== undefined)
 
@@ -36,6 +36,7 @@ export function readWish(words: string[], named: (i: number) => boolean, places:
   const take = (i: number, n = 1) => { for (let j = i; j < i + n; j++) used.add(j) }, add = <T>(list: T[], x: T) => { if (!list.some(y => JSON.stringify(y) === JSON.stringify(x))) list.push(x) }
   const text = k.join(' '), has = (r: RegExp) => r.test(` ${text} `)
 
+  const covering = k.some(w => /^(?:covering|stud|fe|fes|charge|charges|breding|coverlist)$/.test(w)), selling = k.includes(key('onsale')) || k.includes(key('saleprice'))
   // Numbers: "25000 tak", "62 se 64 inch", "under 5 years", "after 2018".
   for (let i = 0; i < k.length; i++) {
     const read = (at: number) => { let v = num(words[at]), j = at + 1, big = false; if (v === null || !free(at)) return null; if (Object.hasOwn(TIMES, k[j] ?? '')) { v *= TIMES[k[j]]; j++; big = true } const unit = Object.hasOwn(UNITS, k[j] ?? '') ? UNITS[k[j]] : undefined; return { v, end: unit ? j + 1 : j, unit, big } }
@@ -74,7 +75,10 @@ export function readWish(words: string[], named: (i: number) => boolean, places:
     const last = what === 'age' && !strict ? to + times : what === 'born' && strict ? to - 1 : to
     const range: Range = b ? { from, to: last } : tak || less ? { to: last } : more ? { from: from + after } : what === 'fee' ? { to: from } : what === 'height' ? { from, to: from % 1 ? from : from + 0.99 } : { from, to: last }
     if (what === 'height' && (from < HEIGHT.least || from > HEIGHT.most)) continue
-    wish[what] = { ...wish[what], ...range }
+    // Nobody asks lakhs for a covering unless they say so.
+    const sum = what === 'fee' && !covering && (selling || Math.max(from, to) >= 100_000) ? 'price' as const : what
+    if (sum === 'price') wish.sale = true
+    wish[sum] = { ...wish[sum], ...range }
     i = end - 1
   }
 
@@ -83,9 +87,12 @@ export function readWish(words: string[], named: (i: number) => boolean, places:
   const best = (r: RegExp, sort: Sort) => { const m = r.exec(` ${text} `); if (!m || wish.sort) return; wish.sort = sort; const at = ` ${text} `.slice(0, m.index).split(' ').length - 1; m[0].trim().split(' ').forEach((_, j) => used.add(at + j)) }
   best(/ (?:tal?est|highest|sabse (?:lamb[aei]|unch[aei]|onch[aei]|bade kad(?: ke| ka| wal[aei])?)) /, 'tallest'); best(/ (?:shortest|smal?est|sabse chote kad(?: ke| ka| wal[aei])?) /, 'shortest'); best(/ (?:oldest|eldest|sabse (?:purana|purane|purani|bud+h?[aei]|bad[aei]|umardaraj)) /, 'oldest'); best(/ (?:youngest|newest|sabse (?:chot[aei]|jawan|kam umar(?: ka| ke| ki| wal[aei])?)) /, 'youngest')
   best(/ (?:cheap|sast[aei]|low (?:fe|charge)s?|(?<!se )kam (?:stud |covering )?(?:fe|charge)s?(?: wal[aei]| ka| ke)?|cheapest|lowest (?:stud |covering )?(?:fe|charge)s?|sabse (?:sast[aei]|kam (?:stud |covering )?(?:fe|charge)s?)(?: wal[aei]| ka| ke)?) /, 'cheapest'); best(/ (?:most expensive|highest (?:stud |covering )?(?:fe|charge)s?|sabse (?:mehng[aei]|jyada (?:stud |covering )?(?:fe|charge)s?|zyada (?:stud |covering )?(?:fe|charge)s?)) /, 'dearest')
+  // "Sabse sasta" is about the charge, unless horses for sale are meant.
+  if (selling && (wish.sort === 'cheapest' || wish.sort === 'dearest')) wish.sale = true
   best(/ (?:top)(?= .*(?:foals|bache|progeny|ofspring))/, 'foals'); best(/ (?:(?:the )?most (?:recorded )?(?:foals|ofspring|progeny|children)|sabse (?:zyada|jyada|jada|adhik) (?:bachch?e|bache|foals|aulad)) /, 'foals')
 
   for (const s of ['available for stud service', 'available for stud', 'available for covering', 'available for breeding', 'stud service ke liye available', 'stud ke liye available', 'covering ke liye available', 'breeding ke liye available', 'stud service ke liye', 'covering ke liye', 'breeding ke liye', 'stud service', 'at stud', 'for stud', 'available']) phrase(s, () => { wish.stud = true })
+  phrase('onsale', () => { wish.sale = true })
   for (const s of ['dna verified', 'dna test', 'dna tested', 'dna confirmed', 'dna ho chuka', 'dna checked', 'dna']) phrase(s, () => { wish.dna = true })
 
   // The longest colour first, so that "lal ablak" is not taken for red.
@@ -119,11 +126,15 @@ export function conditions(w: Wish, hi: boolean): { text: string; without: Wish 
     ...w.born ? [{ text: (hi ? 'janm ' : 'born ') + span(w.born, hi, String, '', ['later', 'uske baad']), without: { ...w, born: undefined } }] : [],
     ...w.height ? [{ text: 'height ' + span(w.height.from !== undefined && w.height.to === w.height.from + 0.99 ? { from: w.height.from, to: w.height.from } : w.height, hi, plain, ' inch' + (hi ? '' : 'es')), without: { ...w, height: undefined } }] : [],
     ...w.fee ? [{ text: (hi ? 'covering charge ' : 'covering charge ') + span(w.fee, hi, rupees), without: { ...w, fee: undefined } }] : [],
+    ...w.price ? [{ text: `${hi ? 'daam' : 'price'} ${span(w.price, hi, rupees)}`, without: { ...w, price: undefined } }] : [],
+    ...w.sale ? [{ text: hi ? 'bikri ke liye' : 'for sale', without: { ...w, sale: undefined, price: undefined } }] : [],
     ...w.stud ? [{ text: hi ? 'stud service ke liye available' : 'available for stud service', without: { ...w, stud: undefined } }] : [],
     ...w.dna ? [{ text: 'DNA verified', without: { ...w, dna: undefined } }] : [],
     ...w.q ? [{ text: hi ? `naam, owner ya farm “${w.q}”` : `name, owner or farm “${w.q}”`, without: { ...w, q: undefined } }] : [],
   ]
 }
+/** The order of a list in words. */
+export const sortName = (w: Wish, hi: boolean) => !w.sort ? '' : w.sale && w.sort === 'cheapest' ? hi ? 'sabse kam daam wale pehle' : 'lowest price first' : w.sale && w.sort === 'dearest' ? hi ? 'sabse zyada daam wale pehle' : 'highest price first' : SORTS[w.sort][hi ? 1 : 0]
 /** "3 stallions or colts", "1 horse". */
 export const counted = (n: number, w: Wish, hi: boolean) => `${n} ${w.type.length ? w.type.map(t => n === 1 ? KINDS[t].slice(0, -1).toLowerCase().replace('fillie', 'filly') : KINDS[t].toLowerCase()).join(hi ? ' ya ' : ' or ') : hi ? n === 1 ? 'ghoda' : 'ghode' : n === 1 ? 'horse' : 'horses'}`
 export const isColour = (word: string) => COLOUR.some(([r]) => r.test(key(word)))

@@ -7,7 +7,7 @@ import { FIND } from './find-questions.ts'
 import { HORSES } from './questions.ts'
 
 const range = (r: Range | undefined) => r && `${r.from ?? ''}..${r.to === undefined ? '' : r.to}`
-const shortWish = (w: Wish) => [w.type.length && 'type=' + w.type.join('+'), w.colour.length && 'colour=' + w.colour.join('+'), w.place.length && 'in=' + w.place.map(p => p.taluka ?? p.district ?? p.state).join('+'), w.fee && 'fee=' + range(w.fee), w.height && 'height=' + range(w.height), w.age && 'age=' + range(w.age), w.born && 'born=' + range(w.born), w.stud && 'stud', w.dna && 'dna', w.sort && 'sort=' + w.sort, w.q && 'q=' + w.q].filter(Boolean).join(' ')
+const shortWish = (w: Wish) => [w.type.length && 'type=' + w.type.join('+'), w.colour.length && 'colour=' + w.colour.join('+'), w.place.length && 'in=' + w.place.map(p => p.taluka ?? p.district ?? p.state).join('+'), w.fee && 'fee=' + range(w.fee), w.height && 'height=' + range(w.height), w.age && 'age=' + range(w.age), w.born && 'born=' + range(w.born), w.price && 'price=' + range(w.price), w.sale && 'sale', w.stud && 'stud', w.dna && 'dna', w.sort && 'sort=' + w.sort, w.q && 'q=' + w.q].filter(Boolean).join(' ')
 const read = (q: string) => readQuestion(wordsOf(q), s => HORSES.includes(s), placesNamed)
 const short = (q: string) => {
   const r = read(q), a = r.ask as Ask, names = r.parts.flatMap(p => 'name' in p ? [p.name] : []).join()

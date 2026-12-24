@@ -14,7 +14,7 @@ export type Ask =
   | { do: 'which' } // a relation, but no horse
   | { do: 'no' }
 /** A detail of one horse. */
-export type Fact = 'colour' | 'height' | 'age' | 'owner' | 'breeder' | 'place' | 'stud' | 'dna' | 'late' | 'type' | 'owners' | 'shows' | 'infoal' | 'contact' | 'coverings' | 'chip' | 'markings' | 'about' | 'listed' | 'summary' | 'photo'
+export type Fact = 'colour' | 'height' | 'age' | 'owner' | 'breeder' | 'place' | 'stud' | 'dna' | 'late' | 'type' | 'owners' | 'shows' | 'infoal' | 'contact' | 'coverings' | 'chip' | 'markings' | 'about' | 'listed' | 'summary' | 'photo' | 'sale'
 /** A part of the question: one word that this file knows, or a horse. sure: the whole name is in the register. */
 export type Part = { word: string } | { name: string; sure: boolean }
 
@@ -50,7 +50,7 @@ const OF = set("'s of ka ke ki"), JOIN = set('aur and x or tatha ya')
 /** Asks for something the bloodline does not hold. */
 const OTHER = set('price prices cost rate kimat keemat bechna bikau bikega paisa paise rupees sell buy sale khareedna weather mausam food khana khilana feed bimari ilaj doctor vaccine transfer register login password race')
 const FACTS: Record<string, Fact> = {}
-for (const [fact, words] of [['colour', 'colour color rang'], ['height', 'height unchai oonchai uchai lambai kad tall lamba lambi'], ['age', 'saal sal age old umar umr born kab janam janm'], ['owner', 'owner owners owns own owned malik'], ['breeder', 'breeder breeders bred'], ['place', 'kahan kaha where location jagah'], ['stud', 'fee fees charge charges covering stud breeding available'], ['dna', 'dna'], ['owners', 'pastowners'], ['shows', 'showrecord'], ['infoal', 'infoal'], ['contact', 'contactno'], ['coverings', 'coverlist'], ['chip', 'microchip'], ['markings', 'markings'], ['about', 'description'], ['listed', 'listedby'], ['summary', 'summary'], ['photo', 'photo photos tasveer picture pictures'], ['late', 'zinda jinda alive dead died living guzar gujar']] as [Fact, string][]) for (const w of set(words)) FACTS[w] = fact
+for (const [fact, words] of [['colour', 'colour color rang'], ['height', 'height unchai oonchai uchai lambai kad tall lamba lambi'], ['age', 'saal sal age old umar umr born kab janam janm'], ['owner', 'owner owners owns own owned malik'], ['breeder', 'breeder breeders bred'], ['place', 'kahan kaha where location jagah'], ['stud', 'fee fees charge charges covering stud breeding available'], ['dna', 'dna'], ['owners', 'pastowners'], ['shows', 'showrecord'], ['infoal', 'infoal'], ['contact', 'contactno'], ['coverings', 'coverlist'], ['chip', 'microchip'], ['markings', 'markings'], ['about', 'description'], ['listed', 'listedby'], ['summary', 'summary'], ['photo', 'photo photos tasveer picture pictures'], ['sale', 'onsale saleprice'], ['late', 'zinda jinda alive dead died living guzar gujar']] as [Fact, string][]) for (const w of set(words)) FACTS[w] = fact
 const MEANING = set('matlab mean means meaning define definition kehte kehta kahte')
 /** Words that only ask to be shown something. */
 const SHOW = set('late swargiya who whos what whats is are the a an me show tell give list about all please of for in s kaun kon kaunsa kya hai hain h he ho ka ke ki batao bata batao do de dena dikhao dikha dikhaiye bataiye bare mein me jankari info information details detail poori puri pura full horse ghoda ghode ghodi bhai yaar yar bro sir ji zara jara mujhe hame')
@@ -88,7 +88,10 @@ export function wordsOf(question: string, about = '') {
     [/\b(?:kisne|kis ne) (?:dala|daala|add|list|register)(?: ki?ya)?\b|\blisted(?: by)?\b|\badded by\b|\blist (?:ki?ye|ki?ya)\b/g, 'listedby'],
     [/\b(?:ke|k) ba?are? (?:mein|me|main|mai)(?: sab kuch| sab)?\b|\bki (?:poori |puri |sari |saari |full )?(?:jaa?nkari|details?|info|information)\b|\b(?:tell me|everything|know|details?) about\b|\bfull details?(?: of)?\b|\bdetails? of\b|\bprofile\b|\bsab kuch\b|\bcompare\b|\bvs\b|\bversus\b/g, 'summary'],
     [/\bsired by (?=which|what|who|kis|kaun)/g, 'sire '], [/\bsired by\b/g, 'foals of'], [/\b(?:horses|horse|foals|by) by\b/g, 'foals of'], [/\b(did|does|has|have|ne) (.+?) sired?\b/g, '$1 $2 foals'], [/\bborn (?:to|of|from|by)\b/g, 'foals of'], [/\bsired (?=which|what|kis|kitne|how)/g, "'s foals "],
+    [/\b(?:available )?(?:for|on) sale\b|\bbikaa?u\b|\bbik(?:ne|ri) (?:ke liye|wal[aei]|par|pe|mein|me)(?: available)?\b|\bbech(?:ne ke liye|ne wal[aei]| rahe)\b|\b(?:want|like|looking) to buy\b|\bto buy\b|\bkh?are?ed(?:na|ne)(?: (?:hai|ke liye|chahta|chahiye))*\b/g, 'onsale'],
   ] as [RegExp, string][]) s = s.replace(from, to)
+  // A price is that of the horse, unless the question is about a covering.
+  if (!/\b(?:covering|stud|fees?|charges?|breeding)\b/.test(s)) s = s.replace(/\b(?:prices?|kimat|keemat|rate|cost)\b/g, 'saleprice')
   return s.trim().split(/\s+/).filter(Boolean).slice(0, 60)
 }
 
@@ -221,7 +224,7 @@ export function readQuestion(words: string[], isName: (s: string) => boolean, pl
   // "Sultan stallion ke bachche" says what Sultan is, and "kis ghodi ka" asks for the dam: neither narrows a list.
   const beside = types.every(i => mine.has(i - 1) || mine.has(i + 1) || words[i].startsWith('ghod') || /^(?:colt|filly|fillies)s?$/.test(words[i]))
   if (beside) wanted.type = []
-  const extra: Fact[] = [...wish.colour.length ? ['colour' as const] : [], ...wish.height ? ['height' as const] : [], ...wish.age || wish.born ? ['age' as const] : [], ...wish.place.length ? ['place' as const] : [], ...wish.stud || wish.fee ? ['stud' as const] : [], ...wish.dna ? ['dna' as const] : [], ...wish.type.length && /^(?:is|kya)\b|\bhai$/.test(text) ? ['type' as const] : []]
+  const extra: Fact[] = [...wish.colour.length ? ['colour' as const] : [], ...wish.height ? ['height' as const] : [], ...wish.age || wish.born ? ['age' as const] : [], ...wish.place.length ? ['place' as const] : [], ...wish.stud || wish.fee ? ['stud' as const] : [], ...wish.dna ? ['dna' as const] : [], ...wish.sale ? ['sale' as const] : [], ...wish.type.length && /^(?:is|kya)\b|\bhai$/.test(text) ? ['type' as const] : []]
   const ask = understand(all, relation ? [] : extra)
   // "About" adds nothing beside another detail or a list, and who can be called need not be named twice.
   if ('facts' in ask && ask.facts) { const f = ask.facts; ask.facts = f.filter(x => !(x === 'summary' && (f.length > 1 || ask.do === 'family' && ask.end)) && !(x === 'owner' && f.some(y => y === 'contact' || y === 'owners')) && !(x === 'stud' && f.includes('coverings')) && !(x === 'type' && f.length > 1)); if (ask.do === 'family' && !ask.facts.length) delete ask.facts }
