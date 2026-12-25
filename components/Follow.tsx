@@ -1,6 +1,6 @@
 'use client'
-import { createContext, startTransition, use, useOptimistic, useState, type ReactNode } from 'react'
-import { setFollow } from '@/server/actions/follow'
+import { createContext, startTransition, use, useOptimistic, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { followHere, setFollow } from '@/server/actions/follow'
 import { Icon } from './Icon'
 import { useT } from './Language'
 
@@ -28,4 +28,17 @@ export function FollowButton() {
 export function FollowProblem() {
   const { error } = use(Context)!, t = useT()
   return error ? <p className="err" role="alert">{error === 'offline' ? t('That did not work. Check your connection and try again.') : error}</p> : null
+}
+
+/** Farms followed from suggested posts since the page was opened. Two posts of one farm change together. */
+let here: ReadonlySet<number> = new Set()
+const NONE: ReadonlySet<number> = new Set(), listeners = new Set<() => void>()
+const mark = (farm: number, on: boolean) => { const next = new Set(here); if (on) next.add(farm); else next.delete(farm); here = next; for (const l of listeners) l() }
+const listen = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
+/** The button on a suggested post. The post stays where it is. */
+export function FollowHere({ farm, name }: { farm: number; name: string }) {
+  const on = useSyncExternalStore(listen, () => here, () => NONE).has(farm), [failed, setFailed] = useState(false), t = useT()
+  const press = () => { mark(farm, !on); setFailed(false); followHere(farm, !on).catch(() => { mark(farm, on); setFailed(true) }) }
+  return <><button type="button" className={on ? 'ghost' : 'btn'} aria-pressed={on} onClick={press}>{on ? <Icon name="check" size={18} /> : null}{t(on ? 'Following' : 'Follow')}<span className="sr"> {name}</span></button>
+    {failed ? <p className="err" role="alert">{t('That did not work. Check your connection and try again.')}</p> : null}</>
 }

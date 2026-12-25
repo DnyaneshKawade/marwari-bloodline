@@ -45,7 +45,7 @@ function within({ age, born, height, fee, price }: Pick<Wish, 'age' | 'born' | '
     ${price ? sql`and for_sale` : all} ${price?.from !== undefined ? sql`and sale_price >= ${price.from}` : all} ${price?.to !== undefined ? sql`and sale_price <= ${price.to}` : all}`
 }
 
-/** One page of horses, and how many there are in all. */
+/** One page of horses, those with a photo first, and how many there are in all. */
 export async function searchHorses(f: Filters, page = 1) {
   const sql = db(), all = sql``
   // A state counts as a whole until one of its districts is chosen.
@@ -57,10 +57,10 @@ export async function searchHorses(f: Filters, page = 1) {
     ${f.dna ? sql`and dna = 'verified'` : all} ${f.stud ? sql`and at_stud` : all} ${f.sale ? sql`and for_sale` : all}
     ${within({ fee: limits(f.fee) ?? undefined, price: limits(f.price) ?? undefined, age: limits(f.months) ?? undefined, height: limits(f.inches) ?? undefined, born: limits(f.born) ?? undefined })}`
   const [picked, [{ n }]] = await Promise.all([
-    sql<{ id: number }[]>`select id from horses where ${where} order by born desc nulls last, id desc limit ${PAGE} offset ${(page - 1) * PAGE}`,
+    sql<{ id: number }[]>`select id from horses where ${where} order by has_photo desc, born desc nulls last, id desc limit ${PAGE} offset ${(page - 1) * PAGE}`,
     sql<{ n: number }[]>`select count(*)::int as n from horses where ${where}`,
   ])
-  const rows = picked.length ? await sql<Horse[]>`select * from horse_now where id in ${sql(picked.map(r => r.id))} order by born desc nulls last, id desc` : []
+  const rows = picked.length ? await sql<Horse[]>`select * from horse_now where id in ${sql(picked.map(r => r.id))} order by (photo is not null) desc, born desc nulls last, id desc` : []
   return { rows, count: n, more: n > page * PAGE }
 }
 /** Horses that fit the conditions of a question. among: only these horses. */

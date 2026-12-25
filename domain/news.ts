@@ -5,6 +5,8 @@ import { later } from './language.ts'
 export type NewsKind = 'horse' | 'foal' | 'came' | 'sired' | 'show' | 'photo' | 'stud' | 'post'
 /** How far back the page looks, in days, and how many entries it shows. */
 export const NEWS = { days: 180, most: 40 }
+/** Posts of farms that are not followed: how many show, how many of one farm, from how many farms, and how many of the latest entries are read to find those farms. */
+export const SUGGESTED = { most: 10, each: 2, farms: 12, read: 1000 }
 
 export const NEWS_SAYS: Record<NewsKind, string> = {
   horse: later('New horse: {name}'), foal: later('{name} is born'), came: later('{name} has come to this farm'), sired: later('New foal of {parent}: {name}'),

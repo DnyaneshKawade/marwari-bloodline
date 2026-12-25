@@ -1,8 +1,10 @@
 import { getT } from '@/server/language'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { BreederFields } from '@/components/BreederFields'
 import { Colours } from '@/components/Colours'
 import { Form } from '@/components/Form'
+import { Icon } from '@/components/Icon'
 import { HeightFields } from '@/components/HeightFields'
 import { LocationField } from '@/components/LocationField'
 import { PhotoField } from '@/components/PhotoField'
@@ -13,6 +15,7 @@ import { StudFields } from '@/components/StudFields'
 import { TYPES, today } from '@/domain/breeding'
 import { addHorse } from '@/server/actions/horses'
 import { needMember } from '@/server/page'
+import { ownNames } from '@/server/queries/feed'
 
 export const metadata: Metadata = { title: 'Add a horse' }
 /** Large buttons to choose one of. The first is chosen in advance, unless the member has to `ask` themselves. */
@@ -21,7 +24,9 @@ export default async function Add() {
   const me = await needMember(), t = await getT(), admin = me.role === 'admin'
   if (me.status !== 'active') return <div className="w page"><h1>{t('Add a horse')}</h1></div>
   const whose: [string, string][] = [['mine', t('My own')], ['other', t('Someone else\'s')]]
-  return <div className="w page"><h1>{t('Add a horse')}</h1><Form action={addHorse} className="fields"><Steps names={[t('Horse'), t('Parents'), t('Photo and proof')]} done={t('Add horse')}>
+  return <div className="w page"><h1>{t('Add a horse')}</h1>
+    {(await ownNames(me.id)).size ? <Link className="compose" href="/post" prefetch={false}><Icon name="camera" size={24} /><span>{t('Add a photo or update')}<small>{t('For a horse you already have')}</small></span><Icon name="next" size={20} /></Link> : null}
+    <Form action={addHorse} className="fields"><Steps names={[t('Horse'), t('Parents'), t('Photo and proof')]} done={t('Add horse')}>
     <div className="step"><section className="party"><h2>{t('Owner')}</h2><Pick name="whose" legend={t('Whose horse is it?')} options={admin ? [whose[1], whose[0]] : whose} />
       <div className="panel fields more"><label>{t('Owner\'s name')}<input name="owner" maxLength={60} /></label><LocationField optional legend={t('Where the owner is, if you know')} /><p className="hint">{t('The profile will show this owner, and “Listed by {name}”.', { name: me.role === 'admin' ? t('Admin') : me.farm || me.name })}</p></div></section>
       <BreederFields />

@@ -7,12 +7,13 @@ import { UNDO_DAYS } from '../domain/join'
 import { AGAIN_AFTER, ANSWERS, ASKS, REMIND, compose, type Matter, type Note } from '../domain/notify'
 import { HELPS, RIGHTS } from '../domain/rights'
 import { forgetOpened } from './limits'
-import { db } from './db'
+import { db, type Tx } from './db'
 import { wordsOf } from './language'
+import { newsFor } from './queries/news'
 import { siteUrl } from './site'
 
 type Device = { endpoint: string; person_id: number; p256dh: string; auth: string; language: string }
-type Told = { person: number; matter: string; horse: number | null; vals: Record<string, string> }
+export type Told = { person: number; matter: string; horse: number | null; vals: Record<string, string> }
 
 const g = globalThis as unknown as { pushKey?: { publicKey: string; privateKey: string } }
 /** The site's own key pair, made once and kept in the database, so that nobody has to set anything up. */
@@ -29,7 +30,7 @@ export async function pushKey() {
 }
 
 /** Dates as people here write them. */
-const showDate = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+export const showDate = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 /** Sends one message to one browser. A browser that has gone is forgotten; other troubles are only logged, because nobody waits for this. */
 async function send(d: Device, note: Note) {
@@ -46,11 +47,8 @@ async function send(d: Device, note: Note) {
 /** Members with a phone that gets notifications, and who want to hear about open questions. Mostly few, so the long query below is rarely needed. */
 const listeners = async () => (await db()<{ id: number }[]>`select distinct p.id from push_devices d join people p on p.id = d.person_id where p.status = 'active' and p.notify_approvals`).map(p => p.id)
 
-/** Every open question of the members who want to hear about them, written down as told in the same step, so that two runs at once cannot send it twice. */
-const openQuestions = (who: number[]) => db().begin(async t => {
-  await t`set local jit = off` // compiling this long query takes far longer than running it
-  return t<Told[]>`
-  with who as (select p.id, p.phone, p.role = 'admin' as admin,
+/** What waits for each of these members, one row a question. For the phone, and for the notifications on the site. */
+const mattersOf = (t: Tx, who: number[]) => t`who as (select p.id, p.phone, p.role = 'admin' as admin,
     case when p.role = 'admin' then ${[...RIGHTS]}::text[] when p.helps = 'helper' then ${[...HELPS.helper.rights]}::text[] when p.helps = 'dna' then ${[...HELPS.dna.rights]}::text[] else '{}' end as rights from people p where p.id in ${t(who)}),
   mine as (select w.id as person, x.* from who w join lateral (
     select g.role || ':' || g.foal_id || ':' || g.parent_id as matter, g.foal_id as horse, g.approver_id, jsonb_build_object('parent', p.name, 'foal', f.name) as vals
@@ -74,7 +72,18 @@ const openQuestions = (who: number[]) => db().begin(async t => {
       union all select 'dna:' || h.id || ':' || (select max(created_at) from files where horse_id = h.id and kind = 'dna'), h.id, h.name from horses h where h.dna = 'sent'
       union all select 'report:' || r.id, h.id, h.name from reports r join horses h on h.id = r.horse_id where r.open
       union all select 'conduct:' || r.id, null, coalesce(nullif(p.farm, ''), p.name) from member_reports r join people p on p.id = r.about_id where r.open
-    ) x on (split_part(x.matter, ':', 1) = any(w.rights) or (w.admin and x.matter like 'conduct:%')) and (w.admin or not exists (select 1 from horses h where h.id = x.horse and w.id in (h.owner_id, h.listed_by)))),
+    ) x on (split_part(x.matter, ':', 1) = any(w.rights) or (w.admin and x.matter like 'conduct:%')) and (w.admin or not exists (select 1 from horses h where h.id = x.horse and w.id in (h.owner_id, h.listed_by))))`
+/** What waits for one member, for the notifications on the site. */
+export const waitingFor = (person: number, most: number) => db().begin(async t => {
+  await t`set local jit = off`
+  return t<Told[]>`with ${mattersOf(t, [person])} select person, matter, horse, vals from matters where matter is not null and matter not like 'answer:%' order by matter limit ${most}`
+})
+
+/** Every open question of the members who want to hear about them, written down as told in the same step, so that two runs at once cannot send it twice. */
+const openQuestions = (who: number[]) => db().begin(async t => {
+  await t`set local jit = off` // compiling this long query takes far longer than running it
+  return t<Told[]>`
+  with ${mattersOf(t, who)},
   told as (insert into push_told as p (person_id, matter, told_on) select person, matter, ${today()}::date from matters where matter is not null
     on conflict (person_id, matter) do update set times = p.times + 1, told_on = excluded.told_on where p.times < 2 and p.told_on <= excluded.told_on - ${AGAIN_AFTER}::int returning person_id, matter)
   select m.person, m.matter, m.horse, m.vals from told join matters m on m.person = told.person_id and m.matter = told.matter order by m.matter`
@@ -91,10 +100,26 @@ const foalsDue = () => db()<Told[]>`
   told as (insert into push_told (person_id, matter, told_on) select person, matter, ${today()}::date from matters on conflict do nothing returning person_id, matter)
   select m.* from told join matters m on m.person = told.person_id and m.matter = told.matter order by m.matter`
 
-const asMatter = (r: Told): Matter => {
+export const asMatter = (r: Told): Matter => {
   const [what, , how] = r.matter.split(':')
+  if (what === 'news' || what === 'followers') return { kind: what, ask: '', values: r.vals, horse: null }
   if (what === 'answer') return { kind: 'answer', ask: ANSWERS[how], values: r.vals, horse: r.horse }
   return what === 'due' ? { kind: 'foal', ask: '', values: r.vals, horse: r.horse } : { kind: what === 'transfer' || what === 'sale' ? 'transfer' : 'approval', ask: ASKS[what], values: r.vals, horse: r.horse }
+}
+
+const DAY = 864e5
+/** Once a day, for those who want it: the newest from the farms they follow, and who began to follow theirs. One message each. */
+async function dayNews() {
+  const people = await db()<{ id: number; fans: number; fan: string | null }[]>`select p.id, count(f.follower_id)::int as fans, max(coalesce(nullif(w.farm, ''), w.name)) as fan from people p
+    left join follows f on f.farm_id = p.id and f.named and f.at > now() - interval '1 day' and not exists (select 1 from blocks b where (b.person_id = p.id and b.blocked_id = f.follower_id) or (b.person_id = f.follower_id and b.blocked_id = p.id)) left join people w on w.id = f.follower_id
+    where p.status = 'active' and p.notify_news and exists (select 1 from push_devices d where d.person_id = p.id) group by p.id`
+  const out: Told[] = []
+  for (const p of people) {
+    const news = (await newsFor(p.id, 20)).filter(n => +n.at > Date.now() - DAY), [n] = news
+    if (n) out.push({ person: p.id, matter: 'news:', horse: null, vals: { farm: n.farm, kind: n.kind, name: n.name, late: n.late ? '1' : '', parent: n.parent ?? '', show: n.show ?? '', more: String(news.length - 1) } })
+    if (p.fans) out.push({ person: p.id, matter: 'followers:', horse: null, vals: { name: p.fan ?? '', n: String(p.fans) } })
+  }
+  return out
 }
 
 /** Sends what was found, each person's in the language of each of their phones. Says who got something. */
@@ -123,7 +148,7 @@ export async function daily(hour = +new Intl.DateTimeFormat('en-GB', { hour: '2-
   await db()`update joins set undo = null where undo is not null and at < now() - make_interval(days => ${UNDO_DAYS})`
   await db()`delete from push_told where told_on < ${today()}::date - 400`
   await forgetOpened()
-  await deliver([...await news(), ...await foalsDue()])
+  await deliver([...await news(), ...await foalsDue(), ...await dayNews()])
   await findSamePhotos()
 }
 

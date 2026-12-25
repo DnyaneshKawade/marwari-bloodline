@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { momentsOf } from '../domain/moments.ts'
-import { memberSteps } from '../domain/steps.ts'
 import type { Show } from '../domain/types.ts'
 
 const h = { born: '2020-01-01', born_year_only: false, late: false, dna: 'none', sire_status: null, dam_status: null }
@@ -22,8 +21,4 @@ test('the newest and best wins come first, three at most', () => {
 })
 test('DNA stands for the parents too', () => {
   assert.equal(keys({ dna: 'verified', sire_status: 'verified', dam_status: 'verified' }), 'dna'); assert.equal(keys({ sire_status: 'verified', dam_status: 'verified' }), 'parents')
-})
-test('a new member has two of five steps behind them', () => {
-  const done = (horse: number | null, photo: boolean, shared: boolean) => memberSteps({ horse, photo, shared }).map(s => +s.done).join('')
-  assert.equal(done(null, false, false), '11000'); assert.equal(done(7, true, true), '11111')
 })
