@@ -15,13 +15,15 @@ export const ANCESTOR: Record<string, string> = {
 }
 /** From the fourth generation on, one name for the males and one for the females. */
 const FAR = [['Great-great-grandsire', 'Great-great-granddam'], ['Fifth generation, sire', 'Fifth generation, dam'], ['Sixth generation, sire', 'Sixth generation, dam']]
-/** As far as the bloodline of a horse is shown. */
-export const GENERATIONS = 3 + FAR.length
-export function ancestorName(t: (s: string) => string, path: string) {
-  const name = t(ANCESTOR[path] ?? FAR[path.length - 4][+isDam(path)]).replace(/^(?:(?:Sire|Dam)'s )?(?:paternal|maternal) /i, '')
+/** Further back only the number changes. */
+const FARTHER = ['Generation {n}, sire', 'Generation {n}, dam']
+/** The whole bloodline is shown. This only stops a mistake in the records from filling the page. */
+export const GENERATIONS = 10
+export function ancestorName(t: (s: string, fill?: { n: number }) => string, path: string) {
+  const name = (ANCESTOR[path] ? t(ANCESTOR[path]) : t((FAR[path.length - 4] ?? FARTHER)[+isDam(path)], { n: path.length })).replace(/^(?:(?:Sire|Dam)'s )?(?:paternal|maternal) /i, '')
   return name[0].toUpperCase() + name.slice(1)
 }
-export const ANCESTOR_NAMES = [...Object.values(ANCESTOR), ...FAR.flat()]
+export const ANCESTOR_NAMES = [...Object.values(ANCESTOR), ...FAR.flat(), ...FARTHER]
 
 /** "sire", "paternal grandsire", "great-grandsire (sire's dam's sire)" */
 export function ancestorInEnglish(path: string) {

@@ -19,24 +19,17 @@ const first = (gens: number) => gens > START && onPhone() ? 0.75 : 1
 
 /** login: for a visitor, where a tap on any horse leads instead of its page. */
 export function Pedigree({ id, name, nodes, edit, seeHeld, login }: { id: number; name: string; nodes: Node[]; edit: boolean; seeHeld: boolean; login?: string }) {
-  const t = useT(), deepest = Math.max(0, ...nodes.map(n => n.path.length)), [gens, setGens] = useState(START), [large, setLarge] = useState(false)
+  const t = useT(), gens = Math.max(START, ...nodes.map(n => n.path.length)), [large, setLarge] = useState(false)
   const [least, setLeast] = useState(1), { box, zoom, zoomTo } = usePinchZoom(least)
-  const show = (g: number) => { setGens(g); setLeast(smallest(g)); zoomTo(first(g), smallest(g)) }
+  // Every generation on record is open. A deep bloodline starts smaller, so that more of it is in sight.
+  useEffect(() => { setLeast(smallest(gens)); zoomTo(first(gens), smallest(gens)) }, [gens, zoomTo])
   useEffect(() => {
     const el = box.current!
-    let begun = false
-    // Begin at the sire, half way down its side of the tree. The card itself moves while it stays in
-    // sight, so its place is measured from the space around it.
-    const begin = () => {
-      const side = el.querySelector('.first')?.getBoundingClientRect()
-      if (side) el.scrollTo({ left: 0, top: side.top + side.height / 2 - el.firstElementChild!.getBoundingClientRect().top - el.clientHeight / 2 })
-    }
     // In a tab that is not open the tree has no size yet.
     const look = new ResizeObserver(() => {
       if (!el.clientHeight) return
-      // Is there more than the window shows?
-      setLarge(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
-      if (!begun) { begun = true; begin() }
+      // Is it wider than the screen?
+      setLarge(el.scrollWidth > el.clientWidth + 1)
     })
     look.observe(el); look.observe(el.firstElementChild!)
     return () => look.disconnect()
@@ -60,12 +53,11 @@ export function Pedigree({ id, name, nodes, edit, seeHeld, login }: { id: number
   const shape = (span: number) => cols < 2 ? '' : span > 1 ? 'tall' : 'tip'
   return <div className="ped">
     <div className="pedbar">{nodes.length ? <p className="hint taphint">{t('Tap a horse to open its profile.')}{large ? ' ' + t('Drag to see the rest.') : ''}</p> : null}
-      {deepest > START ? <div className="gens" role="group" aria-label={t('Generations')}><span>{t('Generations')}</span>{Array.from({ length: deepest - START + 1 }, (_, i) => START + i).map(g => <button key={g} type="button" className="chip" aria-pressed={gens === g} onClick={() => show(g)}>{g}</button>)}</div> : null}
       {nodes.length ? <div className="zoom" role="group" aria-label={t('Zoom')}>
         <button type="button" aria-label={t('Zoom out')} disabled={zoom <= least} onClick={() => zoomTo(zoom / STEP)}><Icon name="minus" size={20} /></button>
         <button type="button" aria-label={t('Fit to screen')} onClick={() => zoomTo(least)}>{Math.round(zoom * 100)}%</button>
         <button type="button" aria-label={t('Zoom in')} disabled={zoom >= MOST} onClick={() => zoomTo(zoom * STEP)}><Icon name="plus" size={20} /></button></div> : null}</div>
-    <div ref={box} className={large ? 'scroll large' : 'scroll'} tabIndex={0} role="group" aria-label={t('Bloodline of {name}. Scrolls sideways.', { name })}><ul className="tree" style={{ '--z': zoom, '--deep': Math.max(START, cols) / START, '--cols': cols, gridTemplateColumns: cols < 3 ? `repeat(${cols}, minmax(0, 1fr))` : `repeat(${cols - 1}, minmax(0, 0.9fr)) minmax(0, 1.15fr)` } as CSSProperties}>{places.map(({ path: p, row, span }) => {
+    <div ref={box} className={large || zoom > least ? 'scroll wide' : 'scroll'} tabIndex={0} role="group" aria-label={t('Bloodline of {name}. Scrolls sideways.', { name })}><ul className="tree" style={{ '--z': zoom, '--deep': Math.max(START, cols) / START, '--cols': cols, gridTemplateColumns: cols < 3 ? `repeat(${cols}, minmax(0, 1fr))` : `repeat(${cols - 1}, minmax(0, 0.9fr)) minmax(0, 1.15fr)` } as CSSProperties}>{places.map(({ path: p, row, span }) => {
       const n = by.get(p), role = p.at(-1) === 's' ? 'Sire' : 'Dam', cls = `node ${p.at(-1)} ${p.length === 1 ? 'first' : ''}`, at = { gridColumn: p.length, gridRow: `${row} / span ${span}` }
       if (!n) return <li key={p} className={cls} style={at}>{edit && p.length === 1 ? <Link className="empty add" href={`/horse/${id}/parent/${role.toLowerCase()}`}><Icon name="plus" size={18} />{t(role === 'Sire' ? 'Add sire' : 'Add dam')}</Link> : <span className="empty">{t(role === 'Sire' ? 'Sire not recorded' : 'Dam not recorded')}</span>}</li>
       const sure = n.status === 'verified', shut = n.held && !seeHeld, look = `kin ${shape(span)}`

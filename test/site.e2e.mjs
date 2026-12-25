@@ -323,9 +323,8 @@ const touch = await guest.c.newCDPSession(guest.p), fingers = d => [{ x: 195 - d
 await guest.p.locator('.tree').evaluate(e => scrollBy({ top: e.getBoundingClientRect().top - 380, behavior: 'instant' }))
 await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(40) }); for (const d of [50, 60, 70, 80]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(d) })
 await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await guest.p.waitForFunction(w => document.querySelector('.tree').offsetWidth > w * 1.5, flat.width, { timeout: 5000 }); check('two fingers make it larger', true)
-// A large pedigree scrolls inside its window.
-const box = () => guest.p.evaluate(() => { const e = document.querySelector('.scroll'); return { high: e.clientHeight, all: e.scrollHeight, screen: innerHeight } })
-await guest.p.locator('.scroll.large').waitFor(); const win = await box(); check('a large bloodline stays inside its window', win.high <= win.screen * 0.65 && (win.all > win.high || await guest.p.evaluate(() => { const e = document.querySelector('.scroll'); return e.scrollWidth > e.clientWidth })))
+// The whole bloodline is on the page: no window of its own to scroll down in, no generations to choose.
+check('a large bloodline is shown in full', await guest.p.evaluate(() => { const e = document.querySelector('.scroll'); return e.scrollHeight <= e.clientHeight + 1 })); check('there are no generations to choose', !await guest.p.locator('.ped').getByText('Generations', { exact: true }).count())
 await guest.go('/'); await guest.p.getByRole('link', { name: 'Ask the studbook' }).click(); await guest.p.waitForURL('**/ask')
 t = await askIt('Prabhas ka baap kaun hai?'); check('the assistant names the sire in Hinglish, with its mark', t.includes('Prabhas ka baap Raja hai.') && /[Vv]erified/.test(t))
 check('and in English', (await askIt('Who is the dam of Prabhas?')).includes("Prabhas's dam is Rani."))
