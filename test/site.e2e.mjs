@@ -253,7 +253,7 @@ if (process.env.GOOGLE_TEST_URL) { // a stand-in for Google, started next to the
     const only = process.env.GOOGLE_ONLY_URL, u = await person(), text = () => u.p.innerText('main')
     await u.p.goto(only + '/register'); check('only Google is offered to join', await u.p.locator('main .google').count() === 1 && await u.p.locator('main form').count() === 0)
     await u.p.goto(only + '/login'); check('and to log in', await u.p.locator('main [name=email]').count() === 0 && !await u.p.locator('[name=password]').isVisible())
-    await u.p.getByText('I have a password').click(); await u.p.fill('[name=login]', process.env.ADMIN_PHONE); await u.p.fill('[name=password]', process.env.ADMIN_PASSWORD); await u.p.getByRole('button', { name: 'Log in', exact: true }).click(); await u.p.waitForURL(only + '/'); check('a password still works', (await text()).includes('Connect Google'))
+    await u.p.getByText('I have a password').click(); await u.p.fill('[name=login]', process.env.ADMIN_PHONE); await u.p.fill('[name=password]', process.env.ADMIN_PASSWORD); await u.p.getByRole('button', { name: 'Log in', exact: true }).click(); await u.p.waitForURL(only + '/'); await u.p.goto(only + '/notifications'); check('a password still works, and a second way is offered', (await text()).includes('Add a second way to log in'))
     await u.p.goto(only + '/settings'); check('Settings offers Google and no code', (await text()).includes('Connect Google') && !(await text()).includes('Add your email')); await leave(u)
     await u.c.addCookies([{ name: 'as', value: encodeURIComponent(JSON.stringify({ sub: 'g-9', email: 'sirf@example.com', name: 'Sirf Google' })), url: process.env.GOOGLE_TEST_URL }]); await u.p.goto(only + '/register'); await u.p.locator('main .google').click(); await u.p.waitForURL(only + '/register/details')
     await u.where('Rajasthan', 'Pali', 'Pali', 'Pali'); await u.p.fill('[name=phone]', '9000000098'); await u.c.setExtraHTTPHeaders({ 'x-forwarded-for': '192.0.2.98' }); await u.p.getByRole('button', { name: 'Register', exact: true }).click(); await u.p.waitForURL(only + '/'); check('a Google member is in at once', !(await text()).includes('waiting for admin') && !(await text()).includes('Connect Google')); await u.c.close()
@@ -576,7 +576,7 @@ const id = await virat.add({ name: 'Dekha Gaya', born: '2017-07-07' }), says = /
 await virat.go('/horse/' + id); check('nothing is said when nobody looked', !says.test(await virat.main()))
 await guest.go('/horse/' + id); check('who looks does not read the number', !says.test(await guest.main())); await guest.go('/horse/' + id)
 await virat.go('/horse/' + id); check('the owner reads that one member looked, counted once', says.test(await virat.main()))
-await virat.go('/'); check('the home of the owner tells of it', /members? looked at your horses in 7 days/.test(await virat.main()) && (await virat.main()).includes('Most looked at:'))
+await virat.go('/notifications'); check('the notifications of the owner tell of it', /members? looked at your horses in 7 days/.test(await virat.main()) && (await virat.main()).includes('Most looked at:'))
 }
 
 // A tap answers at once, and only a tap opens a horse
