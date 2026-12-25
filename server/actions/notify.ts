@@ -35,6 +35,7 @@ export async function setNotify(kind: string, on: boolean): Promise<State> {
     const me = await signedIn()
     if (kind === 'approvals') await db()`update people set notify_approvals = ${on === true} where id = ${me.id}`
     else if (kind === 'foals') await db()`update people set notify_foals = ${on === true} where id = ${me.id}`
+    else if (kind === 'news') await db()`update people set notify_news = ${on === true} where id = ${me.id}`
     return {}
   })
 }

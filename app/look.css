@@ -36,13 +36,28 @@ body>footer{background:var(--soft);color:var(--mute)}body>footer a{color:var(--i
 /* The top of the home page */
 .homehead{display:flex;align-items:center;gap:8px;min-height:52px;padding-top:6px;margin-top:-18px}.homehead .logo{font:400 23px/1 var(--title),serif;letter-spacing:.005em;white-space:nowrap}
 .askpill{display:flex;align-items:center;gap:7px;height:44px;padding:0 16px 0 13px;border-radius:23px;background:var(--btn);color:#fff;font-size:17px;font-weight:650;text-decoration:none;white-space:nowrap;box-shadow:inset 0 1.5px 0 #ffffff66,inset 0 -8px 14px -10px #ffffff59,0 8px 22px -6px color-mix(in srgb,var(--btn) 65%,#0000)}
-.initial{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:20px;font-weight:650;text-decoration:none}
-@media(max-width:385px){.homehead{gap:6px}.homehead .logo{font-size:19.5px}.askpill{padding:0 12px 0 10px;gap:5px;font-size:16px}.initial{width:44px;height:44px}}
+@media(max-width:385px){.homehead{gap:6px}.homehead .logo{font-size:19.5px}.askpill{padding:0 12px 0 10px;gap:5px;font-size:16px}}
 @media(max-width:859px){.home{gap:0}.home>section,.home>.door,.home>p{margin-top:26px}}
 .home>section{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .farmrow{gap:10px;padding-block:3px 0;margin-bottom:12px}.farmrow li{flex:0 0 74px}.farmrow a{display:flow-root;position:relative;font-size:13.5px;line-height:1.2}
 .farmrow .face{width:70px;height:70px;margin:4px auto 9px;border:0;overflow:visible;box-shadow:0 0 0 3px var(--bg),0 0 0 5.5px #d8cfc9}.farmrow .face>*{border-radius:50%;overflow:hidden}.farmrow .fresh{font-weight:650}
 .farmrow .fresh .face{position:relative;box-shadow:0 0 0 3px var(--bg)}.farmrow .fresh::before{content:"";position:absolute;left:50%;top:-1.5px;width:81px;height:81px;margin-left:-40.5px;border-radius:50%;background:conic-gradient(from 20deg,var(--hot),color-mix(in srgb,var(--hot) 35%,#ffcf9a),var(--hot),color-mix(in srgb,var(--hot) 55%,#ff9ec0),var(--hot))}
+
+/* The bell, and the panel it opens from the right */
+.bell{flex:none;position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--soft);color:var(--ink)}.bell .badge{position:absolute;top:-3px;right:-3px;min-width:21px;height:21px;padding:0 5px;border:2px solid var(--bg);background:#b3182b;font:650 12px/17px var(--latin),sans-serif}
+.notepanel{position:fixed;inset:0 0 0 auto;margin:0;padding:0;border:0;width:min(90vw,430px);max-width:none;height:100dvh;max-height:none;background:var(--bg);color:var(--ink);border-radius:30px 0 0 30px;box-shadow:-18px 0 50px #1b14122e;overflow:hidden;translate:100% 0;transition:translate .32s cubic-bezier(.2,.8,.2,1),overlay .32s allow-discrete,display .32s allow-discrete}
+.notepanel[open]{translate:0 0}@starting-style{.notepanel[open]{translate:100% 0}}
+.notepanel::backdrop{background:#1b141200;transition:background .32s,overlay .32s allow-discrete,display .32s allow-discrete}.notepanel[open]::backdrop{background:#1b141273}@starting-style{.notepanel[open]::backdrop{background:#1b141200}}
+.notein{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(28px + var(--safe))}.notehead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px;background:var(--bg)}.notehead h2{font-size:24px}
+.notelist{display:grid;gap:22px;max-width:620px}.notelist h2{font-size:17px;margin-bottom:6px}.notelist ul{display:grid;gap:4px;margin-inline:-8px}.notelist a{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 10px;border-radius:20px;color:inherit;text-decoration:none;line-height:1.3}.notelist a>span:nth-of-type(2),.noteask>span{flex:1;min-width:0;overflow-wrap:anywhere}.notelist b{display:block;font-weight:500}.notelist small{display:block;color:var(--mute);font-size:14.5px}
+.notelist .fresh a{background:color-mix(in srgb,var(--hot) 8%,var(--bg))}.notelist .fresh b{font-weight:650}.noteicon{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--hot)}.fresh .noteicon{background:var(--bg)}.notelist .noteask{background:var(--soft)}.noteask>.icon:first-child{color:var(--hot)}
+@media(prefers-reduced-motion:reduce){.notepanel,.notepanel::backdrop{transition:none}}
+/* What went well for this member, one line on top of the home page */
+.home .joy{margin:0 0 6px;max-width:none}.home .joy a{border-radius:26px;background:linear-gradient(110deg,color-mix(in srgb,var(--hot) 16%,var(--bg)),color-mix(in srgb,var(--hot) 5%,var(--bg)))}.joy .icon:first-child{color:var(--hot)}
+/* News of a horse that is already there, on top of the page to add one */
+.compose{display:flex;align-items:center;gap:11px;min-height:60px;padding:8px 18px;max-width:560px;border-radius:26px;background:var(--soft);color:var(--ink);text-decoration:none;font-weight:600}.compose .icon:first-child{color:var(--hot)}.compose span{flex:1;line-height:1.3}.compose small{display:block;color:var(--mute);font-weight:400}
+.byrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-right:8px}.byrow .postby{flex:1;min-width:0}.byrow .err{flex:0 0 100%}.byrow button{flex:none;min-height:44px;padding:0 18px;font-size:15.5px}
+fieldset:has(>.whose){min-width:0}.whose{display:flex;gap:10px;overflow-x:auto;margin-inline:-16px;padding:4px 16px 8px;scrollbar-width:none;overscroll-behavior-x:contain}.whose label{position:relative;flex:0 0 104px;display:grid;gap:7px;align-content:start;justify-items:center;text-align:center;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer;overflow-wrap:anywhere}.whose input{position:absolute;opacity:0;width:1px;height:1px}.whose .ph{width:96px;height:96px;border-radius:26px}.whose :checked+.ph{outline:4px solid var(--hot);outline-offset:2px}.whose :focus-visible+.ph{box-shadow:0 0 0 7px var(--ink)}
 
 /* A post: the picture is the post, everything about it floats on it */
 .feed{display:grid;grid-template-columns:minmax(0,1fr);margin-inline:-6px}.post{padding-bottom:18px}
@@ -56,7 +71,7 @@ button.onpost,.onpost{display:grid;place-items:center;width:46px;min-width:46px;
 .feedend{text-align:center;padding:34px 30px 24px}.feedend .icon{margin:0 auto 10px;color:var(--hot)}.feedend b{display:block}.feedend p{color:var(--mute);font-size:14.5px;line-height:1.3}
 
 /* A question to answer, in the feed and under Approvals */
-.askcard,.asks>.ask{border-radius:34px;padding:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--hot) 13%,#fff),color-mix(in srgb,var(--hot) 4%,#fff))}.askcard{display:block!important;margin:4px 0 20px!important}.feed .firststeps{margin:4px 0 20px}
+.askcard,.asks>.ask{border-radius:34px;padding:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--hot) 13%,#fff),color-mix(in srgb,var(--hot) 4%,#fff))}.askcard{display:block!important;margin:4px 0 20px!important}
 .duo{display:flex;gap:8px;margin-bottom:12px}.duo .ph{flex:1;height:128px;border-radius:22px}.askcard h2,.asks .ask h2{font-size:21px;line-height:1.2}.askcard p{margin:4px 0 14px;color:var(--mute);font-size:14.5px;line-height:1.3}.duobtn,.asks .ask form>fieldset>.row{display:flex;gap:10px}.duobtn>*,.asks .ask form>fieldset>.row>*{flex:1 1 0;padding-inline:12px}
 .duobtn .soft,.asks .ask .quiet{background:color-mix(in srgb,var(--hot) 9%,#fff)}.asks{gap:14px;margin-inline:-6px}.ask{gap:6px}.asks .duo{margin-bottom:6px}.asks .ask p{color:var(--mute);font-size:14.5px;line-height:1.35}
 .family{margin-inline:0;padding:17px 6px 20px;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}.family .savemark{display:none}.family h2{font-size:18px}

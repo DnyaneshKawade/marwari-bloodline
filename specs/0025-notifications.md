@@ -8,6 +8,7 @@ Tasks: #22 and #77.
 - Two kinds, each with its own switch: approvals and transfers, and foals that are expected.
 - An open question is announced when it comes, and once more after 7 days if it is still open. Several open questions make one notification.
 - The owner of a mare in foal hears 30 days and 7 days before the expected day. Once a horse is late, nothing is sent about it.
+- Once a day, between 8:30 and 9:30, one message about the farms they follow and one about new followers, only when there is something. One switch in Settings turns both off (`0076`).
 - Admin also hears about new members, held entries, claims, show records, DNA reports and reports, in English.
 - The text is in the language chosen on that phone. It names horses, never a phone number.
 - A phone belongs to one login. Logging out, a new password, a block or an expired login ends it. A phone that the push service no longer knows is forgotten.

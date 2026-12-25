@@ -63,7 +63,7 @@ import { siteUrl } from '@/server/site'
 
 /** So many foals, and brothers and sisters, come at once. The rest come when asked. */
 const FEW = 12, KIN = 8, NEWEST = 5
-type P = { params: Promise<{ id: string }>; searchParams: Promise<{ foals?: string | string[]; added?: string | string[]; s?: string | string[] }> }
+type P = { params: Promise<{ id: string }>; searchParams: Promise<{ foals?: string | string[]; added?: string | string[]; shared?: string | string[]; s?: string | string[] }> }
 export async function generateMetadata({ params, searchParams }: P): Promise<Metadata> {
   const h = await getHorse(+(await params).id), { s } = await searchParams, code = h && typeof s === 'string' && await isShared(h.id, s) ? s : ''
   if (!h || h.hold || !code && !await mayOpen('horse', String(h.id))) return { title: 'Horse' }
@@ -146,6 +146,7 @@ export default async function HorsePage({ params, searchParams }: P) {
   const { sire: dad, dam: mum } = { sire: parent('sire'), dam: parent('dam') }
 
   return <article className="w page profile horse">
+    {asked.shared !== undefined && edit ? <div className="ok added" role="status"><Icon name="check" /><div>{t('Shared with everyone who follows your farm.')}</div></div> : null}
     {added ? <div className="ok added" role="status"><Icon name="check" /><div>{t('{name} has been added.', { name: h.name })}{first ? <p>{t('Thank you! This is your first horse in the studbook.')}</p> : null}{sire && his > 1 ? <p>{t('{name} now has {n} foals in the studbook.', { name: called(sire, t), n: his })}</p> : null}</div></div> : null}
     {h.hold ? <p className="note"><b>{t('Not public yet.')}</b> {h.hold} {t('Admin will check it')}</p> : null}
     <i className="wash" style={ground(h.colour)} />

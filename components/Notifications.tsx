@@ -17,7 +17,7 @@ async function wayNow(here: boolean): Promise<Way> {
 }
 
 /** Asks only after a press. here: the server knows this phone for this login. */
-export function Notifications({ publicKey, here, approvals, foals }: { publicKey: string; here: boolean; approvals: boolean; foals: boolean }) {
+export function Notifications({ publicKey, here, approvals, foals, news }: { publicKey: string; here: boolean; approvals: boolean; foals: boolean; news: boolean }) {
   const t = useT(), [way, setWay] = useState<Way>('looking'), [problem, setProblem] = useState(''), [busy, start] = useTransition()
   useEffect(() => { let left = false; wayNow(here).catch(() => 'no' as const).then(w => { if (!left) setWay(w) }); return () => { left = true } }, [here])
 
@@ -47,7 +47,8 @@ export function Notifications({ publicKey, here, approvals, foals }: { publicKey
   return <div className="notify" aria-busy={busy}>
     {way === 'on' ? <><p className="ok">{t('Notifications are on for this phone.')}</p>
       <fieldset disabled={busy}><label className="tick"><input type="checkbox" checked={approvals} onChange={e => choose('approvals', e.target.checked)} />{t('Approvals and transfers')}</label>
-        <label className="tick"><input type="checkbox" checked={foals} onChange={e => choose('foals', e.target.checked)} />{t('A foal is expected, 30 and 7 days before')}</label></fieldset>
+        <label className="tick"><input type="checkbox" checked={foals} onChange={e => choose('foals', e.target.checked)} />{t('A foal is expected, 30 and 7 days before')}</label>
+        <label className="tick"><input type="checkbox" checked={news} onChange={e => choose('news', e.target.checked)} />{t('News from farms you follow, and new followers, once a day')}</label></fieldset>
       <div><button className="quiet" disabled={busy} onClick={off}>{t('Turn off on this phone')}</button></div></>
       : way === 'iphone' ? <p>{t('On an iPhone, first press Share and "Add to Home Screen". Then open the site from there and turn notifications on.')}</p>
       : way === 'no' ? <p>{t('This browser cannot show notifications.')}</p>

@@ -30,3 +30,7 @@ export async function firstAsk(me: Me): Promise<Asked | undefined> {
 export const savedBy = async (horse: number) => (await db()<{ n: number }[]>`select count(*)::int as n from saved_horses where horse_id = ${horse}`)[0].n
 /** The names of this member's own horses, to say "your". */
 export const ownNames = async (me: number) => new Set((await db()<{ name: string }[]>`select name from horses where owner_id = ${me} and hold is null`).map(h => h.name))
+/** This member's horses to choose from, those added last first. */
+export const ownToShare = (me: number) => { const sql = db(); return sql<{ id: number; name: string; late: boolean; colour: string; photo: string | null }[]>`select h.id, h.name, h.late, h.colour, ${photoOf(sql, 'h.id')} as photo from horses h where h.owner_id = ${me} and h.hold is null order by h.id desc limit 300` }
+/** The round picture of this member's own page. */
+export const ownFace = async (me: number) => (await db()<{ name: string; photo: string | null; coat: string | null }[]>`select coalesce(nullif(p.farm, ''), p.name) as name, (select f.id from files f where f.person_id = p.id) as photo, (select h.colour from horses h where h.owner_id = p.id and h.hold is null order by h.id limit 1) as coat from people p where p.id = ${me}`)[0]
