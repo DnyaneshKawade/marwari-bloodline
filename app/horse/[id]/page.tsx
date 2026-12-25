@@ -146,7 +146,7 @@ export default async function HorsePage({ params, searchParams }: P) {
   return <article className="w page profile horse">
     {added ? <div className="ok added" role="status"><Icon name="check" /><div>{t('{name} has been added.', { name: h.name })}{first ? <p>{t('Thank you! This is your first horse in the studbook.')}</p> : null}{sire && his > 1 ? <p>{t('{name} now has {n} foals in the studbook.', { name: called(sire, t), n: his })}</p> : null}</div></div> : null}
     {h.hold ? <p className="note"><b>{t('Not public yet.')}</b> {h.hold} {t('Admin will check it')}</p> : null}
-    <i className="cover" style={ground(h.colour)} />
+    <i className="wash" style={ground(h.colour)} />
     <header className="phead"><Back /><h1 className="pname">{called(h, t)}</h1>{h.hold ? <span className="headbtn" /> : <ShareHorse key={h.id} {...share} look="head" />}</header>
     <ProfileTop counts={counts} picture={<Pic h={{ ...h, photo: photos[0]?.id ?? null }} head eager className="moving" />} />
     <div className="bio"><p className="big what">{years ? t(years.unit === 'year' ? years.n === 1 ? '{kind}, 1 year' : '{kind}, {n} years' : years.n === 1 ? '{kind}, 1 month' : '{kind}, {n} months', { kind: `${colourIn(t, h.colour, h.colour_name)} ${t(kind(h)).toLowerCase()}`, n: years.n }) : `${colourIn(t, h.colour, h.colour_name)} ${t(kind(h)).toLowerCase()}`}</p>

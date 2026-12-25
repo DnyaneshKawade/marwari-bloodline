@@ -64,8 +64,8 @@ button.onpost,.onpost{display:grid;place-items:center;width:46px;min-width:46px;
 .told-saved{position:fixed;left:16px;right:16px;bottom:calc(var(--bar) + 6px);z-index:30;max-width:460px;margin-inline:auto;padding:13px 16px;border-radius:24px;background:var(--ink);color:#fff;text-align:center;animation:told 4s both}.told-saved a{display:inline-block;margin:-10px 0 -10px 8px;padding:10px 0;color:#fff}@keyframes told{0%{opacity:0}9%,86%{opacity:1}to{opacity:0}}
 
 /* The page of a horse or a farm */
-.page.profile{position:relative;gap:0;padding-top:0}.profile>:not(.cover){position:relative;z-index:1}.profile>.jump{position:sticky;z-index:6}
-.cover:is(i){position:absolute;inset:0 0 auto;height:330px;pointer-events:none;background:radial-gradient(90% 70% at 18% 30%,color-mix(in srgb,var(--g) 85%,#fff),#fff0 72%),radial-gradient(70% 60% at 96% 6%,color-mix(in srgb,var(--hot) 24%,#fff),#fff0 70%)}
+.page.profile{position:relative;gap:0;padding-top:0}.profile>:not(.wash){position:relative;z-index:1}.profile>.jump{position:sticky;z-index:6}
+.wash{position:absolute;inset:0 0 auto;height:330px;pointer-events:none;background:radial-gradient(90% 70% at 18% 30%,color-mix(in srgb,var(--g) 85%,#fff),#fff0 72%),radial-gradient(70% 60% at 96% 6%,color-mix(in srgb,var(--hot) 24%,#fff),#fff0 70%)}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:66px;padding:12px 0 8px}.phead .pname{flex:1;font-size:19px;line-height:1.2;font-weight:650;text-align:center;overflow-wrap:anywhere}
 button.headbtn,.headbtn,.phead .round{flex:none!important;display:grid;place-items:center;width:46px!important;height:46px;min-height:46px;padding:0!important;background:none!important;color:var(--ink);box-shadow:none!important}.phead>.headbtn:first-child{margin-left:-12px}.phead>:last-child{margin-right:-11px}
 .profile .protop{display:flex;flex-wrap:nowrap;align-items:center;gap:20px;padding:8px 0 12px}.profile .protop>:is(.ph,.face){flex:none;width:96px;height:96px;margin:0;border:0;border-radius:50%;box-shadow:none}.moving{view-transition-name:horse}
@@ -123,3 +123,8 @@ html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)){& .homehead .logo{font-size:cla
   & .profile .protop{gap:12px} & .profile .protop li span{font-size:12.5px;overflow-wrap:anywhere} & .profile .proacts>*{flex:1 1 auto;font-size:14.5px;gap:6px;padding-inline:9px}}
 html:lang(ta) .jump.fit a{flex:none;padding-inline:9px}
 @media(max-width:385px){.postkin{gap:8px}.postkin>a:not(.tobloodline){gap:6px;min-width:0}.postkin .ph{width:32px;height:32px}.postkin b{font-size:15px}.posttext{padding-inline:13px}.profile .protop{gap:14px}}
+.profile>.levelbar{margin:4px 0 16px}
+@media(max-width:859px){html:has(.in .discover){scroll-padding-top:0}}
+html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)){& .tabs [aria-current] span{font-weight:500;letter-spacing:-.02em} & dt{overflow-wrap:anywhere}
+  @media(max-width:385px){.profile .proacts{flex-wrap:wrap;gap:8px} .tabs [aria-current]{font-weight:500;letter-spacing:-.03em}}}
+@media(max-width:385px){html:not(:lang(en),:lang(ta),:lang(te),:lang(kn),:lang(ml)) .homehead .logo{font-size:17px}}

@@ -9,6 +9,7 @@ import { FollowButton, FollowerCount, FollowProblem, FollowState } from '@/compo
 import { Form } from '@/components/Form'
 import { Enough } from '@/components/Enough'
 import { Icon } from '@/components/Icon'
+import { LevelBar, LevelChip } from '@/components/Level'
 import { Locked } from '@/components/Locked'
 import { Reach } from '@/components/Reach'
 import { Back } from '@/components/Back'
@@ -27,6 +28,7 @@ import { reportMember, setBlock } from '@/server/actions/blocks'
 import { getMe } from '@/server/auth'
 import { between } from '@/server/queries/blocks'
 import { farmCounts, farmHorses, isShelf, type Shelf } from '@/server/queries/farm'
+import { workOf } from '@/server/queries/levels'
 import { getPerson } from '@/server/queries/people'
 import { farmGlances } from '@/server/queries/search'
 import type { Person } from '@/domain/types'
@@ -60,17 +62,18 @@ export default async function Farm({ params, searchParams }: P) {
   const [n, { blocked, can }] = await Promise.all([farmCounts(p.id, me.id), between(me.id, p.id)]), who = <input type="hidden" name="member" value={p.id} />, path = `/farm/${p.id}`, name = p.farm || p.name, mine = me.id === p.id, left = farmSteps(p).filter(x => !x.done)
   // An empty tab is not shown. "All" stays, so that a farm without horses says so.
   const tabs = (['all', ...Object.keys(KINDS) as Kind[], 'bred', 'earlier'] as Shelf[]).filter(x => x === 'all' || n[x]).map(x => ({ id: x, n: n[x], name: t(x === 'all' ? 'All' : x === 'bred' ? 'Bred here' : x === 'earlier' ? 'Owned earlier' : KINDS[x]), to: x === 'all' ? path : `${path}?show=${x}` }))
-  const now = n[asked] ? asked : 'all', [rows, videos] = await Promise.all([farmHorses(p.id, now, s.all ? MOST : FIRST), videosOf({ farm: p.id })])
+  const now = n[asked] ? asked : 'all', [rows, videos, work] = await Promise.all([farmHorses(p.id, now, s.all ? MOST : FIRST), videosOf({ farm: p.id }), p.member && !p.admin ? workOf(p.id) : null])
   const where = p.state && p.address ? `${p.address}, ${p.place}` : p.place, hello = `${t('Hello, I saw {name} on Marwari Studbook.', { name })} ${siteUrl}${path}`
   const share = { title: name, text: `${name} on Marwari Studbook`, url: siteUrl + path }
   const coat = rows[0]?.colour
-  return <div className="w page profile farmpage"><i className="cover" style={ground(coat ?? 'other')} /><header className="phead"><Back /><p className="pname">{name}</p>{mine || !p.member ? <span className="headbtn" /> : <Share {...share} round />}</header><FollowState farm={p.id} on={n.followed} count={n.followers}>
+  return <div className="w page profile farmpage"><i className="wash" style={ground(coat ?? 'other')} /><header className="phead"><Back /><p className="pname">{name}</p>{mine || !p.member ? <span className="headbtn" /> : <Share {...share} round />}</header><FollowState farm={p.id} on={n.followed} count={n.followers}>
     <ProfileTop picture={<Face p={{ ...p, coat }} />} counts={[{ n: n.all.toLocaleString('en-IN'), name: t('Horses') }, { n: <FollowerCount />, name: t('Followers') }, ...!mine ? [] : [{ n: n.following.toLocaleString('en-IN'), name: t('Following'), to: '/following' }]]} />
-    <div className="bio"><h1>{name}</h1>{where ? <p className="place">{where}</p> : null}</div>
+    <div className="bio"><h1>{name}</h1>{where ? <p className="place">{where}</p> : null}{work ? <LevelChip work={work} mine={mine} /> : null}</div>
     <div className="proacts">{mine ? <><Link className="btn" href="/profile">{t('Edit profile')}</Link><Share {...share} label={t('Share profile')} /></>
       : blocked ? <Form action={setBlock}>{who}<p className="note">{t('You blocked this member.')}</p><button className="quiet">{t('Unblock')}</button></Form> : <><FollowButton />{p.contact ? <Reach farm={p.id} text={hello} first={false} only="wide" /> : null}</>}</div>
     <FollowProblem /></FollowState>
     {mine && left.length ? <p className="hint">{t('Still to add: {list}', { list: left.map(x => t(x.name)).join(', ') })}</p> : null}
+    {mine && work ? <LevelBar work={work} /> : null}
     {n.all > 9 || now !== 'all' ? <Shelves now={now} tabs={tabs} label={t('Horses')} grid="horses" /> : null}
     <section id="horses" className="three">{rows.length ? <Tiles rows={rows} /> : <p>{t('None yet.')}</p>}
       {n[now] > rows.length && !s.all ? <p><Link className="btn quiet" href={`${path}?${new URLSearchParams({ ...(now !== 'all' && { show: now }), all: '1' })}`} scroll={false} replace>{t('See all {n}', { n: n[now] })}</Link></p> : null}</section><Videos urls={videos.map(v => v.url)} />

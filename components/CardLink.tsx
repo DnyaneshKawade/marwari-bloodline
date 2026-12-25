@@ -12,7 +12,7 @@ export type Top = { name: string; what: string; pic: { name: string; photo: stri
 function Coming({ name, what, pic }: Top) {
   const main = document.getElementById('main')
   return createPortal(<div className="coming" style={{ top: main?.offsetTop }} aria-hidden="true"><div className="w page profile horse">
-    <i className="cover" style={ground(pic.colour)} /><div className="phead"><span className="headbtn"><Icon name="back" size={26} /></span><p className="pname">{name}</p><span className="headbtn"><Icon name="share" size={24} /></span></div>
+    <i className="wash" style={ground(pic.colour)} /><div className="phead"><span className="headbtn"><Icon name="back" size={26} /></span><p className="pname">{name}</p><span className="headbtn"><Icon name="share" size={24} /></span></div>
     <div className="protop"><Pic h={pic} head eager className="moving" /><ul>{[0, 1, 2].map(i => <li key={i}><i /></li>)}</ul></div>
     <div className="bio"><p className="big">{what}</p></div>
     <i className="bar" /><i className="bar" /><i className="bar tall" />
