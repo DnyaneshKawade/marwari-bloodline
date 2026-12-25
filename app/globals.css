@@ -3,7 +3,7 @@
   --soft:light-dark(#f7f3ef,#241c1a);--line:light-dark(#e2dad3,#43362f);--hot:light-dark(#9b1c2b,#ff9b8a);--btn:#8c1826;
   --yes:light-dark(#07694a,#5fd6a8);--yesbg:light-dark(#e3f4ec,#0f3a2b);--no:light-dark(#a3123a,#ff8fa9);--nobg:light-dark(#fde5eb,#4a1424);
   --gold:#c9973f;--sand:#eee3d2;
-  --r:18px;--safe:env(safe-area-inset-bottom,0px)}
+  --r:18px;--safe:env(safe-area-inset-bottom,0px);--bar:76px}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:84px;-webkit-text-size-adjust:100%}
 /* Letters of the phone in the width of ours, so that nothing moves when ours arrive. Next makes the same from Arial, which Android phones do not have. */
@@ -139,7 +139,7 @@ a.kin{box-shadow:0 2px 7px #2a12101f;transition:scale .12s,border-color .12s}a.k
 .line li{display:grid;gap:2px;padding:0 0 22px 26px;position:relative}.line li::before{content:"";position:absolute;left:0;top:6px;width:12px;height:12px;border-radius:50%;background:var(--line)}.line li:first-child::before{background:var(--hot)}.line li:not(:last-child)::after{content:"";position:absolute;left:5px;top:20px;bottom:-4px;width:2px;background:var(--line)}.line span{color:var(--mute)}
 .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 26px;align-content:start}.facts dt{color:var(--mute)}.facts dd{font-weight:600}.facts small{display:block;font-weight:400;color:var(--mute)}
 @media(min-width:860px){.lead{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.lead .pic{aspect-ratio:auto;height:min(66vh,620px)}.leadtext{padding:40px 5vw}.proofs ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}.proofs li{border:0;padding:22px 0}.horse .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px}.horse .two>div{display:grid;gap:18px;align-content:start}.infoal{grid-template-columns:1fr 1fr;align-items:center;padding:26px}.node{padding-left:28px}.node:not(.first)::before{width:28px}.shots{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
-@media(max-width:859px){.horse .two>div{display:grid;gap:14px}.horse .two>div+div{margin-top:20px}.stepbar{bottom:calc(64px + var(--safe))}}
+@media(max-width:859px){.horse .two>div{display:grid;gap:14px}.horse .two>div+div{margin-top:20px}.stepbar{bottom:calc(var(--bar) + var(--safe))}}
 
 /* Stud farm */
 textarea{font:inherit;color:inherit;width:100%;min-height:130px;padding:12px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);resize:vertical}.fields textarea{font-weight:400}
@@ -157,7 +157,7 @@ textarea{font:inherit;color:inherit;width:100%;min-height:130px;padding:12px 16p
 .counts{display:flex;list-style:none;margin:0;padding:0;border-block:1px solid var(--line);max-width:620px}.counts li{flex:1 1 0;min-width:0}.counts li>*{display:grid;align-content:start;justify-items:center;text-align:center;gap:2px;padding:12px 4px;min-height:48px;height:100%;color:inherit;text-decoration:none}.counts b{font-size:26px;line-height:1.1}.counts span span{color:var(--mute);font-size:15px;line-height:1.25}.counts a span{color:var(--mute);font-size:15px;line-height:1.25}
 .farmlist{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}.farmlist a{display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none;background:var(--soft);border-radius:var(--r);padding:12px}.farmlist .shot{width:84px;height:84px;flex:none;border-radius:12px;overflow:hidden;background:var(--sand);display:grid;place-items:center;color:#5a0f1a}.farmlist img{width:100%;height:100%;object-fit:cover}.farmlist b{display:block;font-size:19px;line-height:1.2}.farmlist small{display:block;font-size:15px;color:var(--mute);line-height:1.35}
 @media(min-width:860px){.farmpic{aspect-ratio:auto;height:min(46vh,420px)}.reach{display:none}}
-@media(max-width:859px){.wideonly{display:none}.reach{display:flex;gap:10px;margin-top:28px;position:sticky;bottom:calc(64px + var(--safe));z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:8px 18px}.reach>*{flex:1 1 auto;padding-inline:14px}}
+@media(max-width:859px){.wideonly{display:none}.reach{display:flex;gap:10px;margin-top:28px;position:sticky;bottom:calc(var(--bar) + var(--safe));z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:8px 18px}.reach>*{flex:1 1 auto;padding-inline:14px}}
 
 .protop{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}.protop .face{width:104px;height:104px;border:3px solid var(--bg);box-shadow:0 0 0 2px var(--gold);margin:2px}.protop ul{flex:1 1 auto;display:flex;gap:10px;list-style:none;margin:0;padding:0;max-width:420px}.protop li{flex:1 0 auto;white-space:nowrap;display:grid;justify-items:center;text-align:center;gap:2px}.protop li b{font-size:24px;line-height:1.1}.protop li span{color:var(--mute);font-size:14.5px;line-height:1.25}html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)) .protop li span{font-size:13.5px}
 .proname{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.proname h1{font-size:clamp(27px,4vw,44px);overflow-wrap:anywhere}.proname p{color:var(--mute)}.round{flex:none!important;width:52px;padding:0!important}
@@ -194,7 +194,7 @@ html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)) :is(.seg label,.progress button
 .answer .say+.say{margin-top:10px}.answer.story .say+.say{font-size:18px;font-weight:400;line-height:1.55}.named{color:var(--hot);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .answer ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:4px}.answer li>*{display:flex;gap:12px;align-items:center;padding:8px 10px;margin-inline:-10px;border-radius:12px;color:inherit;text-decoration:none}.answer li>a:hover{background:var(--soft)}.answer li .mark{margin-left:auto;flex:none}
 .going{position:fixed;z-index:40;inset:0 0 auto;height:4px;background:var(--hot);scale:0 1;transform-origin:0;opacity:0;pointer-events:none}.going.on{opacity:1;scale:.92 1;transition:scale 8s cubic-bezier(.05,.7,.1,1)}
-.waiting{position:fixed;z-index:30;left:50%;translate:-50%;bottom:calc(84px + var(--safe));display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);padding:14px 20px;border-radius:14px;background:var(--plum);color:#fff;font-weight:600;box-shadow:0 12px 34px #2a121055}.waiting i{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid #fff5;border-top-color:#fff;animation:turn .8s linear infinite}@keyframes turn{to{rotate:1turn}}
+.waiting{position:fixed;z-index:30;left:50%;translate:-50%;bottom:calc(var(--bar) + 20px + var(--safe));display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);padding:14px 20px;border-radius:14px;background:var(--plum);color:#fff;font-weight:600;box-shadow:0 12px 34px #2a121055}.waiting i{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid #fff5;border-top-color:#fff;animation:turn .8s linear infinite}@keyframes turn{to{rotate:1turn}}
 form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7}.added{display:flex;align-items:center;gap:10px;margin-top:18px;font-weight:600}
 .lead .pic.photos{aspect-ratio:auto;height:auto;overflow:visible;display:grid;grid-template-columns:minmax(0,1fr);align-content:start}.lead .pic>.cover{display:block;aspect-ratio:1.1;overflow:hidden;cursor:zoom-in;height:auto}.cover img,.strip img{width:100%;height:100%;object-fit:cover;display:block}
 .lead .pic>.strip{display:flex;gap:8px;height:auto;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:8px}.strip::-webkit-scrollbar{display:none}.strip a{flex:0 0 clamp(96px,29vw,150px);aspect-ratio:1;border-radius:10px;overflow:hidden;scroll-snap-align:start;scroll-margin-left:8px;cursor:zoom-in}
@@ -207,7 +207,7 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 .twinphoto{display:grid;gap:4px;align-content:start;min-width:0}.twinphoto img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r)}.twinphoto a{overflow-wrap:anywhere}
 
 /* Admin looks at the site as a member. */
-.looking{position:sticky;top:0;z-index:60;background:#b3131b;color:#fff}.looking .w{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:8px}.looking form{flex:none}.looking p{min-width:0;margin:0;font-size:16px;line-height:1.35}.looking button{background:#fff;color:#8c0f16}.looking~.top{position:static}
+.looking{position:sticky;top:0;z-index:60;background:#b3131b;color:#fff}.looking .w{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:8px}.looking form{flex:none}.looking p{min-width:0;margin:0;font-size:16px;line-height:1.35}.looking button{background:#fff;color:#8c0f16}.looking~.top{position:relative}
 .log b{font-weight:600;font-size:18px;overflow-wrap:anywhere}.looks{margin:0;padding:0;list-style:none;display:grid;gap:8px}
 .sharing{max-height:calc(100dvh - 24px);overflow:auto}.sharing>div{display:grid;gap:10px;justify-items:stretch}.sharing .sharecard{display:grid;place-items:center;justify-self:center;height:min(52dvh,560px);aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:var(--plum);color:#f5e3c4;text-align:center;padding:0}.sharing .sharecard img{width:100%;height:100%;display:block}.sharing .sharecard p{margin:0;padding:16px}.sharing .sharecard .link{color:#fff}.sharing>div>:is(a,button){justify-content:center;width:100%}
 .covers{display:grid;gap:14px}.covers li{display:grid;gap:8px;justify-items:start;padding:18px;border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -238,7 +238,7 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 .tools{gap:10px}#details,#dna,#stud,#photos{scroll-margin-top:90px}
 .helps{padding-block:8px}.helps input[type=radio]{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--hot)}.helps b,.helps small{display:block;line-height:1.35}.helps small{font-size:15.5px;font-weight:400;color:var(--mute)}
 /* Several answers at once. The bar comes above the tabs once something is ticked. */
-.pickbox{justify-self:start;min-height:44px;align-items:center!important}.many{margin-top:4px}.many.on{position:sticky;bottom:calc(64px + var(--safe));z-index:5;background:var(--bg);border-top:1px solid var(--line);margin-inline:-18px;padding:10px 18px}.many .row{align-items:center}
+.pickbox{justify-self:start;min-height:44px;align-items:center!important}.many{margin-top:4px}.many.on{position:sticky;bottom:calc(var(--bar) + var(--safe));z-index:5;background:var(--bg);border-top:1px solid var(--line);margin-inline:-18px;padding:10px 18px}.many .row{align-items:center}
 @media(min-width:860px){.many.on{bottom:0;margin-inline:0;padding-inline:0}}
 /* Notices of admin, below the header */
 .notices>div{background:var(--soft);border-bottom:1px solid var(--line)}.notices .w{display:flex;align-items:flex-start;gap:12px;padding-block:6px}.notices svg{flex:none}.notices .w>svg{margin-top:12px;color:var(--hot)}.notices p{flex:1;min-width:0;margin:0;padding-block:10px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
@@ -247,7 +247,7 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 /* Saving a horse: a bookmark over its photo, or beside its name */
 .savable{position:relative;min-width:0}.savemark{position:absolute;top:6px;right:6px;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:#fffffff0;color:#2a1210}.saved .icon{fill:currentColor}.savemark.saved,.round.saved{color:var(--btn)}.round.saved .icon{color:var(--hot)}
 .signs{display:flex;gap:8px;flex:none}.savedline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0}.savedline .icon{fill:currentColor;color:var(--hot)}.savedline a{padding-block:10px}
-.saveproblem{position:fixed;inset:auto 18px calc(84px + var(--safe));z-index:40;margin:0;max-width:480px}
+.saveproblem{position:fixed;inset:auto 18px calc(var(--bar) + 20px + var(--safe));z-index:40;margin:0;max-width:480px}
 /* A stud farm that admin has checked */
 .farmtick{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--yes);color:var(--bg);margin-left:6px;vertical-align:-3px;flex:none}.ownline .farmtick{color:var(--bg)!important}.farmtick .icon{stroke-width:3.2}
 .checked summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:44px;cursor:pointer;list-style:none}.checked summary::-webkit-details-marker{display:none}.checked p{margin:4px 0 0}
@@ -266,7 +266,7 @@ form[aria-busy=true]{opacity:1}form[aria-busy=true] :is(.steps,label){opacity:.7
 .fairclass{margin-top:22px}.fairclass h3{margin:0 0 10px;font-size:20px;line-height:1.2}
 
 /* Without a login */
-.welcome .w{display:grid;gap:18px;justify-items:center;text-align:center;align-content:center;min-height:calc(100svh - 126px - var(--safe));padding-block:14px 24px}.welcome.asked .w{align-content:start;justify-items:stretch;text-align:start;max-width:680px}.welcomeart{height:min(34svh,320px);width:auto}
+.welcome .w{display:grid;gap:18px;justify-items:center;text-align:center;align-content:center;min-height:calc(100svh - 62px - var(--bar) - var(--safe));padding-block:14px 24px}.welcome.asked .w{align-content:start;justify-items:stretch;text-align:start;max-width:680px}.welcomeart{height:min(34svh,320px);width:auto}
 .welcome:has(.hits) .welcomeart{display:none}.welcome:has(.hits) .w{align-content:start}
 .welcome .herotext{padding:0;width:100%;max-width:620px}.welcome .herotext h1,.welcome .herotext>p{max-width:none}.welcome:not(.asked) .herotext h1{font-size:clamp(32px,5vw,58px)}
 .glimpses{display:grid;gap:4px}.glimpses a{display:flex;gap:12px;align-items:center;padding:8px 0;color:inherit;text-decoration:none}.glimpses b,.glimpses small{display:block}.short .locked,.short .facts{margin-top:22px}
@@ -323,7 +323,7 @@ button,.btn,.ghost{border-radius:24px;transition:scale .25s var(--spring),backgr
 
 /* Discover: one horse on each screen, always dark so that the horse stands out */
 html:has(.discover){color-scheme:dark;scroll-snap-type:y mandatory;scroll-padding-top:calc(62px + env(safe-area-inset-top,0px))}body:has(.discover) footer{display:none}
-.discover{--tall:calc(100svh - 62px - 64px - env(safe-area-inset-top,0px) - var(--safe));padding-bottom:calc(64px + var(--safe));max-width:560px;margin-inline:auto}.reels>li{position:relative;height:var(--tall);min-height:420px;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;isolation:isolate;background:#120a0a;color:#fff;contain:strict}
+.discover{--tall:calc(100svh - 62px - var(--bar) - env(safe-area-inset-top,0px) - var(--safe));padding-bottom:calc(var(--bar) + var(--safe));max-width:560px;margin-inline:auto}.reels>li{position:relative;height:var(--tall);min-height:420px;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;isolation:isolate;background:#120a0a;color:#fff;contain:strict}
 .reels .painted{background:radial-gradient(80% 48% at 50% 38%,#d79a63,#7a3a24 46%,#120a0a)}.haze{position:absolute;inset:-40px;z-index:-1}.haze img{width:100%;height:100%;object-fit:cover;filter:blur(26px) brightness(.5)}
 .reel{position:absolute;inset:0;color:inherit;text-decoration:none}.reelpic{position:absolute;inset:0 0 130px}.reelpic img{width:100%;height:100%;object-fit:contain}.reelpic .model{background:none;padding:6% 5%}
 .reeltext{position:absolute;inset:auto 0 0;display:grid;justify-items:start;gap:3px;padding:80px 92px 22px 20px;background:linear-gradient(transparent,#0c0606e6 45%);line-height:1.3}.reeltext>b{font-size:32px;line-height:1.08;letter-spacing:-.015em;overflow-wrap:anywhere}.reeltext .marks{margin-top:8px}.why{margin-bottom:4px;padding:5px 12px;border-radius:99px;background:#fff;color:#5a0f1a;font-weight:600;font-size:15px}
@@ -342,7 +342,7 @@ footer{background:var(--soft);color:var(--mute);border-top:1px solid var(--line)
 .seg label,input,select,textarea{border-radius:16px}.seg label:has(:checked){background:light-dark(#f8e3e1,#4a1f1c);box-shadow:inset 0 0 0 2.5px var(--hot)}
 /* The horse across the page, its name on the picture, the numbers below */
 .stage{display:block}.stagepic{position:relative;margin:-24px -18px 0;overflow:hidden;border-radius:0 0 28px 28px;isolation:isolate}
-.protop.stage .face{display:block;width:100%;height:auto;aspect-ratio:1/.94;margin:0;border:0;border-radius:0;box-shadow:none;background:var(--sand) 50% 25%/cover}.stage .face img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.protop.stage .face{display:block;width:100%;height:auto;aspect-ratio:1/.84;margin:0;border:0;border-radius:0;box-shadow:none;background:var(--sand) 50% 25%/cover}.stage .face img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
 .stage .face.painted{background:radial-gradient(80% 66% at 50% 42%,#d79a63,#8a4226 48%,#2c1010)}.stage .face .model{object-fit:contain;background:none;padding:14px 10% 78px!important}
 .stage .proname{position:absolute;inset:auto 0 0;align-items:flex-end;padding:72px 18px 16px;background:linear-gradient(transparent,#140808d9 62%);color:#fff;pointer-events:none}.stage .proname>*{pointer-events:auto}.stage .proname :is(p,.as-h1){color:#fff!important}.stage .proname :is(h1,.as-h1){font-size:clamp(32px,5vw,48px);line-height:1.08;color:#fff}
 .stage .signs .round{background:#fff;color:#2a1210;box-shadow:none}
@@ -358,3 +358,15 @@ footer{background:var(--soft);color:var(--mute);border-top:1px solid var(--line)
 .saved-note{margin-bottom:14px}.panel .two{row-gap:20px}.enter .hint,.enter .oldway>summary{text-align:center}.enter .oldway>summary{justify-content:center}
 /* What a visitor sees of a horse starts with the same picture across the page. */
 @media(max-width:859px){.short.page{padding-top:0}.short .clearpic{border-radius:0 0 28px 28px;overflow:hidden}}
+/* Glass: only on what floats above the page, the bars and the round buttons on photos. Text to read stays on solid ground. */
+:root{--glass:light-dark(#ffffffc7,#1c1413c7);--glassedge:inset 0 0 0 1px light-dark(#ffffffb3,#ffffff24),inset 0 1.5px 1px light-dark(#fff,#ffffff4d),inset 0 -8px 14px -10px light-dark(#8c18262e,#ffffff24);--blur:blur(18px) saturate(1.9)}
+@media(max-width:859px){.tabs{inset:auto 10px calc(10px + var(--safe));border-radius:34px;padding:5px;box-shadow:var(--glassedge),0 10px 30px #2a121038,0 2px 6px #2a12101f}.tabs :is(a,button):not([aria-current]){color:var(--ink)}}
+@supports (backdrop-filter:blur(1px)){@media not (prefers-reduced-transparency:reduce){
+/* The layer is larger than the bar and cut to its shape: at the edge of a layer the blur is weak, and letters showed through. */
+:is(.top,.tabs){background:none}:is(.top,.tabs)::before{content:'';position:absolute;z-index:-1;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.top::before{inset:-40px 0;clip-path:inset(40px 0)}.tabs::before{inset:-40px -10px;clip-path:inset(40px 10px round 34px)}
+.stage .signs .round,.rail a .icon,.rail .savemark:not(.saved),.go{background:#2a121073;color:#fff;-webkit-backdrop-filter:blur(14px) saturate(1.8);backdrop-filter:blur(14px) saturate(1.8);box-shadow:inset 0 0 0 1px #ffffff40,inset 0 1.5px 1px #ffffff8c,inset 0 -6px 10px -8px #ffffff59,0 6px 18px #0000003d}
+.stage .signs .round.saved{background:#ffffffe0}
+}}
+/* Nothing shows between the strip with Next and the end of the screen, behind the floating bar. */
+@media(max-width:859px){.stepbar::after{content:'';position:absolute;inset:100% 0 auto;height:calc(var(--bar) + var(--safe));background:var(--bg)}}

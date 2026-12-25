@@ -12,6 +12,10 @@ Task: #182. Follows `0067`. DK asked for a template of each page, with layout, c
 - **Log in and Register** show the horse's head.
 - Links on the horse page are 44 high, and the tabs of an owner have letters of 14 instead of 13.5.
 
+## Glass
+
+DK asked for the glass look of the new iPhones (2026-12-25). Glass is used only on what floats: the top bar, the bottom bar, which is now a rounded bar standing free of the edges, and the round buttons on photos. Names, bloodlines, details and forms stay on solid ground, because Apple's own glass was called hard to read and got a control to tone it down. The ground of the glass is 78% solid. A phone that asks for less transparency, or that cannot blur, gets solid bars.
+
 ## Measures
 
 | What | Value |
