@@ -92,6 +92,11 @@ export function kind(h: Birth & { sex: string; gelding: boolean }) {
 }
 /** The name as people say it: a horse that has died is called "Late Sultan". */
 export const called = (h: { name: string; late?: boolean | null }, t?: T) => !h.late ? h.name : t ? t('Late {name}', { name: h.name }) : `Late ${h.name}`
+/** The name with its type before it: "Stallion Dev". A name that says it already, such as "Pathedi Stallion", stays as it is. */
+export function titled(h: Birth & { name: string; sex: string; gelding: boolean; late: boolean }, t?: T) {
+  const said = h.name.toLowerCase().split(/[^\p{L}\p{M}]+/u), type = kind(h), own = t ? t(type) : type
+  return called({ name: [type, own].some(x => said.includes(x.toLowerCase())) ? h.name : `${own} ${h.name}`, late: h.late }, t)
+}
 /** "Sultan × Rani" */
 export const parentsLine = (h: { sire_name: string | null; sire_late: boolean | null; dam_name: string | null; dam_late: boolean | null }, t?: T) =>
   [[h.sire_name, h.sire_late], [h.dam_name, h.dam_late]].flatMap(([name, late]) => name ? [called({ name: name as string, late: !!late }, t)] : []).join(' × ')

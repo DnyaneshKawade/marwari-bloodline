@@ -7,7 +7,7 @@ import { Portrait } from './Portrait'
 import { SaveButton } from './Save'
 import { DnaMark, Face, topOf } from './ui'
 import { called, days, kind, parentsLine, today } from '@/domain/breeding'
-import { colourIn, type T } from '@/domain/language'
+import { coatIn, type T } from '@/domain/language'
 import { STEP, WHY } from '@/domain/discover'
 import type { Horse } from '@/domain/types'
 import { getT } from '@/server/language'
@@ -45,7 +45,7 @@ export async function Reels({ rows, more }: { rows: Pick[]; more: boolean }) {
   return <><ol className="reels">{rows.map((h, i) => { const parents = parentsLine(h, t), why = reason(h, t); return <li key={h.id} className={h.photo ? 'photo' : 'painted'}>
     {h.photo ? <span className="haze" aria-hidden="true"><Portrait h={{ ...h, name: '' }} eager={i < 2} /></span> : null}
     <CardLink className="reel" href={`/horse/${h.id}`} top={tops[i]}><span className="reelpic"><Portrait h={h} big eager={i < 2} /></span>
-      <span className="reeltext">{why ? <span className="why">{why}</span> : null}<b>{called(h, t)}</b><span>{t(kind(h))} · {colourIn(t, h.colour, h.colour_name)}</span>{parents ? <span>{parents}</span> : null}
+      <span className="reeltext">{why ? <span className="why">{why}</span> : null}<b>{called(h, t)}</b><span>{[t(kind(h)), coatIn(t, h)].filter(Boolean).join(' · ')}</span>{parents ? <span>{parents}</span> : null}
         <span className="marks"><DnaMark h={h} />{h.for_sale ? <span className="mark yes">{t('For sale')}</span> : null}{h.at_stud ? <span className="mark yes">{t('For stud service')}</span> : null}</span></span></CardLink>
     <div className="rail"><SaveButton id={h.id} name={h.name} /><Link href={`/horse/${h.id}#bloodline`} prefetch={false}><Icon name="pair" /><span>{t('Bloodline')}</span></Link></div></li> })}
     {more ? null : <li className="reelend"><Icon name="check" size={44} /><h2>{t('You have seen them all')}</h2><p>{t('New horses come here as members add them.')}</p><div className="row"><Link className="btn" href="/">{t('Home')}</Link><Link className="ghost" href="/add">{t('Add horse')}</Link></div></li>}</ol>

@@ -1,7 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ageShown, damApprover, dueDate, nameKey, ownerOn, parentProblem, plus, saleProblem, sireApprover, tooClose, today, typeProblem } from '../domain/breeding.ts'
+import { ageShown, damApprover, dueDate, nameKey, ownerOn, parentProblem, plus, saleProblem, sireApprover, titled, tooClose, today, typeProblem } from '../domain/breeding.ts'
+import { coatIn } from '../domain/language.ts'
 import { cleanPhone, hashPassword, checkPassword } from '../server/password.ts'
+
+test('the name on the page of a horse begins with its type', () => {
+  const h = { name: 'Dev', sex: 'male', gelding: false, late: false, ...{ born: '2001-01-01', born_year_only: false } }
+  assert.equal(titled(h), 'Stallion Dev')
+  assert.equal(titled({ ...h, name: 'Alamara', sex: 'female', late: true }), 'Late Mare Alamara')
+  assert.equal(titled({ ...h, name: 'Pathedi Stallion' }), 'Pathedi Stallion')
+})
+test('the colour is left out where it is not known', () => {
+  assert.equal(coatIn(s => s, { colour: 'unknown', colour_name: '' }), '')
+  assert.equal(coatIn(s => s, { colour: 'bay', colour_name: '' }), 'Kumed (bay)')
+})
 
 const ROHIT = 1, VIRAT = 2
 const owners = [{ person_id: ROHIT, from_date: null }, { person_id: VIRAT, from_date: '2026-01-01' }]
