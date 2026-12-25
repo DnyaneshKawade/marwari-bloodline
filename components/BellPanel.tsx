@@ -26,7 +26,7 @@ export function BellPanel({ n, at }: { n: number; at?: number }) {
   // The way back takes the entry away that opening has added, and closes the panel.
   const close = () => { if (history.state?.panel) history.back(); else panel.current?.close() }
   const lift = (e: TouchEvent) => { const a = from.current, b = e.changedTouches[0]; from.current = null; if (a && b.clientX - a.x > SWIPE && b.clientX - a.x > 2 * Math.abs(b.clientY - a.y)) close() }
-  return <><Link href="/notifications" prefetch={false} className="bell" aria-haspopup="dialog" onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open() }}><Icon name="bell" size={25} /><span className="sr">{t('Notifications')}</span>{count ? <span className="badge">{count > 99 ? '99+' : count}<span className="sr"> {t('New')}</span></span> : null}</Link>
+  return <><Link href="/notifications" prefetch={false} className="bell" aria-label={count ? `${t('Notifications')}, ${count} ${t('New')}` : t('Notifications')} aria-haspopup="dialog" onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open() }}><Icon name="bell" size={25} />{count ? <span className="badge">{count > 99 ? '99+' : count}</span> : null}</Link>
     <dialog ref={panel} className="notepanel" aria-label={t('Notifications')} onCancel={e => { e.preventDefault(); close() }} onTouchStart={e => { from.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }} onTouchEnd={lift} onClick={e => {
       if (e.target === panel.current) { close(); return }
       const to = (e.target as HTMLElement).closest('a')?.getAttribute('href')
