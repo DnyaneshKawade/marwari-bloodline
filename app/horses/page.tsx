@@ -17,6 +17,7 @@ import { getMe } from '@/server/auth'
 import { mayOpen } from '@/server/limits'
 import { getT } from '@/server/language'
 import { placesNamed } from '@/server/place-names'
+import { wallFor } from '@/server/queries/ranked'
 import { horseAreas, searchHorses, similar } from '@/server/queries/search'
 
 type V = string | string[] | undefined
@@ -26,8 +27,9 @@ export const metadata: Metadata = { title: 'Horses' }
 export default async function Horses({ searchParams }: { searchParams: Promise<Record<string, V>> }) {
   const s = await searchParams, f = readFilters(k => many(s[k])), page = pageOf(many(s.page)[0]), t = await getT(), used = inUse(f, t), here = filterUrl(f, page)
   if ((f.q || page > 1 || seesAll(await getMe())) && !await mayOpen('list', here.slice(0, 300))) return <Enough next={here} />
-  if (!seesAll(await getMe())) return <Welcome q={f.q} to={here} />
-  const plain = here === filterUrl(NO_FILTERS), [{ rows, count, more }, areas] = await Promise.all([searchHorses(f, page), horseAreas()]), near = f.q && !count ? await similar(f.q) : []
+  const me = await getMe()
+  if (!me || !seesAll(me)) return <Welcome q={f.q} to={here} />
+  const plain = here === filterUrl(NO_FILTERS), [{ rows, count, more }, areas] = await Promise.all([filterUrl(f) === filterUrl(NO_FILTERS) ? wallFor(me.id, !!me.look).then(first => searchHorses(f, page, first)) : searchHorses(f, page), horseAreas()]), near = f.q && !count ? await similar(f.q) : []
   // No horse, owner or farm has this name, so it may be a sentence. What was chosen before stays, unless the sentence says something else.
   const meant = f.q && !count ? filtersOf(f.q, placesNamed) : null
   if (meant) redirect(filterUrl({ ...f, ...Object.fromEntries(Object.entries(meant).filter(([, v]) => Array.isArray(v) ? v.length : v)), q: meant.q }))

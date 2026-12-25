@@ -22,6 +22,7 @@ One Next.js application and one PostgreSQL database. A small team can run it, an
 ## Data structures and algorithms
 
 - **Bloodline as a graph.** A horse has at most one sire and one dam, and a loop is refused when a parent is added. Ancestors are read with one recursive query.
+- **The order** of the home feed and of the photos in Search is made in three steps: SQL collects a limited number of candidates through indexes, `domain/rank.ts` scores them, and a last step spreads farms and kinds. Spec 0078.
 - **Names** are compared by a key that treats Raja, Raaja and RAJA alike. Name search uses a trigram index, place search a prefix index. Discover takes a part of the studbook that changes every day from its own index, so its work does not grow with the number of horses (`specs/0072-big-studbook.md`).
 
 ## Privacy

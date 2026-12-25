@@ -24,15 +24,15 @@ import { siteUrl } from '@/server/site'
 const when = (on: string, t: T) => { const ago = days(on, today()); return ago === 0 ? t('Today').toLowerCase() : ago === 1 ? t('Yesterday').toLowerCase() : showDate(on) }
 
 /** News as posts: the horse fills the picture, and all about it floats on glass. at: whose news it is, for "Message". */
-export async function Posts({ news, me, first, suggested }: { news: News[]; me: number; /** These are in sight at once. */ first?: boolean; /** Of farms this member does not follow: each says so and has a button to follow. */ suggested?: boolean }) {
+export async function Posts({ news, me, first, headed }: { news: (News & { /** Of a farm this member does not follow: it says so and has a button to follow. */ suggested?: boolean })[]; me: number; /** These are in sight at once. */ first?: boolean; /** The heading above says already that they are suggested. */ headed?: boolean }) {
   const [t, { language }, d] = await Promise.all([getT(), getWords(), feedDetails([...new Set(news.map(n => n.id))], [...new Set(news.map(n => n.farm_id))])])
   return <>{await Promise.all(news.map(async (n, i) => {
     const h = d.horses.get(n.id), farm = d.farms.get(n.farm_id), kin = d.kin.get(n.id) ?? [], name = called(n, t)
     if (!h) return null
     const code = await shareCode(h.id), what = [t(kind(h)), coatIn(t, h)].filter(Boolean).join(' · ')
-    const by = <Link className="postby" href={`/farm/${n.farm_id}`} prefetch={false}><Face p={{ photo: n.farm_photo, name: n.farm, coat: n.farm_coat }} /><span><b>{n.farm}{n.farm_checked ? <FarmTick /> : null}</b><small>{[farm?.district, `${t(NEWS_IS[n.kind])}, ${when(n.on, t)}`].filter(Boolean).join('. ')}</small></span></Link>
+    const by = <Link className="postby" href={`/farm/${n.farm_id}`} prefetch={false}><Face p={{ photo: n.farm_photo, name: n.farm, coat: n.farm_coat }} /><span><b>{n.farm}{n.farm_checked ? <FarmTick /> : null}</b><small>{[n.suggested && !headed && t('Suggested for you'), farm?.district, `${t(NEWS_IS[n.kind])}, ${when(n.on, t)}`].filter(Boolean).join('. ')}</small></span></Link>
     return <article className="post" key={`${n.kind} ${n.id} ${n.on} ${n.show ?? ''} ${n.post_id ?? ''}`}>
-      {suggested ? <div className="byrow">{by}<FollowHere farm={n.farm_id} name={n.farm} /></div> : by}
+      {n.suggested ? <div className="byrow">{by}<FollowHere farm={n.farm_id} name={n.farm} /></div> : by}
       <div className="stage"><CardLink href={`/horse/${n.id}`} className="ph" top={await topOf(h)} ground={ground(n.colour)}><Portrait h={{ ...n, name }} big eager={first && !i} /></CardLink>
         <div className="glass postacts"><SaveButton id={h.id} name={h.name} look="post" /><ShareHorse look="post" card={cardUrl(h, 'story', language, code)} file={`marwari-studbook-${h.id}.jpg`} title={name} text={`${name}, ${publicId(h.id)}`} url={siteUrl + horsePath(h.id, code)} />
           {farm?.reach && n.farm_id !== me ? <Reach farm={n.farm_id} only="sign" text={`${t('Hello, I saw {name} on Marwari Studbook.', { name })} ${siteUrl}/horse/${h.id}`} /> : null}</div>

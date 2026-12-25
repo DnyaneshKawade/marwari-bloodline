@@ -6,12 +6,11 @@ import { Pic } from './Pic'
 import { Portrait } from './Portrait'
 import { SaveButton } from './Save'
 import { DnaMark, Face, topOf } from './ui'
-import { called, days, kind, parentsLine, today } from '@/domain/breeding'
+import { called, kind, parentsLine } from '@/domain/breeding'
 import { coatIn, type T } from '@/domain/language'
 import { STEP, WHY } from '@/domain/discover'
 import type { Horse } from '@/domain/types'
 import { getT } from '@/server/language'
-import type { News } from '@/server/queries/news'
 import type { Pick } from '@/server/queries/picks'
 
 /** Why this horse is shown, in words. */
@@ -24,11 +23,9 @@ export async function Shelf<H extends Horse>({ rows, note }: { rows: H[]; note?:
 }
 export const PickShelf = ({ rows }: { rows: Pick[] }) => <Shelf rows={rows} note={reason} />
 
-/** A farm has a ring while its last news is not older than this. */
-const FRESH = 7
 /** The followed farms in one line, those with fresh news first. */
-export async function FarmRow({ me, farms, news }: { /** The member's own page stands first. */ me: { id: number; name: string; photo: string | null; coat: string | null }; farms: { id: number; name: string; photo: string | null }[]; news: News[] }) {
-  const t = await getT(), now = today(), fresh = new Set(news.filter(n => days(n.on, now) < FRESH).map(n => n.farm_id)), rows = [...farms].sort((a, b) => +fresh.has(b.id) - +fresh.has(a.id))
+export async function FarmRow({ me, farms, fresh }: { /** The member's own page stands first. */ me: { id: number; name: string; photo: string | null; coat: string | null }; farms: { id: number; name: string; photo: string | null }[]; /** Farms with news of the last week. */ fresh: Set<number> }) {
+  const t = await getT(), rows = [...farms].sort((a, b) => +fresh.has(b.id) - +fresh.has(a.id))
   return <nav aria-label={t('Stud farms')}><ul className="farmrow"><li><Link href={`/farm/${me.id}`} prefetch={false}><Face p={me} /><span>{t('My page')}</span></Link></li>{rows.slice(0, 20).map(f => <li key={f.id}><Link href={`/farm/${f.id}`} prefetch={false} className={fresh.has(f.id) ? 'fresh' : undefined}><Face p={f} /><span>{f.name}</span>{fresh.has(f.id) ? <span className="sr"> {t('New')}</span> : null}</Link></li>)}
     <li><Link href="/farms" prefetch={false}><span className="face plus"><Icon name="plus" size={26} /></span><span>{t('Find farms')}</span></Link></li></ul></nav>
 }

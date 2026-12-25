@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { Icon } from '@/components/Icon'
 import { MoreNews } from '@/components/MoreNews'
 import { ToFollow } from '@/components/News'
@@ -9,7 +10,7 @@ import { DiscoverDoor, FarmRow, PickShelf, Shelf } from '@/components/Picks'
 import { Cards } from '@/components/ui'
 import { Welcome } from '@/components/Welcome'
 import { called } from '@/domain/breeding'
-import { SUGGESTED } from '@/domain/news'
+import { mix } from '@/domain/rank'
 import { seesAll } from '@/domain/access'
 import { NO_FILTERS, filterUrl, readFilters } from '@/domain/search'
 import { getMe } from '@/server/auth'
@@ -18,7 +19,8 @@ import { goodNews } from '@/server/queries/beginning'
 import { attention } from '@/server/queries/attention'
 import { levelOf, pointsOf } from '@/domain/levels'
 import { levelSeen, workOf } from '@/server/queries/levels'
-import { farmsToFollow, followedBy, newestHorses, newsFor } from '@/server/queries/news'
+import { farmsToFollow, followedBy, newestHorses } from '@/server/queries/news'
+import { feedFor, noteVisit } from '@/server/queries/ranked'
 import { openedLately, picksFor } from '@/server/queries/picks'
 import { firstAsk, ownFace, ownNames } from '@/server/queries/feed'
 
@@ -34,8 +36,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const me = await getMe()
   if (!me || !seesAll(me)) return <Welcome q="" to={null} />
   const shown = Math.min(MOST, Math.max(STEP, Math.trunc(+(many(s.news)[0] ?? 0)) || 0))
-  const [t, face, farms, found, good, seen, picks, lately, [first], ask, mine, more, work, told] = await Promise.all([getT(), ownFace(me.id), followedBy(me.id), newsFor(me.id, shown + 1), goodNews(me.id), attention(me.id), picksFor(me.id, PICKS, 'new relatives', !!me.look), me.look ? [] : openedLately(me.id, LATELY), picksFor(me.id, 1, 'all', !!me.look), me.look ? undefined : firstAsk(me), ownNames(me.id), newsFor(me.id, SUGGESTED.most, 'suggested'), me.role === 'admin' ? null : workOf(me.id), levelSeen(me.id)])
-  const news = found.slice(0, shown), others = news.length || more.length > FEW_POSTS ? [] : await farmsToFollow(me.id), newest = !news.length && !more.length && others.length < FEW_FARMS ? await newestHorses(8) : [], level = work && levelOf(pointsOf(work))
+  const [t, face, farms, feed, good, seen, picks, lately, [first], ask, mine, work, told] = await Promise.all([getT(), ownFace(me.id), followedBy(me.id), feedFor(me.id, shown, !!me.look), goodNews(me.id), attention(me.id), picksFor(me.id, PICKS, 'new relatives', !!me.look), me.look ? [] : openedLately(me.id, LATELY), picksFor(me.id, 1, 'all', !!me.look), me.look ? undefined : firstAsk(me), ownNames(me.id), me.role === 'admin' ? null : workOf(me.id), levelSeen(me.id)])
+  if (!me.look) after(() => noteVisit(me.id))
+  const { news } = feed, more = feed.others.map(n => ({ ...n, suggested: true })), last = !feed.more || shown >= MOST, { flow, left } = mix(news, more), others = news.length || more.length > FEW_POSTS ? [] : await farmsToFollow(me.id), newest = !news.length && !more.length && others.length < FEW_FARMS ? await newestHorses(8) : [], level = work && levelOf(pointsOf(work))
   const todo = (to: string, icon: 'award' | 'user', name: string, note?: string) => <li key={to + name}><Link href={to} prefetch={false}><Icon name={icon} /><span><b>{name}</b>{note ? <small>{note}</small> : null}</span><Icon name="next" size={20} /></Link></li>
   // What went well: the best of it stands on top of the page. All of it, and what waits for an answer, is behind the bell.
   const joys = [
@@ -44,15 +47,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     seen && todo(`/horse/${seen.id}`, 'user', seen.n === 1 ? t('One member looked at your horses in 7 days') : t('{n} members looked at your horses in 7 days', { n: seen.n }), t('Most looked at: {name}', { name: called(seen, t) }))].filter(Boolean), [joy] = joys
   const kinOf = picks.find(p => p.by && mine.has(p.by))?.by, family = kinOf ? picks.filter(p => p.by === kinOf) : [], shelf = family.length > 1 ? family : picks
   return <div className="w page home"><header className="homehead"><h1 className="logo">Marwari Studbook</h1><Link className="askpill" href="/ask" prefetch={false}><Icon name="spark" size={24} />{t('Ask')}</Link>{me.status === 'active' && !me.look ? <Bell me={me} /> : null}</header>
-    <FarmRow me={{ ...face, id: me.id }} farms={farms} news={news} />
+    <FarmRow me={{ ...face, id: me.id }} farms={farms} fresh={feed.fresh} />
     {joy ? <ul className="todos joy">{joy}</ul> : null}
-    <div className="feed"><Posts news={news.slice(0, 1)} me={me.id} first />
+    <div className="feed"><Posts news={flow.slice(0, 1)} me={me.id} first />
       {ask ? <AskCard a={ask} /> : null}
-      <Posts news={news.slice(1, 2)} me={me.id} />
+      <Posts news={flow.slice(1, 2)} me={me.id} />
       {shelf.length ? <section className="family"><h2>{family.length > 1 ? t('Family of your {name}', { name: kinOf! }) : t('Picked for you')}</h2><PickShelf rows={shelf} /></section> : null}
-      <Posts news={news.slice(2)} me={me.id} />
-      {found.length > shown && shown < MOST ? <MoreNews to={`/?news=${shown + STEP}`}>{t('More news')}</MoreNews> : news.length ? <FeedEnd /> : farms.length ? <p className="hint">{t('Nothing new in the last six months. New horses, foals, photos and show wins will show here.')}</p> : null}</div>
-    {more.length && (found.length <= shown || shown >= MOST) ? <section className="suggested"><h2>{t('Suggested for you')}</h2><p className="hint">{t('From stud farms you do not follow yet.')}</p><div className="feed"><Posts news={more} me={me.id} first={!news.length} suggested /></div></section> : null}
+      <Posts news={flow.slice(2)} me={me.id} />
+      {!last ? <MoreNews to={`/?news=${shown + STEP}`}>{t('More news')}</MoreNews> : news.length ? <FeedEnd /> : farms.length ? <p className="hint">{t('Nothing new in the last six months. New horses, foals, photos and show wins will show here.')}</p> : null}</div>
+    {left.length && last ? <section className="suggested"><h2>{t('Suggested for you')}</h2><p className="hint">{t('From stud farms you do not follow yet.')}</p><div className="feed"><Posts news={left} me={me.id} first={!news.length} headed /></div></section> : null}
     {others.length ? <section><h2>{t('Stud farms you could follow')}</h2>{farms.length ? null : <p>{t('Follow stud farms to see their new horses, foals, photos and show wins here.')}</p>}<ToFollow farms={others} /></section> : null}
     {lately.length ? <section><h2>{t('Opened lately')}</h2><Shelf rows={lately} /></section> : null}
     {first ? <DiscoverDoor h={first} /> : null}

@@ -13,7 +13,7 @@ test('every action begins with the check that also keeps admin from saving while
     const parts = readFileSync(new URL(file, dir), 'utf8').split(/^export async function /m).slice(1)
     for (const p of parts) {
       const name = p.match(/^\w+/)![0]; seen.push(name)
-      if (READS.includes(name)) { assert.match(p, /!seesAll\(await getMe\(\)\) \|\| !await mayOpen\(/, `${file}: ${name}`); assert.doesNotMatch(p, /insert|update|delete/i) }
+      if (READS.includes(name)) { assert.match(p, /const me = await getMe\(\)\n  if \(!me \|\| !seesAll\(me\) \|\| !await mayOpen\(/, `${file}: ${name}`); assert.doesNotMatch(p, /insert|update|delete/i) }
       else if (!OPEN.includes(name)) assert.match(p, /const me = await (signedIn|member|admin)\(\)/, `${file}: ${name}`)
     }
   }
