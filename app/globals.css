@@ -395,3 +395,5 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .filters [aria-current]{background:var(--btn);color:var(--onbtn)}.seg label:has(:checked){background:light-dark(#f9dcd8,#efc05c2e)}
 .farmrow .fresh .face{box-shadow:0 0 0 3px light-dark(#c03a1a,#efc05c)}footer{background:none;border-top:1px solid var(--line)}
 @media(prefers-reduced-transparency:reduce){:root{--soft:light-dark(#fffaf6,#241f2d);--glass:var(--bg)}body::before{display:none}}
+/* The longest words of the bar need the whole width of a small phone. */
+@media(max-width:859px){html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)) .tabs{inset-inline:4px;padding-inline:0}html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)) .tabs::before{inset-inline:-4px;clip-path:inset(40px 4px round 34px)}html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)) .tabs :is(a,button){padding-inline:0}}
