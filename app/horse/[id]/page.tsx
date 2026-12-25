@@ -50,7 +50,7 @@ import { MAX_PHOTOS } from '@/domain/photos'
 import { mayOpen } from '@/server/limits'
 import { getT, getWords } from '@/server/language'
 import { db } from '@/server/db'
-import { GENERATIONS } from '@/domain/relation'
+import { GENERATIONS, ancestorName } from '@/domain/relation'
 import { breederOfHorse, ancestorsOf, filesOf, foalCounts, foalReport, foalsOf, getHorse, openReport, ownersOf, parentsOf, pregnancyOf, showsOf, siblingHorses } from '@/server/queries/horses'
 import { follows } from '@/server/queries/farm'
 import { changesOf } from '@/server/queries/log'
@@ -88,7 +88,9 @@ export default async function HorsePage({ params, searchParams }: P) {
 
   const proof = (role: 'sire' | 'dam'): ReactNode => {
     const l = parents.find(p => p.role === role), n = nodes.find(x => x.path === role[0])
-    if (!l || !n) return <li key={role} className="none"><Icon name="dash" /><div><b>{t(role === 'sire' ? 'Sire not recorded' : 'Dam not recorded')}</b>{edit ? <Link href={`/horse/${h.id}/parent/${role}`}>{t(role === 'sire' ? 'Add sire' : 'Add dam')}</Link> : null}</div></li>
+    // Nobody knows this parent, but somebody named those behind it.
+    const behind = l ? [] : nodes.filter(x => x.path[0] === role[0] && x.path.length < 5 && !nodes.some(y => y !== x && x.path.startsWith(y.path)))
+    if (!l || !n) return <li key={role} className="none"><Icon name="dash" /><div><b>{t(role === 'sire' ? 'Sire not recorded' : 'Dam not recorded')}</b>{behind.map(x => <span key={x.path}>{ancestorName(t, x.path)}: {x.held && !admin ? called(x, t) : <Link href={`/horse/${x.id}`} prefetch={false}>{called(x, t)}</Link>}{edit ? <> <Link href={`${path}/behind/${x.path}`}>{t('Change')}<span className="sr"> {ancestorName(t, x.path)}</span></Link></> : null}</span>)}{edit ? <Link href={`/horse/${h.id}/parent/${role}`}>{t(role === 'sire' ? 'Add sire' : 'Add dam')}</Link> : null}</div></li>
     const ask = `${t(role === 'sire' ? '{horse} is listed with {parent} as its sire. If you owned {parent} at that time, please check and verify it here:' : '{horse} is listed with {parent} as its dam. If you owned {parent} at that time, please check and verify it here:', { horse: h.name, parent: n.name })} ${url}`
     return <li key={role} className={l.status === 'verified' ? 'yes' : l.status === 'rejected' ? 'no' : 'none'}><Icon name={l.status === 'verified' ? 'check' : l.status === 'rejected' ? 'x' : 'dash'} /><div><b>{t(OWNER_SAYS[role][l.status])}</b>
       <span>{t(role === 'sire' ? 'Sire' : 'Dam')}: {n.held && !admin ? called(n, t) : <Link href={`/horse/${n.id}`} prefetch={false}>{called(n, t)}</Link>}{l.status === 'verified' ? '. ' + t('Confirmed by {name}', { name: l.approver_name ?? 'admin' }) : ''}</span>

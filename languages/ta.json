@@ -1018,5 +1018,15 @@
  "{n} verified by the stallion owner": "ஆண் குதிரை உரிமையாளர் {n} உறுதி செய்தார்",
  "{n} years": "{n} ஆண்டுகள்",
  "{stallion}: your covering request was accepted": "{stallion}: உங்கள் இனச்சேர்க்கை கோரிக்கை ஏற்கப்பட்டது",
- "{stallion}: your covering request was declined": "{stallion}: உங்கள் இனச்சேர்க்கை கோரிக்கை மறுக்கப்பட்டது"
+ "{stallion}: your covering request was declined": "{stallion}: உங்கள் இனச்சேர்க்கை கோரிக்கை மறுக்கப்பட்டது",
+ "Ancestor named: {name}": "மூதாதை பெயர் சேர்க்கப்பட்டது: {name}",
+ "Ancestor removed: {name}": "மூதாதை நீக்கப்பட்டது: {name}",
+ "Sire not known?": "தந்தை தெரியவில்லையா?",
+ "Dam not known?": "தாய் தெரியவில்லையா?",
+ "Name the grandsire": "தாத்தா பெயரைச் சேர்",
+ "Name the granddam": "பாட்டி பெயரைச் சேர்",
+ "You can still name the horses behind. The place between stays \"Not known\".": "பின்னால் உள்ள குதிரைகளின் பெயர்களை நீங்கள் இன்னும் தரலாம். இடையில் உள்ள இடம் \"தெரியவில்லை\" என்றே இருக்கும்.",
+ "The horse between stays \"Not known\" in the bloodline. When its name is found, add it there and this one moves behind it.": "இடையில் உள்ள குதிரை வம்சாவளியில் \"தெரியவில்லை\" என்றே இருக்கும். அதன் பெயர் கிடைத்ததும் அங்கே சேர்க்கவும், அப்போது இது அதன் பின்னால் செல்லும்.",
+ "{name} is recorded as the parent now and will be taken out of this place.": "இப்போது {name} பெற்றோராகப் பதிவாகியுள்ளது, இந்த இடத்திலிருந்து நீக்கப்படும்.",
+ "{name} is too young to be this ancestor.": "இந்த மூதாதையாக இருக்க {name} வயது போதாது."
 }

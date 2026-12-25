@@ -64,6 +64,8 @@ export function parentProblem(foal: Birth, sire: Named | null, dam: Named | null
   if (dam && d !== null && d + slack < MIN_MARE_DAYS + PREGNANCY.min) return [later('{name} was too young to have this foal.'), { name: dam.name }]
   return null
 }
+/** Is an ancestor so many generations back too young for this foal? Unknown birth dates never are. */
+export const tooLate = (foal: Birth, ancestor: Birth, back: number) => !!foal.born && !!ancestor.born && days(ancestor.born, foal.born) + (foal.born_year_only || ancestor.born_year_only ? 366 : 0) < back * (MIN_STALLION_DAYS + PREGNANCY.min)
 /** A mare cannot normally have two foals this close together. */
 export function tooClose(a: Birth, b: Birth) {
   if (!a.born || !b.born) return false

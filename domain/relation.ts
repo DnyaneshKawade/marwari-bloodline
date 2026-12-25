@@ -23,6 +23,8 @@ export function ancestorName(t: (s: string, fill?: { n: number }) => string, pat
   const name = (ANCESTOR[path] ? t(ANCESTOR[path]) : t((FAR[path.length - 4] ?? FARTHER)[+isDam(path)], { n: path.length })).replace(/^(?:(?:Sire|Dam)'s )?(?:paternal|maternal) /i, '')
   return name[0].toUpperCase() + name.slice(1)
 }
+/** An ancestor that can be named although the one before is not known. */
+export const isGap = (path: string) => /^[sd]{2,4}$/.test(path)
 export const ANCESTOR_NAMES = [...Object.values(ANCESTOR), ...FAR.flat(), ...FARTHER]
 
 /** "sire", "paternal grandsire", "great-grandsire (sire's dam's sire)" */
