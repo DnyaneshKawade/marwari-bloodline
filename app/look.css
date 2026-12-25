@@ -127,4 +127,4 @@ html:lang(ta) .jump.fit a{flex:none;padding-inline:9px}
 @media(max-width:859px){html:has(.in .discover){scroll-padding-top:0}}
 html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)){& .tabs [aria-current] span{font-weight:500;letter-spacing:-.02em} & dt{overflow-wrap:anywhere}
   @media(max-width:385px){.profile .proacts{flex-wrap:wrap;gap:8px} .tabs [aria-current]{font-weight:500;letter-spacing:-.03em}}}
-@media(max-width:385px){html:not(:lang(en),:lang(ta),:lang(te),:lang(kn),:lang(ml)) .homehead .logo{font-size:17px}}
+@media(max-width:385px){html:not(:lang(en),:lang(ta),:lang(te),:lang(kn),:lang(ml)) .homehead .logo{font-size:15.5px}html:lang(ml) .tabs :is(a,button){font-size:10.5px}}
