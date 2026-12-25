@@ -4,13 +4,16 @@ import { Fragment } from 'react'
 import { Form } from '@/components/Form'
 import { Icon } from '@/components/Icon'
 import { FREE_BYTES, WAITING_KINDS, WARN_AT, megabytes, percentUsed, waited, warnings } from '@/domain/admin'
+import { FEATURES, isFeature } from '@/domain/features'
 import { A_DAY, FRESH_DAYS } from '@/domain/limits'
 import { saveContact } from '@/server/actions/contact'
+import { setFeature } from '@/server/actions/features'
 import { googleOff } from '@/server/google'
 import { mailOff } from '@/server/mail'
 import { busyReaders } from '@/server/limits'
 import { needAdmin } from '@/server/page'
 import { byWeek, databaseBytes, siteState, waitingByKind } from '@/server/queries/admin'
+import { allFeatures } from '@/server/queries/features'
 import { progress } from '@/server/queries/progress'
 import { complaintsContact } from '@/server/queries/contact'
 import { countSamePhotos } from '@/server/same-photos'
@@ -23,7 +26,7 @@ const short = (s: string) => new Date(s).toLocaleDateString('en-IN', { day: 'num
 
 /** What needs attention, what was added and whether the site is well, on one page. */
 export default async function Admin() {
-  const me = await needAdmin(), [waiting, weeks, bytes, site, contact, twins, busy, on] = await Promise.all([waitingByKind(me), byWeek(), databaseBytes(), siteState(), complaintsContact(), countSamePhotos(), busyReaders(), progress()])
+  const me = await needAdmin(), [waiting, weeks, bytes, site, contact, twins, busy, on, features] = await Promise.all([waitingByKind(me), byWeek(), databaseBytes(), siteState(), complaintsContact(), countSamePhotos(), busyReaders(), progress(), allFeatures()])
   const now = new Date(), used = percentUsed(bytes), alarms = warnings({ bytes, backup: site.backup, daily: site.daily, contact: contact.email }, now), total = waiting.reduce((n, w) => n + w.n, 0)
   return <div className="w page admin"><h1>Admin</h1>
     {alarms.map(a => <p className="note alarm" role="alert" key={a}>{a}</p>)}
@@ -41,6 +44,8 @@ export default async function Admin() {
       <dt>Reminders</dt><dd>{site.daily ? `Last sent out on ${day(site.daily)}` : 'Not run yet'}<small>Every morning.</small></dd>
       <dt>Google login</dt><dd>{googleOff ? 'Off' : 'On'}{googleOff ? <small>{googleOff}</small> : null}</dd>
       <dt>Login by email</dt><dd>{mailOff ? 'Off' : 'On'}{mailOff ? <small>{mailOff}</small> : null}</dd></dl></section>
+    <section id="features"><h2>Turn on or off</h2><ul className="switches">{Object.keys(FEATURES).filter(isFeature).map(k => <li key={k}><div><b>{FEATURES[k].name}: {features[k] ? 'On' : 'Off'}</b><small>{features[k] ? FEATURES[k].says : 'Nobody sees this now. Nothing is lost.'}</small></div>
+      <Form action={setFeature}><input type="hidden" name="name" value={k} /><input type="hidden" name="on" value={features[k] ? '' : 'yes'} /><button className="quiet">{features[k] ? 'Turn off' : 'Turn on'}</button></Form></li>)}</ul></section>
     <section id="contact"><h2>Complaints contact</h2><p>Shown to everybody on the <Link href="/terms#complaints">Terms page</Link>. Indian law asks for a real name and an address that somebody reads.</p>
       <Form action={saveContact} className="fields"><label>Name<input name="name" defaultValue={contact.name} required maxLength={60} /></label><label>Email<input name="email" type="email" defaultValue={contact.email} required maxLength={120} /></label><div><button>Save</button></div></Form></section>
     <section><h2>Tools</h2><ul className="rows"><li><Link href="/members"><Icon name="user" /><span><b>Members</b></span><Icon name="next" size={18} /></Link></li><li><Link href="/duplicates"><Icon name="pair" /><span><b>Duplicate horses</b></span><Icon name="next" size={18} /></Link></li><li><Link href="/log"><Icon name="edit" /><span><b>Activity log</b></span><Icon name="next" size={18} /></Link></li><li><Link href="/notices"><Icon name="bell" /><span><b>Notices to members</b></span><Icon name="next" size={18} /></Link></li>{(['members', 'horses'] as const).map(x => <li key={x}><a href={`/admin/download/${x}`} download><Icon name="list" /><span><b>{x === 'members' ? 'Members' : 'Horses'} as an Excel file</b><small>{x === 'members' ? 'With mobile numbers, so keep it safe. No passwords.' : 'With sire, dam and owner. No DNA reports.'}</small></span></a></li>)}</ul></section></div>
