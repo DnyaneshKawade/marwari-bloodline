@@ -28,9 +28,10 @@ export const HitRow = ({ h }: { h: Hit }) => { const t = useT(); return <><span 
 export function SearchBox({ start = '', auto, onGo, filters = NO_FILTERS }: { start?: string; auto?: boolean; onGo?: () => void; filters?: Filters }) {
   const [q, setQ] = useState(start), [at, setAt] = useState(-1), [open, setOpen] = useState(!!auto), found = useFound(q), id = useId(), t = useT(), router = useRouter(), input = useRef<HTMLInputElement>(null)
   const items = found ? [...found.r.horses.map(h => ({ key: 'h' + h.id, to: '/horse/' + h.id, body: <HitRow h={h} /> })), ...found.r.farms.map(f => ({ key: 'f' + f.id, to: '/farm/' + f.id, body: <><span className="thumb"><Icon name="farm" /></span><span><b>{f.name}{f.checked ? <span className="farmtick"><Icon name="check" size={13} /><span className="sr"> {t('Verified stud farm')}</span></span> : null}</b><small>{t('Stud farm')}{f.place ? `, ${f.place}` : ''}</small></span></> }))] : []
-  const all = filterUrl({ ...filters, q: q.trim() }), go = (to: string) => { setOpen(false); input.current?.blur(); onGo?.(); router.push(to) }
+  // Read from the box itself: on a slow phone words can be typed before the page listens.
+  const all = () => filterUrl({ ...filters, q: (input.current?.value ?? q).trim() }), go = (to: string) => { setOpen(false); input.current?.blur(); onGo?.(); router.push(to) }
   const show = open && !!found && q.trim().length > 1
-  return <form className="search" role="search" action="/horses" onSubmit={e => { e.preventDefault(); go(at >= 0 && items[at] ? items[at].to : all) }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
+  return <form className="search" role="search" action="/horses" onSubmit={e => { e.preventDefault(); go(at >= 0 && items[at] ? items[at].to : all()) }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
     <div className="searchbar speakable"><Icon name="search" /><input ref={input} name="q" type="search" autoComplete="off" autoFocus={auto} placeholder={t('Horse, owner or ID')} aria-label={t('Search horses, owners and stud farms')} role="combobox" aria-expanded={show} aria-controls={id} aria-activedescendant={at >= 0 ? id + at : undefined}
       value={q} onChange={e => { setQ(e.target.value); setAt(-1); setOpen(true) }} onFocus={() => setOpen(true)} onKeyDown={e => {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt(a => { const n = items.length; return n ? (a + (e.key === 'ArrowDown' ? 1 : a < 0 ? 0 : -1) + n) % n : -1 }) }

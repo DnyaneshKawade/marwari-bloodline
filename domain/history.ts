@@ -6,6 +6,7 @@ export type Change = { text: string; name?: string; byAdmin?: boolean }
 const PUBLIC: [RegExp, string, boolean?][] = [
   [/^Named (?<name>.+) \([A-Z]+-\d+\) as sire$/, later('Sire named: {name}')], [/^Named (?<name>.+) \([A-Z]+-\d+\) as dam$/, later('Dam named: {name}')],
   [/^Removed (?<name>.+) as sire$/, later('Sire removed: {name}')], [/^Removed (?<name>.+) as dam$/, later('Dam removed: {name}')],
+  [/^Named (?<name>.+) \([A-Z]+-\d+\) as .+, (?:sire|dam) not known$/, later('Ancestor named: {name}')], [/^Removed (?<name>.+) as (?!sire$|dam$).+$/, later('Ancestor removed: {name}')],
   [/^Verified the sire$/, later('Sire verified')], [/^Verified the dam$/, later('Dam verified')], [/^Rejected the sire$/, later('Sire rejected')], [/^Rejected the dam$/, later('Dam rejected')],
   [/^Accepted the transfer$/, later('Moved to a new owner')], [/^Sold to /, later('Sold to a new owner')], [/^Accepted the horse as its new owner$/, later('The new owner confirmed the sale')], [/^(Sale undone|Said that this horse was not sold to them)$/, later('The sale was undone')],
   [/^Approved the ownership claim/, later('Ownership claim approved'), true],

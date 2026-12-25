@@ -91,7 +91,7 @@ export async function link(t: Tx, me: Me, foal: Birth & { id: number }, role: 's
   const parent = p.add ? await p.add() : p.id
   if (parent === foal.id) throw new Say('A horse cannot be its own parent.')
   // A horse whose birth is not known could otherwise close a loop in the tree.
-  const [loop] = await t`with recursive up(id) as (select ${parent}::int union select g.parent_id from parentage g join up on g.foal_id = up.id) select 1 from up where id = ${foal.id}`
+  const [loop] = await t`with recursive up(id) as (select ${parent}::int union select g.parent_id from ways g join up on g.foal_id = up.id) select 1 from up where id = ${foal.id}`
   if (loop) throw new Say('{name} is already a descendant of this horse, so it cannot be its parent.', { name: p.name })
   const own = await owners(t, parent)
   let by = toAdmin ? null : role === 'sire' ? sireApprover(own, foal, covered) : damApprover(own, foal)

@@ -65,7 +65,7 @@ export async function editHorse(_: State, f: FormData) {
         const [v] = await t`select 1 from parentage where status = 'verified' and approver_id is distinct from ${me.id} and (foal_id = ${id} or parent_id = ${id})`
         if (v || h.dna === 'verified') throw new Say('This horse has verified records, so only admin can change its name or birth.')
       }
-      if (sex !== h.sex && (await t`select 1 from parentage where parent_id = ${id} and status <> 'rejected' union all select 1 from pregnancies where mare_id = ${id} or stallion_id = ${id} union all select 1 from coverings where status <> 'rejected' and (mare_id = ${id} or stallion_id = ${id})`).length) throw new Say('This horse already has foals or coverings, so a stallion or colt cannot become a mare or filly, or the other way round.')
+      if (sex !== h.sex && (await t`select 1 from parentage where parent_id = ${id} and status <> 'rejected' union all select 1 from gaps where ancestor_id = ${id} union all select 1 from pregnancies where mare_id = ${id} or stallion_id = ${id} union all select 1 from coverings where status <> 'rejected' and (mare_id = ${id} or stallion_id = ${id})`).length) throw new Say('This horse already has foals or coverings, so a stallion or colt cannot become a mare or filly, or the other way round.')
       const parents = await t<(Horse & { role: string; covered_on: string | null })[]>`select h.*, g.role, g.covered_on from parentage g join horse_now h on h.id = g.parent_id where g.foal_id = ${id} and g.status <> 'rejected'`
       const s = parents.find(p => p.role === 'sire') ?? null, d = parents.find(p => p.role === 'dam') ?? null
       const bad = parentProblem(b, s, d, s?.covered_on ?? null)
@@ -105,7 +105,7 @@ export async function removeHorse(_: State, f: FormData) {
       await t`select pg_advisory_xact_lock(1)`
       const h = await lockHorse(t, id)
       if (!canEdit(me, h) || f.get('sure') !== 'yes') throw new Say('Only the owner can do this.')
-      if ((await t`select 1 from parentage where parent_id = ${id} and status <> 'rejected' union all select 1 from pregnancies where stallion_id = ${id} union all select 1 from coverings where status = 'verified' and (mare_id = ${id} or stallion_id = ${id})`).length) throw new Say('This horse has foals or coverings in the register, so it cannot be removed.')
+      if ((await t`select 1 from parentage where parent_id = ${id} and status <> 'rejected' union all select 1 from gaps where ancestor_id = ${id} union all select 1 from pregnancies where stallion_id = ${id} union all select 1 from coverings where status = 'verified' and (mare_id = ${id} or stallion_id = ${id})`).length) throw new Say('This horse has foals or coverings in the register, so it cannot be removed.')
       const kept = await t<{ id: string; stored: boolean }[]>`select id, stored from files where horse_id = ${id}`
       await t`delete from horses where id = ${id}`
       await log(t, me, id, `Removed ${h.name}, born ${h.born ?? 'not known'}, owner ${h.owner_name ?? 'not known'}`)

@@ -1018,5 +1018,15 @@
  "{n} verified by the stallion owner": "ಗಂಡು ಕುದುರೆಯ ಮಾಲೀಕರು {n} ಖಚಿತಪಡಿಸಿದ್ದಾರೆ",
  "{n} years": "{n} ವರ್ಷ",
  "{stallion}: your covering request was accepted": "{stallion}: ನಿಮ್ಮ ಸಂಯೋಗದ ವಿನಂತಿಯನ್ನು ಒಪ್ಪಲಾಗಿದೆ",
- "{stallion}: your covering request was declined": "{stallion}: ನಿಮ್ಮ ಸಂಯೋಗದ ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಲಾಗಿದೆ"
+ "{stallion}: your covering request was declined": "{stallion}: ನಿಮ್ಮ ಸಂಯೋಗದ ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಲಾಗಿದೆ",
+ "Ancestor named: {name}": "ಪೂರ್ವಜರ ಹೆಸರು ಸೇರಿಸಲಾಗಿದೆ: {name}",
+ "Ancestor removed: {name}": "ಪೂರ್ವಜರನ್ನು ತೆಗೆಯಲಾಗಿದೆ: {name}",
+ "Sire not known?": "ತಂದೆ ಗೊತ್ತಿಲ್ಲವೇ?",
+ "Dam not known?": "ತಾಯಿ ಗೊತ್ತಿಲ್ಲವೇ?",
+ "Name the grandsire": "ಅಜ್ಜನ ಹೆಸರು ನೀಡಿ",
+ "Name the granddam": "ಅಜ್ಜಿಯ ಹೆಸರು ನೀಡಿ",
+ "You can still name the horses behind. The place between stays \"Not known\".": "ಹಿಂದಿನ ಕುದುರೆಗಳ ಹೆಸರನ್ನು ನೀವು ಇನ್ನೂ ನೀಡಬಹುದು. ನಡುವಿನ ಸ್ಥಾನ \"ಗೊತ್ತಿಲ್ಲ\" ಎಂದೇ ಇರುತ್ತದೆ.",
+ "The horse between stays \"Not known\" in the bloodline. When its name is found, add it there and this one moves behind it.": "ನಡುವಿನ ಕುದುರೆ ವಂಶಾವಳಿಯಲ್ಲಿ \"ಗೊತ್ತಿಲ್ಲ\" ಎಂದೇ ಇರುತ್ತದೆ. ಅದರ ಹೆಸರು ಸಿಕ್ಕಾಗ ಅಲ್ಲಿ ಸೇರಿಸಿ, ಆಗ ಇದು ಅದರ ಹಿಂದೆ ಹೋಗುತ್ತದೆ.",
+ "{name} is recorded as the parent now and will be taken out of this place.": "ಈಗ {name} ಪೋಷಕರಾಗಿ ದಾಖಲಾಗಿದೆ ಮತ್ತು ಈ ಸ್ಥಾನದಿಂದ ತೆಗೆಯಲಾಗುತ್ತದೆ.",
+ "{name} is too young to be this ancestor.": "ಈ ಪೂರ್ವಜರಾಗಲು {name} ವಯಸ್ಸು ಸಾಲದು."
 }

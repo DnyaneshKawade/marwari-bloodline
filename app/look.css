@@ -131,3 +131,6 @@ html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)){& .tabs [aria-current] span{fon
 @media(max-width:385px){html:not(:lang(en),:lang(ta),:lang(te),:lang(kn),:lang(ml)) .homehead .logo{font-size:15.5px}html:lang(ml) .tabs :is(a,button){font-size:10.5px}}
 @media(min-width:386px) and (max-width:440px){html:not(:lang(en),:lang(ta),:lang(te),:lang(kn),:lang(ml)) .homehead .logo{font-size:19.5px}}
 @media(max-width:440px){.top:has(.login) .logo{font-size:18px}html:not(:lang(en)) .top:has(.login) .logo{font-size:15px}html:lang(ml) .profile .proacts{flex-wrap:wrap}}
+
+/* A horse in the bloodline that nobody knows, with known ones behind it. */
+.kin.gap{display:grid;grid-template:none;align-content:center;justify-items:start;gap:2px;border-style:dashed;background:var(--soft);box-shadow:none}.kin.gap :is(b,small){grid-area:auto}.kin.gap b{color:var(--mute)}

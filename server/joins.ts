@@ -14,7 +14,7 @@ type Undo = {
   owners: { gone: Row[]; kept: Row[]; now: number[] }
   parents: { gone: Row[]; kept: Row[]; now: Row[] }
   dropped: Record<string, Row[]>
-  moved: { foals: [number, string][]; files: string[]; covers: string[]; /** Missing in joins made before photos had sides. */ sides?: [string, string][]; shows: number[]; reports: number[]; mares: number[]; asMare: number[]; asStallion: number[]; inFoal: boolean; open: string[]; /** Missing in older joins. */ videos?: number[]; posts?: number[] }
+  moved: { foals: [number, string][]; files: string[]; covers: string[]; /** Missing in joins made before photos had sides. */ sides?: [string, string][]; shows: number[]; reports: number[]; mares: number[]; asMare: number[]; asStallion: number[]; inFoal: boolean; open: string[]; /** Missing in older joins. */ videos?: number[]; posts?: number[]; /** Ancestors behind an unknown parent: those of the entry that went, those the other one took over, and the horses it stood behind. */ gaps?: { gone: Row[]; taken: string[]; behind: [number, string][] } }
 }
 const OPEN = ['transfers', 'sales', 'claims']
 
@@ -43,7 +43,7 @@ async function reask(t: Tx, horse: number) {
 }
 
 /** Is x among the ancestors of y? */
-const isAncestor = async (t: Tx, x: number, y: number) => (await t`with recursive up(id) as (select parent_id from parentage where foal_id = ${y} union select g.parent_id from parentage g join up on g.foal_id = up.id) select 1 from up where id = ${x}`).length > 0
+const isAncestor = async (t: Tx, x: number, y: number) => (await t`with recursive up(id) as (select parent_id from ways where foal_id = ${y} union select g.parent_id from ways g join up on g.foal_id = up.id) select 1 from up where id = ${x}`).length > 0
 
 /** Makes one horse of two. picks: for each line where both differ, the entry whose value stays. */
 export async function join(t: Tx, me: Me, kept: number, gone: number, picks: Record<string, Side>) {
@@ -79,6 +79,11 @@ export async function join(t: Tx, me: Me, kept: number, gone: number, picks: Rec
     await t`update parentage set foal_id = ${kept} where foal_id = ${gone} and role = ${role}`
   }
   moved.foals = (await t<{ foal_id: number; role: string }[]>`update parentage set parent_id = ${kept} where parent_id = ${gone} returning foal_id, role`).map(r => [r.foal_id, r.role])
+
+  // The ancestors behind an unknown parent go along where the horse that stays has nothing on that side.
+  const gaps = await rowsOf(t, 'gaps', t`foal_id = ${gone}`)
+  moved.gaps = { gone: gaps, taken: (await t<{ path: string }[]>`update gaps g set foal_id = ${kept} where foal_id = ${gone} and ancestor_id <> ${kept} and not exists (select 1 from ways w where w.foal_id = ${kept} and left(w.way, 1) = left(g.path, 1)) returning path`).map(r => r.path),
+    behind: (await t<{ foal_id: number; path: string }[]>`update gaps set ancestor_id = ${kept} where ancestor_id = ${gone} and foal_id <> ${kept} returning foal_id, path`).map(r => [r.foal_id, r.path]) }
 
   // Where both entries have the same show or covering, the confirmed one stays.
   const rank = t`(x.status = 'verified') desc, (x.status = 'pending') desc`
@@ -153,6 +158,10 @@ export async function unjoin(t: Tx, me: Me, id: number) {
   const m = u.moved
   for (const table of m.open) await t`update ${t(table)} set horse_id = ${gone} where horse_id = ${kept}`
   for (const [foal, role] of m.foals) await t`update parentage set parent_id = ${gone} where foal_id = ${foal} and role = ${role} and parent_id = ${kept}`
+
+  for (const path of m.gaps?.taken ?? []) await t`delete from gaps where foal_id = ${kept} and path = ${path}`
+  for (const [foal, path] of m.gaps?.behind ?? []) await t`update gaps set ancestor_id = ${gone} where foal_id = ${foal} and path = ${path} and ancestor_id = ${kept}`
+  for (const r of m.gaps?.gone ?? []) if ((await t`select 1 from horses where id = ${r.ancestor_id as number}`).length) await putBack(t, 'gaps', [r])
 
   // A parent may have been joined itself since then. One that is gone for good is left out.
   const real = async (rows: Row[]) => {

@@ -15,12 +15,14 @@ export const getHorse = cache(async (id: number): Promise<Horse | null> => {
 
 export const parentsOf = (ids: number[]) => ids.length ? db()<Link[]>`select g.*, case when p.role = 'admin' then 'admin' else p.name end as approver_name, p.phone is not null as approver_member from parentage g left join people p on p.id = g.approver_id where foal_id in ${db()(ids)}` : Promise.resolve([] as Link[])
 
-/** Ancestors by path: 's' is the sire, 'sd' the sire's dam. Goes back four generations in one query. */
-/** Ancestors, nearest first. Every generation can double the list, so ask only for as many as are used. */
+/** Ancestors by path, nearest first: 's' is the sire, 'sd' the sire's dam. Where one is not known, those behind it may still be here. Every generation can double the list, so ask only for as many as are used. */
 export const ancestorsOf = (id: number, generations = 4) => db()<Node[]>`with recursive up as (
-    select parent_id, status, left(role, 1) as path from parentage where foal_id = ${id}
-    union all select g.parent_id, g.status, up.path || left(g.role, 1) from up join parentage g on g.foal_id = up.parent_id where length(up.path) < ${generations} and up.status <> 'rejected')
+    select parent_id, status, way as path from ways where foal_id = ${id} and length(way) <= ${generations}
+    union all select g.parent_id, g.status, up.path || g.way from up join ways g on g.foal_id = up.parent_id where length(up.path || g.way) <= ${generations} and up.status <> 'rejected')
   select up.path, h.id, h.name, h.late, extract(year from h.born)::text as year, up.status, h.hold is not null as held, h.colour, case when h.hold is null then (select id from files where horse_id = h.id and kind = 'photo' order by cover desc, created_at desc limit 1) end as photo from up join horses h on h.id = up.parent_id order by length(up.path), up.path desc`
+
+/** Ancestors of this horse that are named behind a parent nobody knows. */
+export const gapsOf = (id: number) => db()<{ path: string; id: number; name: string; late: boolean; held: boolean }[]>`select w.way as path, h.id, h.name, h.late, h.hold is not null as held from ways w join horses h on h.id = w.parent_id where w.foal_id = ${id} and length(w.way) > 1 order by length(w.way), w.way desc`
 
 /** Foals, verified ones first. A popular stallion has hundreds, so only `most` are read; `of` and `sure` count them all. */
 export const foalsOf = (id: number, most: number, only?: 'male' | 'female' | Kind) => db()<(Horse & { link: Status; of: number; sure: number })[]>`select h.*, g.status as link, (count(*) over ())::int as of, (count(*) filter (where g.status = 'verified') over ())::int as sure from parentage g join horse_now h on h.id = g.foal_id

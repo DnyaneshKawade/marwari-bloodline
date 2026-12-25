@@ -1018,5 +1018,15 @@
  "{n} verified by the stallion owner": "ਨਰ ਘੋੜੇ ਦੇ ਮਾਲਕ ਨੇ {n} ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ",
  "{n} years": "{n} ਸਾਲ",
  "{stallion}: your covering request was accepted": "{stallion}: ਤੁਹਾਡੀ ਪ੍ਰਜਨਨ ਦੀ ਬੇਨਤੀ ਮਨਜ਼ੂਰ ਹੋ ਗਈ",
- "{stallion}: your covering request was declined": "{stallion}: ਤੁਹਾਡੀ ਪ੍ਰਜਨਨ ਦੀ ਬੇਨਤੀ ਨੂੰ ਮਨ੍ਹਾ ਕਰ ਦਿੱਤਾ ਗਿਆ"
+ "{stallion}: your covering request was declined": "{stallion}: ਤੁਹਾਡੀ ਪ੍ਰਜਨਨ ਦੀ ਬੇਨਤੀ ਨੂੰ ਮਨ੍ਹਾ ਕਰ ਦਿੱਤਾ ਗਿਆ",
+ "Ancestor named: {name}": "ਪੂਰਵਜ ਦਾ ਨਾਮ ਜੋੜਿਆ: {name}",
+ "Ancestor removed: {name}": "ਪੂਰਵਜ ਹਟਾਇਆ: {name}",
+ "Sire not known?": "ਪਿਤਾ ਦਾ ਪਤਾ ਨਹੀਂ?",
+ "Dam not known?": "ਮਾਂ ਦਾ ਪਤਾ ਨਹੀਂ?",
+ "Name the grandsire": "ਦਾਦੇ/ਨਾਨੇ ਦਾ ਨਾਮ ਦਿਓ",
+ "Name the granddam": "ਦਾਦੀ/ਨਾਨੀ ਦਾ ਨਾਮ ਦਿਓ",
+ "You can still name the horses behind. The place between stays \"Not known\".": "ਤੁਸੀਂ ਫਿਰ ਵੀ ਪਿਛਲੇ ਘੋੜਿਆਂ ਦੇ ਨਾਮ ਦੇ ਸਕਦੇ ਹੋ। ਵਿਚਕਾਰਲੀ ਥਾਂ \"ਪਤਾ ਨਹੀਂ\" ਰਹੇਗੀ।",
+ "The horse between stays \"Not known\" in the bloodline. When its name is found, add it there and this one moves behind it.": "ਵਿਚਕਾਰਲਾ ਘੋੜਾ ਵੰਸ਼ਾਵਲੀ ਵਿੱਚ \"ਪਤਾ ਨਹੀਂ\" ਰਹੇਗਾ। ਉਸਦਾ ਨਾਮ ਮਿਲਣ ਤੇ ਉੱਥੇ ਜੋੜੋ, ਫਿਰ ਇਹ ਉਸਦੇ ਪਿੱਛੇ ਚਲਾ ਜਾਵੇਗਾ।",
+ "{name} is recorded as the parent now and will be taken out of this place.": "ਹੁਣ {name} ਮਾਤਾ-ਪਿਤਾ ਵਜੋਂ ਦਰਜ ਹੈ ਅਤੇ ਇਸ ਥਾਂ ਤੋਂ ਹਟ ਜਾਵੇਗਾ।",
+ "{name} is too young to be this ancestor.": "{name} ਦੀ ਉਮਰ ਇਹ ਪੂਰਵਜ ਹੋਣ ਲਈ ਘੱਟ ਹੈ।"
 }

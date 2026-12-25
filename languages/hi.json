@@ -1018,5 +1018,15 @@
  "{n} verified by the stallion owner": "नर घोड़े के मालिक ने {n} की पुष्टि की",
  "{n} years": "{n} साल",
  "{stallion}: your covering request was accepted": "{stallion}: आपका प्रजनन अनुरोध स्वीकार हो गया",
- "{stallion}: your covering request was declined": "{stallion}: आपके प्रजनन अनुरोध को मना कर दिया गया"
+ "{stallion}: your covering request was declined": "{stallion}: आपके प्रजनन अनुरोध को मना कर दिया गया",
+ "Ancestor named: {name}": "पूर्वज का नाम जोड़ा: {name}",
+ "Ancestor removed: {name}": "पूर्वज हटाया: {name}",
+ "Sire not known?": "पिता का पता नहीं?",
+ "Dam not known?": "माँ का पता नहीं?",
+ "Name the grandsire": "दादा/नाना का नाम दें",
+ "Name the granddam": "दादी/नानी का नाम दें",
+ "You can still name the horses behind. The place between stays \"Not known\".": "आप पीछे के घोड़ों के नाम फिर भी दे सकते हैं। बीच की जगह \"पता नहीं\" रहेगी।",
+ "The horse between stays \"Not known\" in the bloodline. When its name is found, add it there and this one moves behind it.": "बीच का घोड़ा वंशावली में \"पता नहीं\" रहेगा। उसका नाम मिलने पर वहाँ जोड़ें, तब यह उसके पीछे चला जाएगा।",
+ "{name} is recorded as the parent now and will be taken out of this place.": "अभी {name} माता-पिता के रूप में दर्ज है और इस जगह से हट जाएगा।",
+ "{name} is too young to be this ancestor.": "{name} की उम्र यह पूर्वज होने के लिए कम है।"
 }

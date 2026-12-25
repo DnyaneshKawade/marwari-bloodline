@@ -1018,5 +1018,15 @@
  "{n} verified by the stallion owner": "మగ గుర్రం యజమాని {n} నిర్ధారించారు",
  "{n} years": "{n} సంవత్సరాలు",
  "{stallion}: your covering request was accepted": "{stallion}: మీ జత కలిపే అభ్యర్థన అంగీకరించబడింది",
- "{stallion}: your covering request was declined": "{stallion}: మీ జత కలిపే అభ్యర్థన నిరాకరించబడింది"
+ "{stallion}: your covering request was declined": "{stallion}: మీ జత కలిపే అభ్యర్థన నిరాకరించబడింది",
+ "Ancestor named: {name}": "పూర్వీకుల పేరు చేర్చారు: {name}",
+ "Ancestor removed: {name}": "పూర్వీకులను తీసివేశారు: {name}",
+ "Sire not known?": "తండ్రి తెలియదా?",
+ "Dam not known?": "తల్లి తెలియదా?",
+ "Name the grandsire": "తాత పేరు ఇవ్వండి",
+ "Name the granddam": "అమ్మమ్మ/నానమ్మ పేరు ఇవ్వండి",
+ "You can still name the horses behind. The place between stays \"Not known\".": "వెనుక ఉన్న గుర్రాల పేర్లను మీరు ఇంకా ఇవ్వవచ్చు. మధ్య స్థానం \"తెలియదు\" గానే ఉంటుంది.",
+ "The horse between stays \"Not known\" in the bloodline. When its name is found, add it there and this one moves behind it.": "మధ్య గుర్రం వంశావళిలో \"తెలియదు\" గానే ఉంటుంది. దాని పేరు దొరికినప్పుడు అక్కడ చేర్చండి, అప్పుడు ఇది దాని వెనుకకు వెళ్తుంది.",
+ "{name} is recorded as the parent now and will be taken out of this place.": "ఇప్పుడు {name} తల్లి/తండ్రిగా నమోదైంది, ఈ స్థానం నుండి తీసివేయబడుతుంది.",
+ "{name} is too young to be this ancestor.": "ఈ పూర్వీకులుగా ఉండటానికి {name} వయస్సు సరిపోదు."
 }

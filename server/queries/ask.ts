@@ -233,12 +233,14 @@ async function search(w: Wish, hi: boolean, skip: number, lost: string[] = [], o
   if (missing) say.push(hi ? `Jin ghodon ${(charge || price) && !old && !tall ? 'ka' : 'ki'} ${missing} record mein nahi hai, wo ismein nahi hain.` : `Horses without a recorded ${missing} are not in this list.`)
   return { hinglish: hi, say: say.map(cap), rows: found.rows.map(h => horseRow(h, shown(h, w, hi, facts))), list: true, ...(found.count > skip + SHOWN && { next: skip + SHOWN }) }
 }
+/** In a walk down from a horse: whether a grandfoal comes through a son or a daughter, also where that one is not known. */
+const byChild = () => db()`case when d.depth + length(g.way) < 2 or d.depth > 1 then d.role when substr(g.way, length(g.way) - 1 + d.depth, 1) = 's' then 'sire' else 'dam' end`
 /** Every relative that the end of a question asks for. */
 async function relativesOf(id: number, end: Exclude<End, { do: 'tree' }>): Promise<number[]> {
   const sql = db(), sex = end.sex ?? null, depth = end.do === 'grandfoals' ? end.great ? 3 : 2 : 1
   if (end.do === 'siblings') return (await siblingsOf(id, sex)).filter(r => !end.only || (end.only === 'full') === (r.shared === 2)).map(r => r.id)
   return (await sql<{ id: number }[]>`with recursive down(id, depth, role) as (select ${id}::int, 0, '' union
-      select g.foal_id, d.depth + 1, case when d.depth = 1 then g.role else d.role end from down d join parentage g on g.parent_id = d.id and g.status <> 'rejected' join horses c on c.id = g.foal_id and c.hold is null where d.depth < ${depth})
+      select g.foal_id, d.depth + length(g.way), ${byChild()} from down d join ways g on g.parent_id = d.id and g.status <> 'rejected' join horses c on c.id = g.foal_id and c.hold is null where d.depth + length(g.way) <= ${depth})
     select f.id from horses f where f.id in (select id from down where depth = ${depth} and (${end.do === 'grandfoals' ? end.via ?? null : null}::text is null or role = ${end.do === 'grandfoals' ? end.via ?? null : null})) and (${sex}::text is null or f.sex = ${sex})`).map(r => r.id)
 }
 /** "Sultan ke bachchon", "the foals of Sultan". */
@@ -284,7 +286,7 @@ async function finish(out: Answer, h: Found, called: string, end: End, hi: boole
     if (n > rows.length) out.more = `/horse/${h.id}?foals=all#results`
   } else if (end.do === 'grandfoals') {
     const picked = await db()<{ id: number; of: number }[]>`with recursive down(id, depth, role) as (select ${h.id}::int, 0, '' union
-        select g.foal_id, d.depth + 1, case when d.depth = 1 then g.role else d.role end from down d join parentage g on g.parent_id = d.id and g.status <> 'rejected' join horses c on c.id = g.foal_id and c.hold is null where d.depth < ${end.great ? 3 : 2})
+        select g.foal_id, d.depth + length(g.way), ${byChild()} from down d join ways g on g.parent_id = d.id and g.status <> 'rejected' join horses c on c.id = g.foal_id and c.hold is null where d.depth + length(g.way) <= ${end.great ? 3 : 2})
       select f.id, (count(*) over ())::int as of from horses f where f.id in (select id from down where depth = ${end.great ? 3 : 2} and (${end.via ?? null}::text is null or role = ${end.via ?? null})) and (${end.sex ?? null}::text is null or f.sex = ${end.sex ?? null}) order by f.born desc nulls last, f.id desc limit ${SHOWN}`
     const n = picked[0]?.of ?? 0, rows = await byIds(picked.map(x => x.id))
     const en = `${end.great ? 'great-' : ''}grand${end.sex === 'male' ? 'son' : end.sex === 'female' ? 'daughter' : 'foal'}${n === 1 ? '' : 's'}`, through = end.via ? ` through ${end.via === 'sire' ? 'sons' : 'daughters'}` : ''

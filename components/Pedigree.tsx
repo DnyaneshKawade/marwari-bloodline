@@ -34,7 +34,7 @@ export function Pedigree({ id, name, nodes, edit, seeHeld, login }: { id: number
     look.observe(el); look.observe(el.firstElementChild!)
     return () => look.disconnect()
   }, [box, gens])
-  const by = new Map(nodes.map(n => [n.path, n]))
+  const by = new Map(nodes.map(n => [n.path, n])), before = new Set(nodes.flatMap(n => [...n.path].map((_, i) => n.path.slice(0, i))))
   // The last ancestor of each branch gets one row, and everyone before it spans the rows of its own
   // ancestors, so ancestors that are not recorded leave no empty space.
   const places: { path: string; row: number; span: number }[] = []
@@ -42,7 +42,8 @@ export function Pedigree({ id, name, nodes, edit, seeHeld, login }: { id: number
   const walk = (path: string) => {
     const place = { path, row: rows + 1, span: 1 }, n = by.get(path)
     places.push(place)
-    const open = n && path.length < gens && n.status !== 'rejected' && (!n.held || seeHeld) && (by.has(path + 's') || by.has(path + 'd'))
+    // One that is not known has no card of its own, but those behind it may be known.
+    const open = path.length < gens && (!n || n.status !== 'rejected' && (!n.held || seeHeld)) && before.has(path)
     if (open) { walk(path + 's'); walk(path + 'd') } else rows++
     place.span = rows + 1 - place.row
   }
@@ -59,6 +60,10 @@ export function Pedigree({ id, name, nodes, edit, seeHeld, login }: { id: number
         <button type="button" aria-label={t('Zoom in')} disabled={zoom >= MOST} onClick={() => zoomTo(zoom * STEP)}><Icon name="plus" size={20} /></button></div> : null}</div>
     <div ref={box} className={large || zoom > least ? 'scroll wide' : 'scroll'} tabIndex={0} role="group" aria-label={t('Bloodline of {name}. Scrolls sideways.', { name })}><ul className="tree" style={{ '--z': zoom, '--deep': Math.max(START, cols) / START, '--cols': cols, gridTemplateColumns: cols < 3 ? `repeat(${cols}, minmax(0, 1fr))` : `repeat(${cols - 1}, minmax(0, 0.9fr)) minmax(0, 1.15fr)` } as CSSProperties}>{places.map(({ path: p, row, span }) => {
       const n = by.get(p), role = p.at(-1) === 's' ? 'Sire' : 'Dam', cls = `node ${p.at(-1)} ${p.length === 1 ? 'first' : ''}`, at = { gridColumn: p.length, gridRow: `${row} / span ${span}` }
+      // Only this horse's own gaps are filled here, those further back on the page of the horse they belong to.
+      const own = edit && ![...p].some((_, i) => i > 0 && by.has(p.slice(0, i))), fill = p.length === 1 ? `/horse/${id}/parent/${role.toLowerCase()}` : `/horse/${id}/behind/${p}`
+      if (!n && before.has(p)) { const inside = <><b>{t('Not known')}</b><small className="rel">{ancestorName(t, p)}</small>{own ? <small className="unsure">{t(role === 'Sire' ? 'Add sire' : 'Add dam')}</small> : null}</>; return <li key={p} className={cls} style={at}>{own ? <Link className="kin gap" href={fill}>{inside}</Link> : <span className="kin gap">{inside}</span>}</li> }
+      if (!n && own && p.length > 1 && p.length < 5) return <li key={p} className={cls} style={at}><Link className="empty add" href={fill}><Icon name="plus" size={18} />{t(role === 'Sire' ? 'Add sire' : 'Add dam')}</Link></li>
       if (!n) return <li key={p} className={cls} style={at}>{edit && p.length === 1 ? <Link className="empty add" href={`/horse/${id}/parent/${role.toLowerCase()}`}><Icon name="plus" size={18} />{t(role === 'Sire' ? 'Add sire' : 'Add dam')}</Link> : <span className="empty">{t(role === 'Sire' ? 'Sire not recorded' : 'Dam not recorded')}</span>}</li>
       const sure = n.status === 'verified', shut = n.held && !seeHeld, look = `kin ${shape(span)}`
       const body = <><span className="kinpic"><Portrait h={n} thumb /></span><b>{called(n, t)}</b><small className="rel"><span>{ancestorName(t, p)}</span>{n.year ? <span className="yr">{n.year}</span> : null}</small>

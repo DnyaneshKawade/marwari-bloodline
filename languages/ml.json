@@ -1018,5 +1018,15 @@
  "{n} verified by the stallion owner": "ആൺകുതിരയുടെ ഉടമ {n} സ്ഥിരീകരിച്ചു",
  "{n} years": "{n} വർഷം",
  "{stallion}: your covering request was accepted": "{stallion}: നിങ്ങളുടെ ഇണചേർക്കൽ അഭ്യർത്ഥന സ്വീകരിച്ചു",
- "{stallion}: your covering request was declined": "{stallion}: നിങ്ങളുടെ ഇണചേർക്കൽ അഭ്യർത്ഥന നിരസിച്ചു"
+ "{stallion}: your covering request was declined": "{stallion}: നിങ്ങളുടെ ഇണചേർക്കൽ അഭ്യർത്ഥന നിരസിച്ചു",
+ "Ancestor named: {name}": "പൂർവ്വികന്റെ പേര് ചേർത്തു: {name}",
+ "Ancestor removed: {name}": "പൂർവ്വികനെ നീക്കി: {name}",
+ "Sire not known?": "അച്ഛനെ അറിയില്ലേ?",
+ "Dam not known?": "അമ്മയെ അറിയില്ലേ?",
+ "Name the grandsire": "മുത്തച്ഛന്റെ പേര് നൽകുക",
+ "Name the granddam": "മുത്തശ്ശിയുടെ പേര് നൽകുക",
+ "You can still name the horses behind. The place between stays \"Not known\".": "പിന്നിലുള്ള കുതിരകളുടെ പേര് ഇപ്പോഴും നൽകാം. ഇടയിലുള്ള സ്ഥാനം \"അറിയില്ല\" ആയി തുടരും.",
+ "The horse between stays \"Not known\" in the bloodline. When its name is found, add it there and this one moves behind it.": "ഇടയിലുള്ള കുതിര വംശാവലിയിൽ \"അറിയില്ല\" ആയി തുടരും. അതിന്റെ പേര് കിട്ടുമ്പോൾ അവിടെ ചേർക്കുക, അപ്പോൾ ഇത് അതിന്റെ പിന്നിലേക്ക് മാറും.",
+ "{name} is recorded as the parent now and will be taken out of this place.": "ഇപ്പോൾ {name} മാതാപിതാക്കളായി രേഖപ്പെടുത്തിയിട്ടുണ്ട്, ഈ സ്ഥാനത്തുനിന്ന് നീക്കും.",
+ "{name} is too young to be this ancestor.": "ഈ പൂർവ്വികനാകാൻ {name} എന്നതിന് പ്രായം പോരാ."
 }
