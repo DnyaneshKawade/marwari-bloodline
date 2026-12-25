@@ -303,7 +303,7 @@ button,.btn,.ghost{border-radius:24px;transition:scale .25s var(--spring),backgr
 .searchbar{border-radius:30px;background:var(--soft);box-shadow:none;padding-left:20px}.searchbar button:not(.mic){border-radius:24px}
 .card .pic,.tile{transform:translateZ(0)}.card .pic{border-radius:20px}.savemark{transition:scale .3s var(--spring)}.savemark:active{scale:.8}.savemark.saved{animation:pop .35s var(--spring)}@keyframes pop{0%{scale:.7}}
 .jump.fit{gap:0}.jump.fit a{flex:1 0 auto;justify-content:center}
-@media(max-width:859px){.top .account{display:none}.jump.fit{padding-inline:6px}.jump.fit a{padding-inline:5px;font-size:15px}.jump.fit:has(a:nth-child(7)) a{padding-inline:3px;font-size:13.5px}
+@media(max-width:859px){.top .account{display:none}.jump.fit{padding-inline:6px}.jump.fit a{padding-inline:5px;font-size:15px}.jump.fit:has(a:nth-child(7)) a{padding-inline:3px;font-size:14px}
 .tabs :is(a,button)>.icon{box-sizing:content-box;padding:3px 16px;border-radius:16px;transition:background .2s,scale .3s var(--spring)}.tabs [aria-current]>.icon{background:light-dark(#f8e3e1,#4a1f1c)}.tabs :is(a,button):active{scale:1}.tabs :is(a,button):active>.icon{scale:.86}.tabs a.main .icon{box-sizing:border-box;width:52px;height:29px;border-radius:15px;padding:2px}.tabs a.main[aria-current]>.icon{background:var(--btn)}}
 
 /* Letters of a farm without a photo */
@@ -316,7 +316,7 @@ button,.btn,.ghost{border-radius:24px;transition:scale .25s var(--spring),backgr
 .farmrow .face{width:66px;height:66px;border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--line);margin:3px}.farmrow .fresh .face{box-shadow:0 0 0 3px var(--hot)}.farmrow .fresh{font-weight:600}.farmrow .plus{background:var(--soft);color:var(--hot)}
 .shelf{gap:12px;scroll-snap-type:x proximity;padding-block:2px 6px}.shelf>li{flex:0 0 clamp(150px,41vw,210px);scroll-snap-align:start}.shelf .cardtext b{font-size:17px;overflow-wrap:anywhere}.shelf .cardtext>span{font-size:15px}
 @media(min-width:860px){.home{max-width:796px}.home>:is(.search,.row,.door,section),.home .todos{max-width:none}:is(.farmrow,.shelf){margin-inline:0;padding-inline:4px;scroll-padding-inline:4px}}
-.door{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px;min-height:300px;padding:20px;border-radius:28px;overflow:hidden;color:#fff;text-decoration:none;background:radial-gradient(90% 70% at 50% 34%,#a8643a,#4a1a1a 62%,#1c0c0c);box-shadow:var(--lift);transition:scale .25s var(--spring);isolation:isolate}.door:active{scale:.98}
+.door{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px;min-height:300px;padding:20px;border-radius:28px;overflow:hidden;color:#fff;text-decoration:none;background:radial-gradient(90% 70% at 50% 34%,#d79a63,#8a4226 48%,#2c1010);box-shadow:var(--lift);transition:scale .25s var(--spring);isolation:isolate}.door:active{scale:.98}
 .doorpic{position:absolute;inset:0;z-index:-1}.doorpic img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}.doorpic .model{background:none;padding:14px 12% 84px!important}.doorpic::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#140808e6 75%)}
 .doortext{display:grid;gap:2px;line-height:1.25}.doortext b{font-size:27px;line-height:1.1;letter-spacing:-.015em}.go{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#fff;color:#5a0f1a}
 @media(min-width:860px){.door{max-width:680px;min-height:340px}}
@@ -324,11 +324,37 @@ button,.btn,.ghost{border-radius:24px;transition:scale .25s var(--spring),backgr
 /* Discover: one horse on each screen, always dark so that the horse stands out */
 html:has(.discover){color-scheme:dark;scroll-snap-type:y mandatory;scroll-padding-top:calc(62px + env(safe-area-inset-top,0px))}body:has(.discover) footer{display:none}
 .discover{--tall:calc(100svh - 62px - 64px - env(safe-area-inset-top,0px) - var(--safe));padding-bottom:calc(64px + var(--safe));max-width:560px;margin-inline:auto}.reels>li{position:relative;height:var(--tall);min-height:420px;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;isolation:isolate;background:#120a0a;color:#fff;contain:strict}
-.reels .painted{background:radial-gradient(75% 46% at 50% 38%,#9c6440,#46211c 60%,#120a0a)}.haze{position:absolute;inset:-40px;z-index:-1}.haze img{width:100%;height:100%;object-fit:cover;filter:blur(26px) brightness(.5)}
+.reels .painted{background:radial-gradient(80% 48% at 50% 38%,#d79a63,#7a3a24 46%,#120a0a)}.haze{position:absolute;inset:-40px;z-index:-1}.haze img{width:100%;height:100%;object-fit:cover;filter:blur(26px) brightness(.5)}
 .reel{position:absolute;inset:0;color:inherit;text-decoration:none}.reelpic{position:absolute;inset:0 0 130px}.reelpic img{width:100%;height:100%;object-fit:contain}.reelpic .model{background:none;padding:6% 5%}
 .reeltext{position:absolute;inset:auto 0 0;display:grid;justify-items:start;gap:3px;padding:80px 92px 22px 20px;background:linear-gradient(transparent,#0c0606e6 45%);line-height:1.3}.reeltext>b{font-size:32px;line-height:1.08;letter-spacing:-.015em;overflow-wrap:anywhere}.reeltext .marks{margin-top:8px}.why{margin-bottom:4px;padding:5px 12px;border-radius:99px;background:#fff;color:#5a0f1a;font-weight:600;font-size:15px}
-.rail{position:absolute;right:14px;bottom:24px;display:grid;gap:14px;justify-items:center}.rail .savemark{position:static;width:54px;height:54px;min-height:54px;background:#4a2c28;color:#fff}.rail .savemark.saved{background:#fff;color:#8c1826}.rail a{display:grid;justify-items:center;gap:4px;color:#fff;text-decoration:none;font-size:13px;font-weight:600;max-width:78px;text-align:center;overflow-wrap:anywhere}.rail a .icon{box-sizing:content-box;padding:16px;border-radius:50%;background:#4a2c28}
+.rail{position:absolute;right:14px;bottom:24px;display:grid;gap:14px;justify-items:center}.rail .savemark{position:static;width:54px;height:54px;min-height:54px;background:#4a2c28;color:#fff}.rail .savemark.saved{background:#fff;color:#8c1826}.rail a{display:grid;justify-items:center;gap:4px;color:#fff;text-decoration:none;font-size:14px;font-weight:600;max-width:78px;text-align:center;overflow-wrap:anywhere}.rail a .icon{box-sizing:content-box;padding:16px;border-radius:50%;background:#4a2c28}
 .reels .reelend{display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center}.reelend>.icon{color:var(--yes)}.reelend .row{justify-content:center}.discover .pager{margin:0;height:1px;overflow:hidden}
 @media(min-width:860px){.discover{--tall:calc(100svh - 62px);padding-bottom:0}.reels>li{border-radius:28px}}
 /* On a tinted ground the search box is white, or nobody would see where it is. */
 :is(.panel,.ask,.party,.welcome) .searchbar{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}:is(.panel,.ask,.party,.welcome) .searchbar:focus-within{box-shadow:inset 0 0 0 3px var(--hot)}
+
+/* Every page (specs/0068). One rhythm: 24 above the title, 32 between parts, 14 inside a part. */
+body{display:flex;flex-direction:column;min-height:100svh}main{flex:1 0 auto;width:100%}
+h1{font-size:clamp(32px,6vw,52px)}.page{padding-block:24px 48px}.page>section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+footer{background:var(--soft);color:var(--mute);border-top:1px solid var(--line);font-size:16px}footer a{color:var(--ink);display:inline-flex;align-items:center;min-height:44px}footer .row{gap:4px 20px}
+.blank>.icon,.blank.small>svg{color:var(--hot)}.blank.small{padding:28px 20px;border-radius:var(--r);background:var(--soft)}.blank.small p{max-width:34ch}
+.page.ask{background:none;border-radius:0;padding:24px 18px 48px}.marks .mark:is(a){min-height:44px;border-radius:14px}.marks .mark{border-radius:14px}
+.seg label,input,select,textarea{border-radius:16px}.seg label:has(:checked){background:light-dark(#f8e3e1,#4a1f1c);box-shadow:inset 0 0 0 2.5px var(--hot)}
+/* The horse across the page, its name on the picture, the numbers below */
+.stage{display:block}.stagepic{position:relative;margin:-24px -18px 0;overflow:hidden;border-radius:0 0 28px 28px;isolation:isolate}
+.protop.stage .face{display:block;width:100%;height:auto;aspect-ratio:1/.94;margin:0;border:0;border-radius:0;box-shadow:none;background:var(--sand) 50% 25%/cover}.stage .face img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.stage .face.painted{background:radial-gradient(80% 66% at 50% 42%,#d79a63,#8a4226 48%,#2c1010)}.stage .face .model{object-fit:contain;background:none;padding:14px 10% 78px!important}
+.stage .proname{position:absolute;inset:auto 0 0;align-items:flex-end;padding:72px 18px 16px;background:linear-gradient(transparent,#140808d9 62%);color:#fff;pointer-events:none}.stage .proname>*{pointer-events:auto}.stage .proname :is(p,.as-h1){color:#fff!important}.stage .proname :is(h1,.as-h1){font-size:clamp(32px,5vw,48px);line-height:1.08;color:#fff}
+.stage .signs .round{background:#fff;color:#2a1210;box-shadow:none}
+.protop.stage ul{max-width:none;margin-top:12px;gap:0}.protop.stage li{flex:1 1 0}.protop.stage li+li{border-left:1px solid var(--line)}.protop.stage li>a{display:grid;justify-items:center;width:100%;color:inherit;text-decoration:none;min-height:48px;gap:2px}
+@media(min-width:860px){.stagepic{margin:0;border-radius:28px}.protop.stage .face{aspect-ratio:auto;height:min(54vh,480px)}.stage .proname{padding-inline:28px}
+/* A wide screen would cut the ears off, so the whole photo stands on its own blurred copy. */
+.stage .face:not(.painted){position:relative;overflow:hidden}.stage .face:not(.painted)::before{content:'';position:absolute;inset:-40px;background:inherit;filter:blur(28px) brightness(.72)}.stage .face:not(.painted) img{position:relative;object-fit:contain}}
+/* The tools of a horse, two in a row */
+.edittools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.edittools>*{justify-content:flex-start;padding-inline:16px;line-height:1.2;min-height:56px;text-align:left}
+/* Log in and Register: the horse says where you are. */
+.enter{max-width:496px;padding-top:36px}.enter>img{justify-self:center}.enter>h1{text-align:center}
+.stage .signs .saved .icon,.rail .saved .icon{color:#8c1826}
+.saved-note{margin-bottom:14px}.panel .two{row-gap:20px}.enter .hint,.enter .oldway>summary{text-align:center}.enter .oldway>summary{justify-content:center}
+/* What a visitor sees of a horse starts with the same picture across the page. */
+@media(max-width:859px){.short.page{padding-top:0}.short .clearpic{border-radius:0 0 28px 28px;overflow:hidden}}
