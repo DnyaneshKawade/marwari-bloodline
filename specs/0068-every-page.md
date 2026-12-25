@@ -16,15 +16,19 @@ Task: #182. Follows `0067`. DK asked for a template of each page, with layout, c
 
 DK asked for the glass look of the new iPhones (2026-12-25). Glass is used only on what floats: the top bar, the bottom bar, which is now a rounded bar standing free of the edges, and the round buttons on photos. Names, bloodlines, details and forms stay on solid ground, because Apple's own glass was called hard to read and got a control to tone it down. The ground of the glass is 78% solid. A phone that asks for less transparency, or that cannot blur, gets solid bars.
 
-## Measures
+## The look
 
-| What | Value |
-| --- | --- |
-| Main colour, gold, green, ground | `#8c1826`, `#c9973f`, `#07694a`, white or `#161110` in the dark |
-| Panel | `#f7f3ef`, dark `#241c1a` |
-| Letters | Anek, 17 for text, 14 at least except in the bloodline tree, 32 for titles |
-| Round corners | 24 buttons, 22 panels, 16 fields, 28 large pictures |
-| Buttons and links to press | 44 or more high, 48 for buttons |
+DK asked to change the overall look by applying all studies (2026-12-25). Three looks were shown: Royal Night, Living Glass and Gallery. Built is the one Claude recommends, until DK chooses: Living Glass for everybody, and Royal Night where the phone is set to dark. Light is easier to read for most people, older ones too, and dark should be offered but not be the default (nngroup.com/articles/dark-mode).
+
+| What | By day | At night |
+| --- | --- | --- |
+| Ground | `#fdf1ea` with soft peach and rose light | `#0f0c15` with maroon and blue light |
+| Main button | maroon to rust, white letters | gold, dark letters |
+| Boxes | white, 85% solid, with a bright edge | white, 8%, with a bright edge |
+| Verified | `#07694a` | `#7be3b8` |
+| Letters | Anek, 17 for text, 14 at least except in the bloodline tree, 32 for titles | the same |
+| Round corners | 24 buttons, 26 boxes, 16 fields, 32 large pictures | the same |
+| To press | 44 or more high, 48 for buttons | the same |
 
 ## Database
 
