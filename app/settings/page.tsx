@@ -17,6 +17,7 @@ import { mailReady } from '@/server/mail'
 import { onlyPasswords } from '@/server/ways'
 import { needMember } from '@/server/page'
 import { databaseBytes } from '@/server/queries/admin'
+import { isOn } from '@/server/queries/features'
 import { looksAt } from '@/server/queries/log'
 import { notifyChoice } from '@/server/queries/notify'
 import { ownDetails } from '@/server/queries/people'
@@ -26,7 +27,7 @@ const Row = ({ href, icon, name, children }: { href: string; icon: IconName; nam
 
 /** Everything about the member in one place. Long forms have their own page; short ones open here. */
 export default async function Settings({ searchParams }: { searchParams: Promise<{ google?: string | string[]; email?: string | string[] }> }) {
-  const { google, email } = await searchParams, me = await needMember(), [t, { language }, p, looks, choice, { publicKey }, bytes] = await Promise.all([getT(), getWords(), ownDetails(me.id), looksAt(me.id), notifyChoice(me), pushKey(), me.role === 'admin' ? databaseBytes() : null])
+  const { google, email } = await searchParams, me = await needMember(), [t, { language }, p, looks, choice, { publicKey }, bytes, levels] = await Promise.all([getT(), getWords(), ownDetails(me.id), looksAt(me.id), notifyChoice(me), pushKey(), me.role === 'admin' ? databaseBytes() : null, isOn('levels')])
   return <div className="w page settings"><h1>{t('Settings')}</h1>
     <Link className="me" href={`/farm/${me.id}`}><span className="shot">{p.photo ?
       // eslint-disable-next-line @next/next/no-img-element
@@ -46,7 +47,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         {p.password ? <label>{t('Your present password')}<input name="old" type="password" autoComplete="current-password" required maxLength={200} /></label> : null}
         <label>{t('New password, at least 8 characters')}<input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={200} /></label><div><button>{t('Save')}</button></div></Form></details>}</section>
     {looks.length ? <section><h2>{t('Help from admin')}</h2><p>{t('Admin opened your account to help you. They could look, but not change anything.')}</p><ul className="looks">{looks.map(x => <li key={x.id}><b>{showDate(new Date(+x.started_at + 198e5).toISOString().slice(0, 10))}</b> {x.reason}</li>)}</ul></section> : null}
-    <section><h2>{t('More')}</h2><ul className="rows">{me.status === 'active' && me.role !== 'admin' ? <Row href="/level" icon="award" name={t('My level and badges')} /> : null}{me.look ? null : <Row href="/saved" icon="bookmark" name={t('Saved horses')}>{t('Only you can see this.')}</Row>}{me.look ? null : <Row href="/blocked" icon="lock" name={t('Blocked members')} />}{me.status === 'active' ? <Row href="/requests" icon="chat" name={t('Covering requests')} /> : null}<Row href="/following" icon="list" name={t('New at the farms you follow')} /><Row href="/farms" icon="farm" name={t('Stud farms')} /><Row href="/fairs" icon="calendar" name={t('Fairs and shows')} />{bytes === null ? null : <Row href="/admin" icon="home" name="Admin">{percentUsed(bytes) >= WARN_AT ? `The free storage is ${percentUsed(bytes)}% full` : 'What is waiting, and is the site well'}</Row>}{me.role === 'admin' ? <Row href="/members" icon="user" name={t('Members')} /> : null}{me.role === 'admin' ? <Row href="/duplicates" icon="list" name="Duplicate horses" /> : null}{me.role === 'admin' ? <Row href="/log" icon="edit" name="Activity log" /> : null}<Row href="/terms" icon="lock" name={t('Terms and complaints')} /><Row href="/privacy" icon="lock" name={t('Privacy')} /></ul></section>
+    <section><h2>{t('More')}</h2><ul className="rows">{levels && me.status === 'active' && me.role !== 'admin' ? <Row href="/level" icon="award" name={t('My level and badges')} /> : null}{me.look ? null : <Row href="/saved" icon="bookmark" name={t('Saved horses')}>{t('Only you can see this.')}</Row>}{me.look ? null : <Row href="/blocked" icon="lock" name={t('Blocked members')} />}{me.status === 'active' ? <Row href="/requests" icon="chat" name={t('Covering requests')} /> : null}<Row href="/following" icon="list" name={t('New at the farms you follow')} /><Row href="/farms" icon="farm" name={t('Stud farms')} /><Row href="/fairs" icon="calendar" name={t('Fairs and shows')} />{bytes === null ? null : <Row href="/admin" icon="home" name="Admin">{percentUsed(bytes) >= WARN_AT ? `The free storage is ${percentUsed(bytes)}% full` : 'What is waiting, and is the site well'}</Row>}{me.role === 'admin' ? <Row href="/members" icon="user" name={t('Members')} /> : null}{me.role === 'admin' ? <Row href="/duplicates" icon="list" name="Duplicate horses" /> : null}{me.role === 'admin' ? <Row href="/log" icon="edit" name="Activity log" /> : null}<Row href="/terms" icon="lock" name={t('Terms and complaints')} /><Row href="/privacy" icon="lock" name={t('Privacy')} /></ul></section>
     {me.look || me.role === 'admin' ? null : <p><Link className="hint" href="/delete-account">{t('Delete my account')}</Link></p>}
     <form action={logout}><button className="quiet">{t('Log out')}</button></form></div>
 }

@@ -16,7 +16,9 @@ const GAPS = 3
 export default async function Level() {
   const me = await needMember()
   if (me.role === 'admin' || me.status !== 'active') redirect('/settings')
-  const [t, work, gaps] = await Promise.all([getT(), workOf(me.id), gapsOf(me.id, GAPS)]), now = levelOf(pointsOf(work))
+  const [t, work, gaps] = await Promise.all([getT(), workOf(me.id), gapsOf(me.id, GAPS)])
+  if (!work) redirect('/settings')
+  const now = levelOf(pointsOf(work))
   if (!me.look) await noteLevel(me.id, now.at)
   return <div className="w page levelpage"><h1>{t('My level and badges')}</h1><section className="panel"><LevelBar work={work} /></section>
     <section><h2>{t('What you can do next')}</h2><ul className="todos">{gaps.map(g => <li key={g.id}><Link href={g.photo ? `/horse/${g.id}/edit` : `/horse/${g.id}/edit#photos`} prefetch={false}><Icon name="edit" /><span><b>{called(g, t)}</b><small>{t(g.photo ? 'Add the birth date, sire and dam' : 'Add a photo')}</small></span><Icon name="next" size={20} /></Link></li>)}

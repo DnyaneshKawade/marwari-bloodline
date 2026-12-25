@@ -915,6 +915,10 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
   await virat.go('/'); check('and it is told once', await virat.p.locator('.todos a[href="/level"]').count() === 0)
   await guest.go(farmPage); check('others see the level, not the points', await guest.p.locator('.levelchip').count() === 1 && await guest.p.locator('.levelbar').count() === 0); await guest.p.locator('.level summary').click(); check('and that it is no check', (await guest.main()).includes('It is not a check of the farm or its horses.'))
   await virat.go(farmPage); check('the member sees the way to the next', await virat.p.locator('.levelbar').count() === 1); await admin.go('/level'); check('admin has no level', new URL(admin.p.url()).pathname === '/settings')
+  const turn = async word => { await admin.go('/admin'); await admin.p.locator('#features').getByRole('button', { name: word }).click(); await admin.p.locator('#features').getByRole('button', { name: word === 'Turn off' ? 'Turn on' : 'Turn off' }).waitFor() }
+  await turn('Turn off'); await guest.go(farmPage); await virat.go(farmPage); check('admin turns levels off for everybody', await guest.p.locator('.levelchip').count() === 0 && await virat.p.locator('.levelchip, .levelbar').count() === 0)
+  await virat.go('/settings'); check('and their link goes', await virat.p.locator('a[href="/level"]').count() === 0); await virat.go('/level'); check('and their page', new URL(virat.p.url()).pathname === '/settings')
+  await turn('Turn on'); await guest.go(farmPage); check('and on again', await guest.p.locator('.levelchip').count() === 1)
   await out.go(farmPage); check('a visitor is not shown it', await out.p.locator('.levelchip').count() === 0); await out.go('/level'); check('and the page needs a login', out.p.url().includes('/login')) }
 
 // Languages
