@@ -129,4 +129,4 @@ html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)){& .tabs [aria-current] span{fon
   @media(max-width:385px){.profile .proacts{flex-wrap:wrap;gap:8px} .tabs [aria-current]{font-weight:500;letter-spacing:-.03em}}}
 @media(max-width:385px){html:not(:lang(en),:lang(ta),:lang(te),:lang(kn),:lang(ml)) .homehead .logo{font-size:15.5px}html:lang(ml) .tabs :is(a,button){font-size:10.5px}}
 @media(min-width:386px) and (max-width:440px){html:not(:lang(en),:lang(ta),:lang(te),:lang(kn),:lang(ml)) .homehead .logo{font-size:19.5px}}
-@media(max-width:440px){.top:has(.login) .logo{font-size:18px}html:lang(ml) .profile .proacts{flex-wrap:wrap}}
+@media(max-width:440px){.top:has(.login) .logo{font-size:18px}html:not(:lang(en)) .top:has(.login) .logo{font-size:15px}html:lang(ml) .profile .proacts{flex-wrap:wrap}}
