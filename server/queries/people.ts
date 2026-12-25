@@ -3,7 +3,7 @@ import type { Person } from '../../domain/types'
 import { db } from '../db'
 
 export const getPerson = async (id: number): Promise<Person | null> => Number.isInteger(id) && id > 0 && id <= 2147483647
-  ? (await db()<Person[]>`select id, name, farm, place, phone is not null as member, case when status = 'active' then contact end as contact, address, state, district, taluka, lat, lng, about, founded, map_url,
+  ? (await db()<Person[]>`select id, name, farm, place, phone is not null as member, role = 'admin' as admin, case when status = 'active' then contact end as contact, address, state, district, taluka, lat, lng, about, founded, map_url,
     (select f.id from files f where f.person_id = people.id) as photo, to_char(created_at, 'YYYY') as joined, farm_check, farm_checked_on from people where id = ${id} and status <> 'blocked'`)[0] ?? null : null
 
 /** What a member can change about themselves. The phone is their login, so only they get it. */
