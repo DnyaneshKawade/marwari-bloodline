@@ -7,6 +7,8 @@ export const WHY: Record<Why, string> = { foal: later('Foal of {name}'), sire: l
 export const WEIGHT = { saved: 3, own: 2, opened: 1 } as const
 /** Discover brings so many horses at a time. */
 export const STEP = 12
+/** From so many horses Discover chooses, besides the relatives. More than twice what one page can show. */
+export const READ = 3000
 /** How many horses are asked for by ?n=: whole steps, so that each step counts once towards the daily limit. */
 export const wanted = (n: unknown) => { const x = Math.trunc(Number(n)); return Number.isFinite(x) && x > STEP ? Math.min(1200, Math.ceil(x / STEP) * STEP) : STEP }
 
