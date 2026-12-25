@@ -360,7 +360,7 @@ footer{background:var(--soft);color:var(--mute);border-top:1px solid var(--line)
 @media(max-width:859px){.short.page{padding-top:0}.short .clearpic{border-radius:0 0 28px 28px;overflow:hidden}}
 /* Glass: only on what floats above the page, the bars and the round buttons on photos. Text to read stays on solid ground. */
 :root{--glass:light-dark(#ffffffc7,#1c1413c7);--glassedge:inset 0 0 0 1px light-dark(#ffffffb3,#ffffff24),inset 0 1.5px 1px light-dark(#fff,#ffffff4d),inset 0 -8px 14px -10px light-dark(#8c18262e,#ffffff24);--blur:blur(18px) saturate(1.9)}
-@media(max-width:859px){.tabs{inset:auto 10px calc(10px + var(--safe));border-radius:34px;padding:5px;box-shadow:var(--glassedge),0 10px 30px #2a121038,0 2px 6px #2a12101f}.tabs :is(a,button):not([aria-current]){color:var(--ink)}}
+@media(max-width:859px){.tabs{inset:auto 10px calc(10px + var(--safe));border-radius:34px;padding:5px;box-shadow:0 10px 30px #2a121038,0 2px 6px #2a12101f}.tabs::after{content:'';position:absolute;inset:0;border-radius:34px;box-shadow:var(--glassedge);pointer-events:none}.tabs :is(a,button):not([aria-current]){color:var(--ink)}}
 @supports (backdrop-filter:blur(1px)){@media not (prefers-reduced-transparency:reduce){
 /* The layer is larger than the bar and cut to its shape: at the edge of a layer the blur is weak, and letters showed through. */
 :is(.top,.tabs){background:none}:is(.top,.tabs)::before{content:'';position:absolute;z-index:-1;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
