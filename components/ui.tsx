@@ -1,10 +1,11 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { CardLink, type Top } from './CardLink'
 import { Icon } from './Icon'
 import { getMe } from '@/server/auth'
 import { getT } from '@/server/language'
 import { isAdminId } from '@/server/queries/people'
+import { Pic } from './Pic'
 import { Portrait } from './Portrait'
 import { SaveButton } from './Save'
 import { publicId, seesHorse } from '@/domain/access'
@@ -16,6 +17,9 @@ import type { Horse, Status } from '@/domain/types'
 export const showDate = (d: string | null, t: T = s => s) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : t('Not known')
 export const showBorn = (h: { born: string | null; born_year_only: boolean }, t: T = s => s) => h.born && h.born_year_only ? `${h.born.slice(0, 4)} (${t('year only')})` : showDate(h.born, t)
 export const yearOf = (h: { born: string | null }) => h.born?.slice(0, 4) ?? 'year not known'
+
+/** A sentence with links in its blanks. */
+export const fill = (s: string, parts: Record<string, ReactNode>) => s.split(/\{(\w+)\}/).map((x, i) => <Fragment key={i}>{i % 2 ? parts[x] : x}</Fragment>)
 
 /** The days of a fair as one line. */
 export const fairDays = (f: { from_day: string; to_day: string }) => f.from_day === f.to_day ? showDate(f.from_day) : new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).formatRange(new Date(f.from_day), new Date(f.to_day))
@@ -55,10 +59,21 @@ export async function Card({ h, mark, eager }: { h: Horse; mark?: ReactNode; eag
 }
 export const Cards = ({ rows, mark }: { rows: Horse[]; mark?: (h: Horse) => ReactNode }) => <div className="cards">{rows.map((h, i) => <Card key={h.id} h={h} mark={mark?.(h)} eager={i < 4} />)}</div>
 
+/** One horse in each line, for what was looked for. mark: a price, where one was asked for. */
+export async function Rows({ rows, mark }: { rows: Horse[]; mark?: (h: Horse) => ReactNode }) {
+  const [t, tops] = await Promise.all([getT(), Promise.all(rows.map(topOf))])
+  return <ul className="lines">{rows.map((h, i) => <li key={h.id}><CardLink className="card line" href={`/horse/${h.id}`} top={tops[i]}><Pic h={h} eager={i < 6} /><span><b>{called(h, t)}</b><small>{[`${t(kind(h))}, ${t(yearOf(h))}`, parentsLine(h, t) || h.at_district || h.owner_farm].filter(Boolean).join('. ')}</small>{mark?.(h)}</span></CardLink></li>)}</ul>
+}
+/** All horses as a wall of pictures. In every twelve, two are large. */
+export async function Wall({ rows }: { rows: Horse[] }) {
+  const [t, tops] = await Promise.all([getT(), Promise.all(rows.map(topOf))])
+  return <ul className="wall">{rows.map((h, i) => { const k = i % 12, wide = k === 0 || k === 7; return <li key={h.id} className={wide ? 'wide' : undefined}><CardLink className="card" href={`/horse/${h.id}`} top={tops[i]}><Pic h={h} head={k % 3 === 1 && !wide && !h.photo} big={wide && !h.photo} eager={i < 6} /><span className="sr">{called(h, t)}, {t(kind(h))}</span></CardLink></li> })}</ul>
+}
+
 /** Photos side by side with the name on each. `note` is what stands under the name. Rows that are not in sight at first load their photos later. */
 export async function Tiles<H extends Horse>({ rows, note, later }: { rows: H[]; note?: (h: H) => ReactNode; later?: boolean }) {
   const [t, tops] = await Promise.all([getT(), Promise.all(rows.map(topOf))])
-  return <div className="tiles">{rows.map((h, i) => <div key={h.id} className="savable"><CardLink className="tile" href={`/horse/${h.id}`} top={tops[i]}><Portrait h={h} eager={!later && i < 4} /><span><b>{called(h, t)}</b>{note ? note(h) : h.for_sale ? <small className="good">{t('For sale')}</small> : h.at_stud ? <small className="good">{t('For stud service')}</small> : null}</span></CardLink><SaveButton id={h.id} name={h.name} /></div>)}</div>
+  return <div className="tiles">{rows.map((h, i) => <div key={h.id} className="savable"><CardLink className="tile" href={`/horse/${h.id}`} top={tops[i]}><Pic h={h} eager={!later && i < 4} /><span><b>{called(h, t)}</b>{note ? note(h) : h.for_sale ? <small className="good">{t('For sale')}</small> : h.at_stud ? <small className="good">{t('For stud service')}</small> : null}</span></CardLink><SaveButton id={h.id} name={h.name} /></div>)}</div>
 }
 
 export async function Owner({ id, name, farm, member }: { id: number | null; name: string | null; farm: string | null; member: boolean | null }) {
@@ -70,8 +85,8 @@ export async function Owner({ id, name, farm, member }: { id: number | null; nam
 export const FarmTick = async () => <span className="farmtick"><Icon name="check" size={13} /><span className="sr"> {(await getT())('Verified stud farm')}</span></span>
 /** The first letters of a farm without a photo, in a colour of its own, so that farms can be told apart. */
 export const Letters = ({ name }: { name: string }) => <span className={'letters l' + shade(name, 6)} aria-hidden="true">{letters(name)}</span>
-/** The round picture of a member or farm. */
-export const Face = ({ p }: { p: { photo: string | null; name: string; farm?: string | null } }) => <span className="face">{p.photo ?
+/** The round picture of a member or farm: its photo, else the head of a horse there (coat), else its letters. */
+export const Face = ({ p }: { p: { photo: string | null; name: string; farm?: string | null; coat?: string | null } }) => !p.photo && p.coat ? <span className="face"><Pic h={{ name: '', photo: null, colour: p.coat }} head /></span> : <span className="face">{p.photo ?
   // eslint-disable-next-line @next/next/no-img-element
   <img src={`/file/${p.photo}?small`} alt="" decoding="async" /> : <Letters name={p.farm || p.name} />}</span>
 export { publicId }

@@ -11,6 +11,8 @@ import { Enough } from '@/components/Enough'
 import { Icon } from '@/components/Icon'
 import { Locked } from '@/components/Locked'
 import { Reach } from '@/components/Reach'
+import { Back } from '@/components/Back'
+import { ground } from '@/components/Pic'
 import { ProfileTop } from '@/components/Profile'
 import { Share } from '@/components/Share'
 import { Shelves } from '@/components/Shelves'
@@ -61,23 +63,26 @@ export default async function Farm({ params, searchParams }: P) {
   const now = n[asked] ? asked : 'all', [rows, videos] = await Promise.all([farmHorses(p.id, now, s.all ? MOST : FIRST), videosOf({ farm: p.id })])
   const where = p.state && p.address ? `${p.address}, ${p.place}` : p.place, hello = `${t('Hello, I saw {name} on Marwari Studbook.', { name })} ${siteUrl}${path}`
   const share = { title: name, text: `${name} on Marwari Studbook`, url: siteUrl + path }
-  return <div className="w page farmpage"><FollowState farm={p.id} on={n.followed} count={n.followers}>
-    <ProfileTop picture={<Face p={p} />} counts={[{ n: n.all.toLocaleString('en-IN'), name: t('Horses') }, { n: <FollowerCount />, name: t('Followers') }, { n: n.following.toLocaleString('en-IN'), name: t('Following'), to: mine ? '/following' : undefined }]} />
-    <div className="proname"><div><h1>{name}</h1><p>{[p.farm && p.name, p.founded && t('since {year}', { year: p.founded })].filter(Boolean).join(', ')}</p></div>{mine || !p.member ? null : <Share {...share} round />}</div>
-    {p.farm_check ? <details className="checked"><summary><Mark look="yes">{t('Verified stud farm')}</Mark><span className="link">{t('What was checked?')}</span></summary><p>{t(p.farm_check === 'visit' ? 'Admin visited this farm on {date}.' : 'Admin spoke to this farm by phone on {date}.', { date: showDate(p.farm_checked_on) })} {t('The farm name, the place and the mobile number were checked. The horses have their own marks. This mark cannot be bought.')}</p></details> : null}
-    {where ? <p className="place"><Icon name="pin" size={20} /><span>{where}</span></p> : null}
-    {n.shows ? <p className="place"><Icon name="award" size={20} /><span>{t('Verified show results')}: {n.shows}</span></p> : null}
-    {p.about ? <Story text={p.about} /> : null}
-    <p className="hint">{p.member ? t('On Marwari Studbook since {date}', { date: p.joined }) : t('Not registered. Details were added by other members.')}</p>
-    <div className="proacts">{mine ? <><Link className="ghost" href="/profile">{t('Edit profile')}</Link><Share {...share} label={t('Share profile')} /></>
-      : blocked ? <Form action={setBlock}>{who}<p className="note">{t('You blocked this member.')}</p><button className="quiet">{t('Unblock')}</button></Form> : <><FollowButton />{p.contact ? <Reach farm={p.id} text={hello} first={false} /> : null}</>}</div>
+  const coat = rows[0]?.colour
+  return <div className="w page profile farmpage"><i className="cover" style={ground(coat ?? 'other')} /><header className="phead"><Back /><p className="pname">{name}</p>{mine || !p.member ? <span className="headbtn" /> : <Share {...share} round />}</header><FollowState farm={p.id} on={n.followed} count={n.followers}>
+    <ProfileTop picture={<Face p={{ ...p, coat }} />} counts={[{ n: n.all.toLocaleString('en-IN'), name: t('Horses') }, { n: <FollowerCount />, name: t('Followers') }, ...!mine ? [] : [{ n: n.following.toLocaleString('en-IN'), name: t('Following'), to: '/following' }]]} />
+    <div className="bio"><h1>{name}</h1>{where ? <p className="place">{where}</p> : null}</div>
+    <div className="proacts">{mine ? <><Link className="btn" href="/profile">{t('Edit profile')}</Link><Share {...share} label={t('Share profile')} /></>
+      : blocked ? <Form action={setBlock}>{who}<p className="note">{t('You blocked this member.')}</p><button className="quiet">{t('Unblock')}</button></Form> : <><FollowButton />{p.contact ? <Reach farm={p.id} text={hello} first={false} only="wide" /> : null}</>}</div>
     <FollowProblem /></FollowState>
     {mine && left.length ? <p className="hint">{t('Still to add: {list}', { list: left.map(x => t(x.name)).join(', ') })}</p> : null}
+    {n.all > 9 || now !== 'all' ? <Shelves now={now} tabs={tabs} label={t('Horses')} grid="horses" /> : null}
+    <section id="horses" className="three">{rows.length ? <Tiles rows={rows} /> : <p>{t('None yet.')}</p>}
+      {n[now] > rows.length && !s.all ? <p><Link className="btn quiet" href={`${path}?${new URLSearchParams({ ...(now !== 'all' && { show: now }), all: '1' })}`} scroll={false} replace>{t('See all {n}', { n: n[now] })}</Link></p> : null}</section><Videos urls={videos.map(v => v.url)} />
+    <section className="farminfo">
+    {p.farm_check ? <details className="checked"><summary><Mark look="yes">{t('Verified stud farm')}</Mark><span className="link">{t('What was checked?')}</span></summary><p>{t(p.farm_check === 'visit' ? 'Admin visited this farm on {date}.' : 'Admin spoke to this farm by phone on {date}.', { date: showDate(p.farm_checked_on) })} {t('The farm name, the place and the mobile number were checked. The horses have their own marks. This mark cannot be bought.')}</p></details> : null}
+    {n.shows ? <p className="place"><Icon name="award" size={20} /><span>{t('Verified show results')}: {n.shows}</span></p> : null}
+    {p.about ? <Story text={p.about} /> : null}
+    {p.farm || p.founded ? <p className="hint">{[p.farm && p.name, p.founded && t('since {year}', { year: p.founded })].filter(Boolean).join(', ')}</p> : null}
+    <p className="hint">{p.member ? t('On Marwari Studbook since {date}', { date: p.joined }) : t('Not registered. Details were added by other members.')}</p>
     {p.map_url ? <p><a className="link" href={p.map_url} target="_blank" rel="noopener noreferrer nofollow">{t('Way to the farm on Google Maps')}</a></p>
       : p.lat !== null ? <p><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`} target="_blank" rel="noopener noreferrer">{t('See {place} on Google Maps', { place: p.taluka || p.district })}</a> <span className="hint">{t('Shows the town, not the farm.')}</span></p> : null}
-    <Shelves now={now} tabs={tabs} label={t('Horses')} grid="horses" />
-    <section id="horses">{rows.length ? <Tiles rows={rows} /> : <p>{t('None yet.')}</p>}
-      {n[now] > rows.length && !s.all ? <p><Link className="btn quiet" href={`${path}?${new URLSearchParams({ ...(now !== 'all' && { show: now }), all: '1' })}`} scroll={false} replace>{t('See all {n}', { n: n[now] })}</Link></p> : null}</section><Videos urls={videos.map(v => v.url)} />
+    </section>
     {can && seesAll(me) ? <div className="row report"><details><summary className="btn quiet"><Icon name="flag" />{t('Report this member')}</summary><Form action={reportMember} className="fields panel">{who}<label>{t('What is wrong?')}<select name="reason" required defaultValue=""><option value="" disabled>{t('Choose')}</option>{MEMBER_REASONS.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label><label>{t('Details')}<textarea name="note" rows={3} maxLength={600} /></label><p className="hint">{t('Only admin sees this.')}</p><div><button>{t('Send to admin')}</button></div></Form></details>
       {blocked ? null : <details><summary className="btn quiet"><Icon name="lock" />{t('Block this member')}</summary><Form action={setBlock} className="fields panel">{who}<input type="hidden" name="block" value="yes" /><p>{t('You will not see the updates of each other, and neither can follow the other, open the number or ask for a covering. The horses stay in the studbook for both. They are not told.')}</p><div><button>{t('Block {name}', { name })}</button></div></Form></details>}</div> : null}</div>
 }

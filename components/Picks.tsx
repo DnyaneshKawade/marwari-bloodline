@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { CardLink } from './CardLink'
 import { Icon } from './Icon'
 import { MoreNews } from './MoreNews'
+import { Pic } from './Pic'
 import { Portrait } from './Portrait'
 import { SaveButton } from './Save'
 import { DnaMark, Face, topOf } from './ui'
@@ -19,7 +20,7 @@ const reason = (h: Pick, t: T) => h.why && h.by ? t(WHY[h.why], { name: called({
 /** Horses side by side in one line that moves sideways. */
 export async function Shelf<H extends Horse>({ rows, note }: { rows: H[]; note?: (h: H, t: T) => string }) {
   const [t, tops] = await Promise.all([getT(), Promise.all(rows.map(topOf))])
-  return <ul className="shelf">{rows.map((h, i) => <li key={h.id} className="savable"><CardLink href={`/horse/${h.id}`} top={tops[i]}><span className="pic"><Portrait h={h} /></span><span className="cardtext"><b>{called(h, t)}</b><span>{note?.(h, t) || t(kind(h))}</span></span></CardLink><SaveButton id={h.id} name={h.name} /></li>)}</ul>
+  return <ul className="shelf">{rows.map((h, i) => <li key={h.id} className="savable"><CardLink href={`/horse/${h.id}`} top={tops[i]}><Pic h={h} className="pic" /><span className="cardtext"><b>{called(h, t)}</b><span>{note?.(h, t) || t(kind(h))}</span></span></CardLink><SaveButton id={h.id} name={h.name} /></li>)}</ul>
 }
 export const PickShelf = ({ rows }: { rows: Pick[] }) => <Shelf rows={rows} note={reason} />
 

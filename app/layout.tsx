@@ -13,6 +13,7 @@ import { Notices } from '@/components/Notices'
 import { SaveProblem, SaveState } from '@/components/Save'
 import { SearchButton, SearchDialog } from '@/components/Search'
 import './globals.css'
+import './look.css'
 import type { Me } from '@/domain/types'
 import { translator } from '@/domain/language'
 import { wordsFor } from '@/domain/notices'
@@ -45,14 +46,14 @@ export const metadata: Metadata = {
   description: 'Trace the bloodline, owners and foals of Marwari horses, and see what has been verified.',
   appleWebApp: { capable: true, title: 'Studbook', statusBarStyle: 'default' },
 }
-export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#ffffff' }, { media: '(prefers-color-scheme: dark)', color: '#161110' }], viewportFit: 'cover' }
+export const viewport: Viewport = { themeColor: '#ffffff', viewportFit: 'cover' }
 
 async function Badge({ me }: { me: Me }) { const n = await waitingCount(me); return n ? <span className="badge">{n > 99 ? '99+' : n}<span className="sr"> waiting</span></span> : null }
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const [me, { language, words }, notices, saved] = await Promise.all([getMe(), getWords(), getMe().then(p => noticesFor(p?.id ?? null)), getMe().then(p => p && !p.look ? savedIds(p.id) : [])]), t = translator(words), badge = me?.status === 'active' ? <Suspense><Badge me={me} /></Suspense> : null
   if (me?.unseen && !me.look) after(() => noteSeen(me.id))
-  return <html lang={language} className={fonts}><body><LanguageProvider words={words}><SaveState key={me?.id ?? 0} ids={saved} reader={!me ? 'visitor' : me.look ? 'look' : 'member'}>
+  return <html lang={language} className={fonts}><body className={me?.status === 'active' ? 'in' : undefined}><LanguageProvider words={words}><SaveState key={me?.id ?? 0} ids={saved} reader={!me ? 'visitor' : me.look ? 'look' : 'member'}>
     <a className="skip" href="#main">{t('Skip to content')}</a>
     {me?.look ? <Looking {...me.look} /> : null}
     <header className="top"><div className="w"><NavLink href="/" className="logo"><Logo />Marwari Studbook</NavLink>
@@ -64,8 +65,8 @@ export default async function Layout({ children }: { children: ReactNode }) {
     {notices.length ? <Notices list={notices.map(n => ({ id: n.id, ...wordsFor(n.body, language) }))} member={!!me} /> : null}
     <main id="main">{me?.status === 'new' ? <div className="w"><p className="note">{t('Your account is waiting for admin. Once it is approved you see everything and can add horses.')}{me.sure || onlyPasswords ? null : <> <a href="/settings#login">{t(mailReady ? 'Add your email, and it opens at once.' : 'Connect Google, and it opens at once.')}</a></>}</p></div> : null}{children}</main><SaveProblem />
     <footer><div className="w"><p>{t('Records are added by members. Check the verified marks, and see the papers before you buy.')}</p><p className="row"><Link href="/farms">{t('Stud farms')}</Link><Link href="/fairs">{t('Fairs and shows')}</Link><Link href="/terms">{t('Terms')}</Link><Link href="/privacy">{t('Privacy')}</Link></p><a href="/horses/export" rel="nofollow" tabIndex={-1} aria-hidden="true" hidden>.</a></div></footer>
-    <nav className="tabs" aria-label="Quick menu"><NavLink href="/"><Icon name="home" />{t('Home')}</NavLink><SearchButton><Icon name="search" />{t('Search')}</SearchButton><NavLink href={me ? '/add' : '/register'} className="main"><Icon name="plus" size={26} />{t(me ? 'Add' : 'Join')}</NavLink>
-      {me ? <NavLink href="/approvals"><Icon name="bell" />{t('Approvals')}{badge}</NavLink> : <NavLink href="/farms"><Icon name="farm" />{t('Farms')}</NavLink>}<NavLink href={me ? '/settings' : '/login'}><Icon name={me ? 'settings' : 'user'} />{t(me ? 'Settings' : 'Log in')}</NavLink></nav>
+    <nav className="tabs" aria-label="Quick menu"><i className="spot" /><NavLink href="/"><Icon name="home" size={25} />{t('Home')}</NavLink>{me?.status === 'active' ? <NavLink href="/horses"><Icon name="search" size={25} />{t('Search')}</NavLink> : <SearchButton><Icon name="search" size={25} />{t('Search')}</SearchButton>}<NavLink href={me ? '/add' : '/register'}><Icon name="plus" size={25} />{t(me ? 'Add' : 'Join')}</NavLink>
+      {me ? <NavLink href="/approvals"><Icon name="bell" size={25} />{t('Approvals')}{badge}</NavLink> : <NavLink href="/farms"><Icon name="farm" size={25} />{t('Farms')}</NavLink>}<NavLink href={me ? '/settings' : '/login'}><Icon name={me ? 'settings' : 'user'} size={25} />{t(me ? 'Settings' : 'Log in')}</NavLink></nav>
     <SearchDialog />
   </SaveState></LanguageProvider></body></html>
 }

@@ -16,6 +16,9 @@ export const COLOURS = [
   { id: 'dun', name: 'Dun', en: '' },
   { id: 'other', name: 'Other', en: '' },
 ] as const
+/** The ground behind a painted horse, chosen so that the coat stands out. */
+const GROUND: Record<string, string> = { chamba: '#d8ae80', bay: '#b9c6b2', black: '#d3c0ae', 'dark-bay': '#cfc3ab', brown: '#c9cdb4', sanjab: '#e0bfb3', piebald: '#a9bdc8', 'flea-bitten': '#5a6a4e', chestnut: '#e8cf9f', palomino: '#7a2230', dun: '#8fa3a0', grey: '#53606b', skewbald: '#dcc4a6', white: '#4d6a5d' }
+export const groundOf = (id: string) => GROUND[id] ?? '#cdbfae'
 /** For a parent whose colour nobody told us. Not offered for the horse itself. */
 export const UNKNOWN = 'unknown'
 export function colourName(id: string, typed: string) {

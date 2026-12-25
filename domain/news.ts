@@ -7,8 +7,10 @@ export type NewsKind = 'horse' | 'foal' | 'came' | 'sired' | 'show' | 'photo' | 
 export const NEWS = { days: 180, most: 40 }
 
 export const NEWS_SAYS: Record<NewsKind, string> = {
-  horse: later('New horse: {name}'), foal: later('New foal: {name}'), came: later('{name} has come to this farm'), sired: later('New foal of {parent}: {name}'),
+  horse: later('New horse: {name}'), foal: later('{name} is born'), came: later('{name} has come to this farm'), sired: later('New foal of {parent}: {name}'),
   show: later('Show result of {name}: {show}'), photo: later('New photo of {name}'), stud: later('{name} is available for stud service'), post: later('Update on {name}'),
 }
+/** The kind of news in a word or two, above a post. */
+export const NEWS_IS: Record<NewsKind, string> = { horse: later('New horse'), foal: later('New foal'), came: later('New horse'), sired: later('New foal'), show: later('Show result'), photo: later('New photo'), stud: 'For stud service', post: later('News') }
 /** A horse that was added within about a year of its birth is news as a foal, an older one as a horse. */
 export const addedAs = (born: string | null, yearOnly: boolean, added: string): NewsKind => born && !yearOnly && days(born, added) < 400 ? 'foal' : 'horse'
