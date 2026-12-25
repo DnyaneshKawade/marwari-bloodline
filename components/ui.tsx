@@ -10,6 +10,7 @@ import { SaveButton } from './Save'
 import { publicId, seesHorse } from '@/domain/access'
 import { called, kind, parentsLine } from '@/domain/breeding'
 import { colourIn, type T } from '@/domain/language'
+import { letters, shade } from '@/domain/discover'
 import type { Horse, Status } from '@/domain/types'
 
 export const showDate = (d: string | null, t: T = s => s) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : t('Not known')
@@ -43,7 +44,7 @@ export async function OwnerMark({ role, status }: { role: 'sire' | 'dam'; status
   return <Mark look={status === 'verified' ? 'yes' : status === 'rejected' ? 'no' : 'wait'}>{t(OWNER_SAYS[role][status])}</Mark>
 }
 /** Only for who gets the full page: the short page of a visitor looks different. */
-async function topOf(h: Horse): Promise<Top | undefined> {
+export async function topOf(h: Horse): Promise<Top | undefined> {
   const [t, me] = await Promise.all([getT(), getMe()])
   return h.hold || !seesHorse(me, h) ? undefined : { name: called(h, t), what: `${t(kind(h))} · ${colourIn(t, h.colour, h.colour_name)} · ${publicId(h.id)}`, pic: { name: '', photo: h.photo, colour: h.colour } }
 }
@@ -67,8 +68,10 @@ export async function Owner({ id, name, farm, member }: { id: number | null; nam
 }
 /** Beside the name of a stud farm that admin has checked. */
 export const FarmTick = async () => <span className="farmtick"><Icon name="check" size={13} /><span className="sr"> {(await getT())('Verified stud farm')}</span></span>
+/** The first letters of a farm without a photo, in a colour of its own, so that farms can be told apart. */
+export const Letters = ({ name }: { name: string }) => <span className={'letters l' + shade(name, 6)} aria-hidden="true">{letters(name)}</span>
 /** The round picture of a member or farm. */
-export const Face = ({ p }: { p: { photo: string | null } }) => <span className="face">{p.photo ?
+export const Face = ({ p }: { p: { photo: string | null; name: string; farm?: string | null } }) => <span className="face">{p.photo ?
   // eslint-disable-next-line @next/next/no-img-element
-  <img src={`/file/${p.photo}?small`} alt="" decoding="async" /> : <Icon name="farm" size={28} />}</span>
+  <img src={`/file/${p.photo}?small`} alt="" decoding="async" /> : <Letters name={p.farm || p.name} />}</span>
 export { publicId }

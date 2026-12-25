@@ -3,9 +3,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
-/** Asks for more news before its end is in sight. It is a plain link too. How much is shown stands in the address, so the way back from a horse leads to the same place. */
-export function MoreNews({ n, children }: { n: number; children: string }) {
-  const link = useRef<HTMLAnchorElement>(null), router = useRouter(), to = `/?news=${n}`
+/** Asks for more news, or more horses, before its end is in sight. It is a plain link too. How much is shown stands in the address, so the way back from a horse leads to the same place. */
+export function MoreNews({ to, children }: { to: string; children: string }) {
+  const link = useRef<HTMLAnchorElement>(null), router = useRouter()
   useEffect(() => {
     const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); router.replace(to, { scroll: false }) } }, { rootMargin: '700px' })
     near.observe(link.current!)

@@ -7,7 +7,7 @@ import { Icon, type IconName } from '@/components/Icon'
 import { LanguageChoice } from '@/components/Language'
 import { EmailForm } from '@/components/EmailForm'
 import { Notifications } from '@/components/Notifications'
-import { showDate } from '@/components/ui'
+import { Letters, showDate } from '@/components/ui'
 import { logout, savePassword } from '@/server/actions/accounts'
 import { WARN_AT, percentUsed } from '@/domain/admin'
 import { googleOff, googleReady } from '@/server/google'
@@ -30,7 +30,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   return <div className="w page settings"><h1>{t('Settings')}</h1>
     <Link className="me" href={`/farm/${me.id}`}><span className="shot">{p.photo ?
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={`/file/${p.photo}?small`} alt="" /> : <Icon name="farm" size={30} />}</span><span><b>{p.farm || p.name}</b><small>{t('See my page as others see it')}</small></span><Icon name="next" size={18} /></Link>
+      <img src={`/file/${p.photo}?small`} alt="" /> : <Letters name={p.farm || p.name} />}</span><span><b>{p.farm || p.name}</b><small>{t('See my page as others see it')}</small></span><Icon name="next" size={18} /></Link>
     <section><h2>{t('My details')}</h2><ul className="rows">
       <Row href="/profile" icon="edit" name={t('Photo, farm name and location')}>{p.place}</Row>
       <Row href="/profile#contact" icon="phone" name={t('Contact number and email')}>{p.contact ? t('Members can see {number}', { number: p.contact }) : t('Your number is hidden')}</Row></ul></section>

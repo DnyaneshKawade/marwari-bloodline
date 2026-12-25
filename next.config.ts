@@ -17,7 +17,7 @@ const config: NextConfig = {
     ],
   }, {
     // Not to be found on Google, but still readable, so that a link sent on WhatsApp shows its picture and name.
-    source: '/:dir(horse|horses|farm|farms|ask|card|file|saved|members|api)/:rest*',
+    source: '/:dir(horse|horses|discover|farm|farms|ask|card|file|saved|members|api)/:rest*',
     headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }],
   }, {
     source: '/:dir(coat|logo.svg)/:file*',
