@@ -9,6 +9,7 @@ import { FollowButton, FollowerCount, FollowProblem, FollowState } from '@/compo
 import { Form } from '@/components/Form'
 import { Enough } from '@/components/Enough'
 import { Icon } from '@/components/Icon'
+import { LevelBar, LevelChip } from '@/components/Level'
 import { Locked } from '@/components/Locked'
 import { Reach } from '@/components/Reach'
 import { ProfileTop } from '@/components/Profile'
@@ -25,6 +26,7 @@ import { reportMember, setBlock } from '@/server/actions/blocks'
 import { getMe } from '@/server/auth'
 import { between } from '@/server/queries/blocks'
 import { farmCounts, farmHorses, isShelf, type Shelf } from '@/server/queries/farm'
+import { workOf } from '@/server/queries/levels'
 import { getPerson } from '@/server/queries/people'
 import { farmGlances } from '@/server/queries/search'
 import type { Person } from '@/domain/types'
@@ -58,12 +60,13 @@ export default async function Farm({ params, searchParams }: P) {
   const [n, { blocked, can }] = await Promise.all([farmCounts(p.id, me.id), between(me.id, p.id)]), who = <input type="hidden" name="member" value={p.id} />, path = `/farm/${p.id}`, name = p.farm || p.name, mine = me.id === p.id, left = farmSteps(p).filter(x => !x.done)
   // An empty tab is not shown. "All" stays, so that a farm without horses says so.
   const tabs = (['all', ...Object.keys(KINDS) as Kind[], 'bred', 'earlier'] as Shelf[]).filter(x => x === 'all' || n[x]).map(x => ({ id: x, n: n[x], name: t(x === 'all' ? 'All' : x === 'bred' ? 'Bred here' : x === 'earlier' ? 'Owned earlier' : KINDS[x]), to: x === 'all' ? path : `${path}?show=${x}` }))
-  const now = n[asked] ? asked : 'all', [rows, videos] = await Promise.all([farmHorses(p.id, now, s.all ? MOST : FIRST), videosOf({ farm: p.id })])
+  const now = n[asked] ? asked : 'all', [rows, videos, work] = await Promise.all([farmHorses(p.id, now, s.all ? MOST : FIRST), videosOf({ farm: p.id }), p.member && !p.admin ? workOf(p.id) : null])
   const where = p.state && p.address ? `${p.address}, ${p.place}` : p.place, hello = `${t('Hello, I saw {name} on Marwari Studbook.', { name })} ${siteUrl}${path}`
   const share = { title: name, text: `${name} on Marwari Studbook`, url: siteUrl + path }
   return <div className="w page farmpage"><FollowState farm={p.id} on={n.followed} count={n.followers}>
     <ProfileTop picture={<Face p={p} />} counts={[{ n: n.all.toLocaleString('en-IN'), name: t('Horses') }, { n: <FollowerCount />, name: t('Followers') }, { n: n.following.toLocaleString('en-IN'), name: t('Following'), to: mine ? '/following' : undefined }]} />
     <div className="proname"><div><h1>{name}</h1><p>{[p.farm && p.name, p.founded && t('since {year}', { year: p.founded })].filter(Boolean).join(', ')}</p></div>{mine || !p.member ? null : <Share {...share} round />}</div>
+    {work ? <LevelChip work={work} mine={mine} /> : null}
     {p.farm_check ? <details className="checked"><summary><Mark look="yes">{t('Verified stud farm')}</Mark><span className="link">{t('What was checked?')}</span></summary><p>{t(p.farm_check === 'visit' ? 'Admin visited this farm on {date}.' : 'Admin spoke to this farm by phone on {date}.', { date: showDate(p.farm_checked_on) })} {t('The farm name, the place and the mobile number were checked. The horses have their own marks. This mark cannot be bought.')}</p></details> : null}
     {where ? <p className="place"><Icon name="pin" size={20} /><span>{where}</span></p> : null}
     {n.shows ? <p className="place"><Icon name="award" size={20} /><span>{t('Verified show results')}: {n.shows}</span></p> : null}
@@ -73,6 +76,7 @@ export default async function Farm({ params, searchParams }: P) {
       : blocked ? <Form action={setBlock}>{who}<p className="note">{t('You blocked this member.')}</p><button className="quiet">{t('Unblock')}</button></Form> : <><FollowButton />{p.contact ? <Reach farm={p.id} text={hello} first={false} /> : null}</>}</div>
     <FollowProblem /></FollowState>
     {mine && left.length ? <p className="hint">{t('Still to add: {list}', { list: left.map(x => t(x.name)).join(', ') })}</p> : null}
+    {mine && work ? <LevelBar work={work} /> : null}
     {p.map_url ? <p><a className="link" href={p.map_url} target="_blank" rel="noopener noreferrer nofollow">{t('Way to the farm on Google Maps')}</a></p>
       : p.lat !== null ? <p><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`} target="_blank" rel="noopener noreferrer">{t('See {place} on Google Maps', { place: p.taluka || p.district })}</a> <span className="hint">{t('Shows the town, not the farm.')}</span></p> : null}
     <Shelves now={now} tabs={tabs} label={t('Horses')} grid="horses" />
