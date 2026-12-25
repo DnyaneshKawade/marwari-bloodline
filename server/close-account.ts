@@ -21,6 +21,6 @@ export async function closeAccount(t: Tx, id: number) {
   await t`delete from login_attempts where key = ${'in:' + p.phone}`
   // A blocked member stays blocked, so that their name does not come back to the pages.
   await t`update people set phone = null, password = null, google_sub = null, email = null, email_verified = false, contact = null, address = '', map_url = '', lat = null, lng = null, about = '', founded = null,
-    helps = null, farm_check = null, farm_checked_on = null, last_login = null, seen_on = null, first_shared_on = null, level_seen = 0, block_reason = '', status = case when status = 'blocked' then status else 'active' end where id = ${id}`
+    helps = null, farm_check = null, farm_checked_on = null, last_login = null, seen_on = null, visit_at = null, visit_before = null, first_shared_on = null, level_seen = 0, block_reason = '', status = case when status = 'blocked' then status else 'active' end where id = ${id}`
   return { name: p.name, files }
 }
