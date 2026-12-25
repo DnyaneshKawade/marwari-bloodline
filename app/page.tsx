@@ -1,12 +1,10 @@
 import Link from 'next/link'
-import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { Icon } from '@/components/Icon'
 import { MoreNews } from '@/components/MoreNews'
 import { ToFollow } from '@/components/News'
 import { AskCard, FeedEnd, Posts } from '@/components/Post'
 import { Bell } from '@/components/Bell'
-import { BellPanel } from '@/components/BellPanel'
 import { DiscoverDoor, FarmRow, PickShelf, Shelf } from '@/components/Picks'
 import { Cards } from '@/components/ui'
 import { Welcome } from '@/components/Welcome'
@@ -45,7 +43,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     level && level.at > told && todo('/level', 'award', t('You reached a new level: {level}', { level: t(level.name) }), t('See your badges and the next level.')),
     seen && todo(`/horse/${seen.id}`, 'user', seen.n === 1 ? t('One member looked at your horses in 7 days') : t('{n} members looked at your horses in 7 days', { n: seen.n }), t('Most looked at: {name}', { name: called(seen, t) }))].filter(Boolean), [joy] = joys
   const kinOf = picks.find(p => p.by && mine.has(p.by))?.by, family = kinOf ? picks.filter(p => p.by === kinOf) : [], shelf = family.length > 1 ? family : picks
-  return <div className="w page home"><header className="homehead"><h1 className="logo">Marwari Studbook</h1><Link className="askpill" href="/ask" prefetch={false}><Icon name="spark" size={24} />{t('Ask')}</Link>{me.status === 'active' && !me.look ? <Suspense fallback={<BellPanel n={0} />}><Bell me={me} /></Suspense> : null}</header>
+  return <div className="w page home"><header className="homehead"><h1 className="logo">Marwari Studbook</h1><Link className="askpill" href="/ask" prefetch={false}><Icon name="spark" size={24} />{t('Ask')}</Link>{me.status === 'active' && !me.look ? <Bell me={me} /> : null}</header>
     <FarmRow me={{ ...face, id: me.id }} farms={farms} news={news} />
     {joy ? <ul className="todos joy">{joy}</ul> : null}
     <div className="feed"><Posts news={news.slice(0, 1)} me={me.id} first />
