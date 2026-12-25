@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Confirm } from '@/components/Confirm'
 import { RequestCard } from '@/components/CoveringRequest'
-import { Icon } from '@/components/Icon'
 import { Mark, showDate } from '@/components/ui'
 import { dropRequest } from '@/server/actions/requests'
 import { later } from '@/domain/language'
@@ -22,7 +21,7 @@ export default async function Requests({ searchParams }: { searchParams: Promise
     <section><h2>{t('Sent by you')}</h2>{mine.length ? <ul className="asks">{mine.map(r => <RequestCard key={r.id} r={r} mine t={t}>
       <Mark look={r.status === 'accepted' ? 'yes' : r.status === 'declined' ? 'no' : 'wait'}>{r.covered_on ? t('Covered {date}', { date: showDate(r.covered_on) }) : t(SAYS[r.status])}</Mark>
       {r.status === 'pending' ? <div><Confirm action={dropRequest} ask={t('Take this request back?')} text={t('Take back')} yes={t('Yes, take back')}><input type="hidden" name="id" value={r.id} /></Confirm></div> : null}</RequestCard>)}</ul>
-      : <div className="blank small"><Icon name="chat" size={44} /><p>{t('Open a stallion that is available for stud service and press "Request a covering".')}</p><Link className="btn" href="/horses?stud=1">{t('See stallions at stud')}</Link></div>}</section>
+      : <p>{t('Open a stallion that is available for stud service and press "Request a covering".')} <Link href="/horses?stud=1">{t('See stallions at stud')}</Link></p>}</section>
     {agreed.length ? <section><h2>{t('Accepted by you')}</h2><ul className="asks">{agreed.map(r => <RequestCard key={r.id} r={r} mine={false} t={t}>
       {r.covered_on ? <Mark look="yes">{t('Covered {date}', { date: showDate(r.covered_on) })}</Mark> : <div><Link className="btn" href={`/horse/${r.stallion_id}/coverings`}>{t('Add the covering date')}</Link></div>}</RequestCard>)}</ul></section> : null}</div>
 }

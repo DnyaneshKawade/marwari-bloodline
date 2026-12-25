@@ -5,6 +5,7 @@ import { ANCESTOR, ancestorInEnglish, ancestorInHinglish, ancestorName, descenda
 test('ancestors have the names breeders use', () => {
   const same = (s: string) => s
   assert.deepEqual(['s', 'ss', 'dd', 'sds', 'ddd', 'ssss', 'dddd'].map(p => ancestorName(same, p)), ['Sire', 'Grandsire', 'Granddam', 'Great-grandsire', 'Great-granddam', 'Great-great-grandsire', 'Great-great-granddam'])
+  assert.equal(ancestorName((k, v) => k.replace('{n}', String(v?.n)), 'sdsdsds'), 'Generation 7, sire')
   assert.equal(Object.keys(ANCESTOR).length, 14)
   assert.equal(ancestorInEnglish('ds'), 'maternal grandsire'); assert.equal(ancestorInEnglish('sds'), "great-grandsire (sire's dam's sire)")
   assert.deepEqual(['s', 'sd', 'sss', 'sds', 'dss', 'dds', 'ssss', 'sddd'].map(ancestorInHinglish), ['ka baap', 'ki dadi', 'ka pardada', 'ki dadi ka baap', 'ke nana ka baap', 'ka parnana', 'ke pardada ka baap', 'ki dadi ki maa ki maa'])

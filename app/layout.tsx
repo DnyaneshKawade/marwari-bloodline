@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   description: 'Trace the bloodline, owners and foals of Marwari horses, and see what has been verified.',
   appleWebApp: { capable: true, title: 'Studbook', statusBarStyle: 'default' },
 }
-export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#fdf1ea' }, { media: '(prefers-color-scheme: dark)', color: '#0f0c15' }], viewportFit: 'cover' }
+export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#ffffff' }, { media: '(prefers-color-scheme: dark)', color: '#161110' }], viewportFit: 'cover' }
 
 async function Badge({ me }: { me: Me }) { const n = await waitingCount(me); return n ? <span className="badge">{n > 99 ? '99+' : n}<span className="sr"> waiting</span></span> : null }
 

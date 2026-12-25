@@ -11,7 +11,8 @@ export type Top = { name: string; what: string; pic: { name: string; photo: stri
 function Coming({ name, what, pic }: Top) {
   const main = document.getElementById('main')
   return createPortal(<div className="coming" style={{ top: main?.offsetTop }} aria-hidden="true"><div className="w page horse">
-    <div className="protop stage"><div className="stagepic"><span className={pic.photo ? 'face' : 'face painted'}><Portrait h={pic} eager /></span><div className="proname"><div><p className="as-h1">{name}</p><p className="what">{what}</p></div></div></div><ul>{[0, 1, 2].map(i => <li key={i}><i /></li>)}</ul></div>
+    <div className="protop"><span className="face"><Portrait h={pic} eager /></span><ul>{[0, 1, 2].map(i => <li key={i}><i /></li>)}</ul></div>
+    <div className="proname"><div><p className="as-h1">{name}</p><p className="what">{what}</p></div></div>
     <i /><i /><i className="tall" />
   </div></div>, document.body)
 }

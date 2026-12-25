@@ -17,6 +17,6 @@ export default async function Fairs() {
     <span><b>{f.name}</b><small>{[f.place, f.state].filter(Boolean).join(', ')}</small><small>{fairDays(f)}{f.results ? `. ${t(f.results === 1 ? '{n} result' : '{n} results', { n: f.results })}` : ''}</small></span><Icon name="next" size={18} /></Link></li>)}</ul>
   return <div className="w page"><h1>{t('Fairs and shows')}</h1>
     {me?.role === 'admin' && me.status === 'active' ? <details><summary className="btn quiet"><Icon name="plus" />Add a fair</summary><FairForm /></details> : null}
-    <section><h2>{t('Coming up')}</h2>{coming.length ? list(coming) : <div className="blank small"><Icon name="calendar" size={44} /><p>{t('No fair is in the calendar yet.')}</p></div>}</section>
+    <section><h2>{t('Coming up')}</h2>{coming.length ? list(coming) : <p>{t('No fair is in the calendar yet.')}</p>}</section>
     {over.length ? <section><h2>{t('Already held')}</h2>{list(over)}</section> : null}</div>
 }
