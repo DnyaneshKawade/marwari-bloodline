@@ -16,7 +16,7 @@ const parents = (n: News, t: T) => (['sire', 'dam'] as const).flatMap(r => n[`${
 export async function NewsList({ news }: { news: News[] }) {
   const t = await getT()
   return <ul className="news">{news.map((n, i) => { const line = n.said ?? (n.result ? `${t(n.result)}, ${t(n.class!)}` : NEW.includes(n.kind) ? parents(n, t) : ''); return <li key={`${n.kind} ${n.id} ${n.on} ${n.show ?? ''} ${n.post_id ?? ''}`}>
-    <Link className="newsfarm" href={`/farm/${n.farm_id}`} prefetch={false}><Face p={{ photo: n.farm_photo }} /><span><b>{n.farm}{n.farm_checked ? <FarmTick /> : null}</b><small>{when(n.on, t)}</small></span></Link>
+    <Link className="newsfarm" href={`/farm/${n.farm_id}`} prefetch={false}><Face p={{ photo: n.farm_photo, name: n.farm }} /><span><b>{n.farm}{n.farm_checked ? <FarmTick /> : null}</b><small>{when(n.on, t)}</small></span></Link>
     <Link className="newshorse" href={`/horse/${n.id}`} prefetch={false}><span className="newspic"><Portrait h={n} eager={i < 2} /></span><span><b>{t(NEWS_SAYS[n.kind], { name: called(n, t), parent: n.parent ?? '', show: n.show ?? '' })}</b>{line ? <small>{line}</small> : null}</span></Link></li> })}</ul>
 }
 

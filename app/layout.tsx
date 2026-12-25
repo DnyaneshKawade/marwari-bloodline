@@ -56,8 +56,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
     <a className="skip" href="#main">{t('Skip to content')}</a>
     {me?.look ? <Looking {...me.look} /> : null}
     <header className="top"><div className="w"><NavLink href="/" className="logo"><Logo />Marwari Studbook</NavLink>
-      <nav className="wide" aria-label="Main">{me?.status === 'active' ? <NavLink href="/horses">{t('Horses')}</NavLink> : null}<NavLink href="/farms">{t('Stud farms')}</NavLink>{me ? <><NavLink href="/approvals">{t('Approvals')}{badge}</NavLink><NavLink href="/add">{t('Add horse')}</NavLink></> : null}{me?.role === 'admin' ? <NavLink href="/members">{t('Members')}</NavLink> : null}</nav>
+      <nav className="wide" aria-label="Main">{me?.status === 'active' ? <><NavLink href="/horses">{t('Horses')}</NavLink><NavLink href="/discover">{t('Discover')}</NavLink></> : null}<NavLink href="/farms">{t('Stud farms')}</NavLink>{me ? <><NavLink href="/approvals">{t('Approvals')}{badge}</NavLink><NavLink href="/add">{t('Add horse')}</NavLink></> : null}{me?.role === 'admin' ? <NavLink href="/members">{t('Members')}</NavLink> : null}</nav>
       <SearchButton className="iconbtn wide"><Icon name="search" /><span className="sr">{t('Search')}</span></SearchButton>
+      {me && !me.look ? <NavLink href="/saved" className="kept" label={t('Saved horses')}><Icon name="bookmark" size={24} /></NavLink> : null}
       {me ? <NavLink href="/settings" className="account" label={t('Settings')}><Icon name="user" /><span>{me.name.split(' ')[0]}</span></NavLink>
         : <><LanguagePicker now={language} /><LoginLink /></>}</div></header>
     {notices.length ? <Notices list={notices.map(n => ({ id: n.id, ...wordsFor(n.body, language) }))} member={!!me} /> : null}

@@ -48,7 +48,7 @@ export function Tabs({ tabs, label }: { tabs: Tab[]; label: string }) {
     setAsked(id); setTurn(n => n + 1)
     history.replaceState(null, '', '#' + id)
   }
-  return <><nav className="jump shelves" ref={bar} aria-label={label}>{tabs.map(x => <a key={x.id} href={'#' + x.id} onClick={press(x.id)} aria-current={x.id === now ? 'true' : undefined}>{x.name}</a>)}</nav>
+  return <><nav className="jump shelves fit" ref={bar} aria-label={label}>{tabs.map(x => <a key={x.id} href={'#' + x.id} onClick={press(x.id)} aria-current={x.id === now ? 'true' : undefined}>{x.name}</a>)}</nav>
     <noscript><style>{'.tabpart[hidden]{display:block!important}'}</style></noscript>
     {tabs.map(x => <div key={x.id} id={x.id} className="tabpart" hidden={x.id !== now}>{x.body}</div>)}</>
 }
