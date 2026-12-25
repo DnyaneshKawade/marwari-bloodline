@@ -10,7 +10,7 @@ import { AdminTag, DnaMark, Face, FarmTick, Mark, ReportLink } from './ui'
 import { publicId, withoutNumbers } from '@/domain/access'
 import { called, kind } from '@/domain/breeding'
 import { cm } from '@/domain/height'
-import { colourIn } from '@/domain/language'
+import { coatIn, colourIn } from '@/domain/language'
 import { SHOWN } from '@/domain/showcase'
 import { rupees } from '@/domain/stud'
 import type { Horse } from '@/domain/types'
@@ -38,7 +38,7 @@ export async function Showcase({ h }: { h: Horse }) {
     <section><h2>{t('Details')}</h2><dl className="facts"><dt>{t('Type')}</dt><dd>{t(kind(h))}</dd><dt>{t('Colour')}</dt><dd>{colourIn(t, h.colour, h.colour_name)}</dd>{h.born ? <><dt>{t('Born')}</dt><dd>{h.born.slice(0, 4)}</dd></> : null}{h.height ? <><dt>{t('Height')}</dt><dd>{t('{n} inches ({cm} cm)', { n: h.height, cm: cm(h.height) })}</dd></> : null}{place ? <><dt>{t('Location')}</dt><dd>{place}</dd></> : null}{h.markings ? <><dt>{t('Markings')}</dt><dd>{withoutNumbers(h.markings)}</dd></> : null}</dl></section></>
   const tabs = ([[nodes.length, 'bloodline', 'Bloodline', bloodline], [photos.length > 1, 'photos', 'Photos', pictures], [all, 'results', 'Results', results], [shows.length, 'shows', 'Shows', records], [true, 'details', 'Details', details]] as [unknown, string, string, ReactNode][]).filter(x => x[0]).map(([, id, name, body]) => ({ id, name: t(name), body }))
   return <article className="w page horse short"><div className="clearpic"><Portrait h={h} eager /></div>
-    <div className="proname"><div><h1>{called(h, t)}</h1><p className="what">{[t(kind(h)), colourIn(t, h.colour, h.colour_name)].join(' · ')} · <span className="whole">{publicId(h.id)}</span></p></div></div>
+    <div className="proname"><div><h1>{called(h, t)}</h1><p className="what">{[t(kind(h)), coatIn(t, h)].filter(Boolean).join(' · ')} · <span className="whole">{publicId(h.id)}</span></p></div></div>
     {owner ? <a className="ownline" href={login} data-login><Face p={owner} /><span>{t('Owner')} <b>{owner.farm || owner.name}</b>{owner.farm_check ? <FarmTick /> : null}{owner.district ? <small> · {owner.district}</small> : null}</span></a> : null}
     <div className="marks">{parent('sire')}{parent('dam')}<DnaMark h={h} /><ReportLink id={report} /><AdminTag h={h} /></div>
     {h.at_stud ? offer(t('Available for stud service'), h.stud_fee, h.stud_note) : null}{h.for_sale ? offer(t('For sale'), h.sale_price, h.sale_note) : null}

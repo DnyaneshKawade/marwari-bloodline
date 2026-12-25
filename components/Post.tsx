@@ -10,7 +10,7 @@ import { ShareHorse } from './ShareHorse'
 import { Face, FarmTick, showDate, topOf } from './ui'
 import { publicId } from '@/domain/access'
 import { called, days, kind, today } from '@/domain/breeding'
-import { colourIn, type T } from '@/domain/language'
+import { coatIn, type T } from '@/domain/language'
 import { NEWS_IS, NEWS_SAYS } from '@/domain/news'
 import { decide } from '@/server/actions/approvals'
 import { cardUrl } from '@/server/card'
@@ -28,7 +28,7 @@ export async function Posts({ news, me, first }: { news: News[]; me: number; /**
   return <>{await Promise.all(news.map(async (n, i) => {
     const h = d.horses.get(n.id), farm = d.farms.get(n.farm_id), kin = d.kin.get(n.id) ?? [], name = called(n, t)
     if (!h) return null
-    const code = await shareCode(h.id), what = `${t(kind(h))} · ${colourIn(t, h.colour, h.colour_name)}`
+    const code = await shareCode(h.id), what = [t(kind(h)), coatIn(t, h)].filter(Boolean).join(' · ')
     return <article className="post" key={`${n.kind} ${n.id} ${n.on} ${n.show ?? ''} ${n.post_id ?? ''}`}>
       <Link className="postby" href={`/farm/${n.farm_id}`} prefetch={false}><Face p={{ photo: n.farm_photo, name: n.farm, coat: n.farm_coat }} /><span><b>{n.farm}{n.farm_checked ? <FarmTick /> : null}</b><small>{[farm?.district, `${t(NEWS_IS[n.kind])}, ${when(n.on, t)}`].filter(Boolean).join('. ')}</small></span></Link>
       <div className="stage"><CardLink href={`/horse/${n.id}`} className="ph" top={await topOf(h)} ground={ground(n.colour)}><Portrait h={{ ...n, name }} big eager={first && !i} /></CardLink>

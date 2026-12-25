@@ -37,6 +37,8 @@ export function filterUrl(f: Filters, page = 1) {
   if (page > 1) p.set('page', String(page))
   return p.size ? '/horses?' + p : '/horses'
 }
+/** The number of a page from an address. */
+export const pageOf = (v: unknown) => Math.min(500, Math.max(1, Math.trunc(Number(v ?? 1)) || 1))
 /** Adds a choice, or takes it away when it is there. */
 export const toggle = <K extends string>(list: K[], k: K) => list.includes(k) ? list.filter(x => x !== k) : [...list, k]
 const said = (t: T, v: string, show: (n: number) => string, under = false) => { const { from, to } = limits(v)!; return from !== undefined && to !== undefined ? from === to ? show(from) : t('{from} to {to}', { from: show(from), to: show(to) }) : from !== undefined ? t('{n} or more', { n: show(from) }) : t(under ? 'Under {n}' : 'Up to {n}', { n: show(to!) }) }

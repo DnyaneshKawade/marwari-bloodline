@@ -6,7 +6,7 @@ import { encode } from 'uqr'
 import { publicId } from '../domain/access'
 import { called, kind } from '../domain/breeding'
 import { coatUrl } from '../domain/colours'
-import { colourIn, type Language, type T } from '../domain/language'
+import { coatIn, type Language, type T } from '../domain/language'
 import type { Moment } from '../domain/moments'
 import type { Horse } from '../domain/types'
 import { horsePath } from './share'
@@ -89,7 +89,7 @@ export async function makeCard(h: Horse, shape: Shape, t: T, share = '', news?: 
     return { label: t(role === 'sire' ? 'Sire' : 'Dam'), name: called({ name, late: h[`${role}_late`] }, t), sure: status === 'verified', mark: t(`${own} owner ${status === 'verified' ? 'verified' : 'not verified'}`) }
   }
   const parents = [parent('sire'), parent('dam')].filter(p => p !== null)
-  const facts = [t(kind(h)), colourIn(t, h.colour, h.colour_name), h.born && t('born {date}', { date: h.born.slice(0, 4) }), h.height && t('{n} inches', { n: h.height })].filter(Boolean).join(', ')
+  const facts = [t(kind(h)), coatIn(t, h), h.born && t('born {date}', { date: h.born.slice(0, 4) }), h.height && t('{n} inches', { n: h.height })].filter(Boolean).join(', ')
   const pad = tall ? 72 : 44, left = tall ? pad : 600 + pad, room = W - left - pad, gap = tall ? 48 : 0, column = tall ? (room - gap) / 2 : room
   const picW = tall ? W : 600, band = tall && news ? 170 : 0, picH = tall ? 900 : H, code = publicId(h.id)
 

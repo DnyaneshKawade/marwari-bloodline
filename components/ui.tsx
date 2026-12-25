@@ -9,8 +9,8 @@ import { Pic } from './Pic'
 import { Portrait } from './Portrait'
 import { SaveButton } from './Save'
 import { publicId, seesHorse } from '@/domain/access'
-import { called, kind, parentsLine } from '@/domain/breeding'
-import { colourIn, type T } from '@/domain/language'
+import { called, titled, kind, parentsLine } from '@/domain/breeding'
+import type { T } from '@/domain/language'
 import { letters, shade } from '@/domain/discover'
 import type { Horse, Status } from '@/domain/types'
 
@@ -50,7 +50,7 @@ export async function OwnerMark({ role, status }: { role: 'sire' | 'dam'; status
 /** Only for who gets the full page: the short page of a visitor looks different. */
 export async function topOf(h: Horse): Promise<Top | undefined> {
   const [t, me] = await Promise.all([getT(), getMe()])
-  return h.hold || !seesHorse(me, h) ? undefined : { name: called(h, t), what: `${t(kind(h))} · ${colourIn(t, h.colour, h.colour_name)} · ${publicId(h.id)}`, pic: { name: '', photo: h.photo, colour: h.colour } }
+  return h.hold || !seesHorse(me, h) ? undefined : { name: called(h, t), what: titled(h, t), pic: { name: '', photo: h.photo, colour: h.colour } }
 }
 export async function Card({ h, mark, eager }: { h: Horse; mark?: ReactNode; eager?: boolean }) {
   const t = await getT(), parents = parentsLine(h, t)
