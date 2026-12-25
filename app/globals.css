@@ -331,4 +331,4 @@ html:has(.discover){color-scheme:dark;scroll-snap-type:y mandatory;scroll-paddin
 .reels .reelend{display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center}.reelend>.icon{color:var(--yes)}.reelend .row{justify-content:center}.discover .pager{margin:0;height:1px;overflow:hidden}
 @media(min-width:860px){.discover{--tall:calc(100svh - 62px);padding-bottom:0}.reels>li{border-radius:28px}}
 /* On a tinted ground the search box is white, or nobody would see where it is. */
-:is(.panel,.ask,.party) .searchbar{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}:is(.panel,.ask,.party) .searchbar:focus-within{box-shadow:inset 0 0 0 3px var(--hot)}
+:is(.panel,.ask,.party,.welcome) .searchbar{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}:is(.panel,.ask,.party,.welcome) .searchbar:focus-within{box-shadow:inset 0 0 0 3px var(--hot)}
