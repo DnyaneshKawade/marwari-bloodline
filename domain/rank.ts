@@ -69,7 +69,7 @@ export function rankFeed<E extends Entry>(all: E[], t: Taste, seen: Date | null,
     * (seen && x.at > seen ? FEED.unseen : 1) * (+x.at - +x.joined < FEED.newcomerDays * DAY ? FEED.newcomer : 1) }))
   return takeTurns(scored, most, (x, taken) => {
     const last = taken.slice(-6)
-    return last.reduce((a, y, i) => a * (y.farm_id === x.farm_id ? [0.25, 0.4, 0.55, 0.7, 0.8, 0.9][last.length - 1 - i] : 1), 1)
+    return last.reduce((a, y, i) => a * (y.farm_id === x.farm_id ? [0.08, 0.3, 0.5, 0.7, 0.8, 0.9][last.length - 1 - i] : 1), 1)
       * (taken.some(y => y.id === x.id) ? 0.3 : 1) * (last.length > 1 && last.slice(-2).every(y => y.kind === x.kind) ? 0.7 : 1)
   })
 }

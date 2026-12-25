@@ -55,7 +55,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       {shelf.length ? <section className="family"><h2>{family.length > 1 ? t('Family of your {name}', { name: kinOf! }) : t('Picked for you')}</h2><PickShelf rows={shelf} /></section> : null}
       <Posts news={flow.slice(2)} me={me.id} />
       {!last ? <MoreNews to={`/?news=${shown + STEP}`}>{t('More news')}</MoreNews> : news.length ? <FeedEnd /> : farms.length ? <p className="hint">{t('Nothing new in the last six months. New horses, foals, photos and show wins will show here.')}</p> : null}</div>
-    {left.length && last ? <section className="suggested"><h2>{t('Suggested for you')}</h2><p className="hint">{t('From stud farms you do not follow yet.')}</p><div className="feed"><Posts news={left} me={me.id} first={!news.length} /></div></section> : null}
+    {left.length && last ? <section className="suggested"><h2>{t('Suggested for you')}</h2><p className="hint">{t('From stud farms you do not follow yet.')}</p><div className="feed"><Posts news={left} me={me.id} first={!news.length} headed /></div></section> : null}
     {others.length ? <section><h2>{t('Stud farms you could follow')}</h2>{farms.length ? null : <p>{t('Follow stud farms to see their new horses, foals, photos and show wins here.')}</p>}<ToFollow farms={others} /></section> : null}
     {lately.length ? <section><h2>{t('Opened lately')}</h2><Shelf rows={lately} /></section> : null}
     {first ? <DiscoverDoor h={first} /> : null}
