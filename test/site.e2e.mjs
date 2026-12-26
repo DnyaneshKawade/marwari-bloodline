@@ -863,9 +863,20 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
   await rohit.go('/?news=40'); const posts = await rohit.p.locator('.post').evaluateAll(l => l.map(p => ({ farm: p.querySelector('.postby').getAttribute('href'), suggested: p.innerText.includes('Suggested for you'), key: p.innerText.slice(0, 200) })))
   check('a suggested post stands between news of followed farms, never two together', posts.slice(0, 5).filter(p => p.suggested).length <= 1 && posts.slice(0, 4).every(p => !p.suggested))
   await rohit.go('/'); const short = await rohit.p.locator('.post').evaluateAll(l => l.map(p => p.innerText.slice(0, 200))); check('asking for more news does not change what was shown', short.slice(0, 10).every((x, i) => x === posts[i].key))
-  const wall = async u => { await u.go('/horses'); return u.p.locator('.wall a').evaluateAll(l => l.map(a => a.getAttribute('href'))) }, one = await wall(rohit), again = await wall(rohit), two = await wall(guest)
+  const wall = async u => { await u.go('/horses'); return u.p.locator('.wall').first().locator('a').evaluateAll(l => l.map(a => a.getAttribute('href'))) }, one = await wall(rohit), again = await wall(rohit), two = await wall(guest)
   check('the photos in Search stay in place on the way back', one.join() === again.join()); check('and are not the same for every member', one.join() !== two.join())
-  await rohit.go('/horses?page=2'); const second = await rohit.p.locator('.wall a').evaluateAll(l => l.map(a => a.getAttribute('href'))); check('the second page repeats no horse', second.length > 0 && !second.some(x => one.includes(x)))
+  await rohit.go('/horses?page=2'); const second = await rohit.p.locator('.wall').first().locator('a').evaluateAll(l => l.map(a => a.getAttribute('href'))); check('the second page repeats no horse', second.length > 0 && !second.some(x => one.includes(x)))
+}
+// Show less like this
+{
+  await rohit.go('/'); const post = rohit.p.locator('.home > .feed .post').nth(2), horse = await post.locator('.ph').first().getAttribute('href'), same = () => rohit.p.locator(`.post a.ph[href="${horse}"]`).count(), dots = post.locator('.dots')
+  await dots.click(); await post.locator('.postchoice').waitFor(); await rohit.p.locator('.homehead h1').click(); await post.locator('.postchoice').waitFor({ state: 'detached' }); check('the menu of a post closes on a press outside', true)
+  await dots.click(); await post.getByRole('button', { name: 'Show less like this' }).click(); await post.locator('.lessdone').waitFor(); check('all posts of that horse make way for one line', await same() === 0)
+  await post.getByRole('button', { name: /^Undo/ }).click(); await post.locator('.ph').first().waitFor(); check('and come back with Undo', await same() > 0); await rohit.p.waitForLoadState('networkidle')
+  await dots.click(); await post.getByRole('button', { name: 'Show less like this' }).click(); await post.locator('.lessdone').waitFor(); await rohit.p.waitForLoadState('networkidle'); await rohit.go('/?news=100'); check('the horse stays away from the feed', await same() === 0)
+  await rohit.go('/horses'); check('and from the photos chosen in Search', !(await rohit.p.locator('.wall a').evaluateAll(l => l.map(a => a.getAttribute('href')))).includes(horse))
+  await out.go('/less'); check('the list needs a login', new URL(out.p.url()).pathname === '/login')
+  await rohit.go('/less'); await rohit.p.getByRole('button', { name: /^Show again/ }).click(); await rohit.p.getByText('Nothing here.').waitFor(); await rohit.go('/?news=100'); check('from Settings it comes back', await same() > 0)
 }
 // Discover
 {
@@ -977,7 +988,7 @@ await virat.go(`/horse/${behind}/behind/ds`); await virat.pick('Grandsire', { id
 
 await out.go('/'); await out.p.selectOption('.language select', 'hi'); await out.p.waitForFunction(() => document.documentElement.lang === 'hi'); await out.go('/?type=mare'); check('language changes the page', (await out.main()).includes('घोड़े'))
 await guest.go('/settings'); await guest.p.locator('.langs [value=hi]').evaluate(e => e.click()); await guest.p.waitForFunction(() => document.documentElement.lang === 'hi'); await guest.go('/horse/' + prabhas); t = await guest.main(); check('language stays, in everyday words', t.includes('पिता') && !/\b(sire|dam|stallion|mare|colt|filly)\b/i.test(t))
-const shut = ['/', '/horses?q=raja', '/?type=mare', '/ask', '/horse/' + prabhas, '/farms', farmPage, fairPage, '/login', '/register'], open = ['/', '/horses', '/discover', '/ask', '/ask?h=' + prabhas, '/horse/' + prabhas, '/horse/' + raja, '/farms', '/fairs', fairPage, farmPage], own = ['/notifications', '/level', '/post', '/horse/' + behind, `/horse/${behind}/parent/dam`, `/horse/${behind}/behind/ds`, farmPage, '/saved', '/saved/' + raja, '/approvals', `/horse/${gelding}/edit`, `/horse/${raja}/edit`, `/horse/${kingId}/coverings`, `/horse/${raja}/transfer`], third = ['/', '/add', '/profile', '/settings', '/requests', '/following', `/horse/${raja}/request`]
+const shut = ['/', '/horses?q=raja', '/?type=mare', '/ask', '/horse/' + prabhas, '/farms', farmPage, fairPage, '/login', '/register'], open = ['/', '/horses', '/discover', '/ask', '/ask?h=' + prabhas, '/horse/' + prabhas, '/horse/' + raja, '/farms', '/fairs', fairPage, farmPage], own = ['/less', '/notifications', '/level', '/post', '/horse/' + behind, `/horse/${behind}/parent/dam`, `/horse/${behind}/behind/ds`, farmPage, '/saved', '/saved/' + raja, '/approvals', `/horse/${gelding}/edit`, `/horse/${raja}/edit`, `/horse/${kingId}/coverings`, `/horse/${raja}/transfer`], third = ['/', '/add', '/profile', '/settings', '/requests', '/following', `/horse/${raja}/request`]
 for (const u of [virat, rohit, out]) await u.p.setViewportSize({ width: 360, height: 740 })
 await Promise.all([[out, shut], [guest, open], [virat, own], [rohit, third]].map(async ([u, paths]) => {
   for (const l of ['hi', 'mr', 'pa', 'gu', 'ta', 'te', 'kn', 'ml']) { if (u === out) { await u.go('/'); await u.p.selectOption('.language select', l) } else { await u.go('/settings'); await u.p.locator(`.langs [value=${l}]`).evaluate(e => e.click()) } await u.p.waitForFunction(l => document.documentElement.lang === l, l)

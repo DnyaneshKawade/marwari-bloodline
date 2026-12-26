@@ -2,7 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { kind, today } from '../../domain/breeding'
 import { SUGGESTED, addedAs } from '../../domain/news'
-import { ACT, FEED, WALL, rankFeed, rankWall, tasteOf, type Entry, type Liked, type Parent, type Shown } from '../../domain/rank'
+import { ACT, FEED, LESS, WALL, rankFeed, rankWall, tasteOf, type Entry, type Less, type Liked, type Parent, type Shown } from '../../domain/rank'
 import { db } from '../db'
 import { entries, livelyFarms, newsOf, type News, type Noted } from './news'
 
@@ -16,20 +16,21 @@ const opened = () => db()`case when o.kind = 'horse' then o.what::int end`
 /** What this member saved, owns, opened and asked for. look: admin sees the site as this member and must not learn what they opened. */
 const signs = cache(async (me: number, look: boolean) => {
   const sql = db()
-  const [liked, asked] = await Promise.all([
+  const [liked, asked, less] = await Promise.all([
     sql<(Birth & Omit<Liked, 'type'>)[]>`select h.id, x.w, h.owner_id, h.colour, h.born, h.born_year_only, h.sex, h.gelding from (select id, sum(w)::int as w from (
         select horse_id as id, ${ACT.saved}::int as w from saved_horses where person_id = ${me} and at < ${start()}
         union all (select id, ${ACT.own}::int from horses where owner_id = ${me} order by id desc limit ${LIKED})
         union all select distinct ${opened()}, ${ACT.opened}::int from opened o where o.kind = 'horse' and o.tapped and o.who = ${look ? '' : 'm' + me} and o.day < ${today()}) a group by id) x
       join horses h on h.id = x.id where h.hold is null order by x.w desc, h.id desc`,
     sql<{ farm_id: number; n: number }[]>`select h.owner_id as farm_id, count(*)::int as n from covering_requests c join horses h on h.id = c.stallion_id where c.by_id = ${me} and h.owner_id <> ${me} and c.created_at < ${start()} group by 1`,
+    look ? [] : sql<(Less & { old: boolean })[]>`select horse_id, farm_id, kind, at < ${start()} as old from show_less where person_id = ${me} and at > now() - make_interval(days => ${LESS.days})`,
   ])
-  return { liked: liked.slice(0, LIKED).map(l => ({ ...l, type: kind(l) })), known: new Set(liked.map(l => l.id)), asked }
+  return { liked: liked.slice(0, LIKED).map(l => ({ ...l, type: kind(l) })), known: new Set(liked.map(l => l.id)), asked, less: less.filter(l => l.old), hidden: new Set(less.map(l => l.horse_id)) }
 })
 async function taste(me: number, look: boolean, ids: number[]) {
-  const { liked, asked } = await signs(me, look), all = [...new Set([...ids, ...liked.map(l => l.id)])]
+  const { liked, asked, less } = await signs(me, look), all = [...new Set([...ids, ...liked.map(l => l.id)])]
   const parents = all.length ? await db()<Parent[]>`select foal_id, parent_id from parentage where foal_id = any(${all}) and status <> 'rejected'` : []
-  return tasteOf(liked, asked, [...parents], me)
+  return tasteOf(liked, asked, [...parents], me, less)
 }
 
 type Light = Noted & Birth & Entry
@@ -45,18 +46,20 @@ async function latest(me: number, other: boolean, farms: number[]) {
 
 /** The home feed: news of followed farms and posts of others, each in the order that suits this member. fresh: followed farms with news of the last week. */
 export async function feedFor(me: number, most: number, look: boolean): Promise<{ news: News[]; more: boolean; others: News[]; fresh: Set<number> }> {
-  const { liked } = await signs(me, look), farms = [...new Set(liked.flatMap(l => l.owner_id === null || l.owner_id === me ? [] : [l.owner_id]))].slice(0, SUGGESTED.known)
+  const { liked, less, hidden } = await signs(me, look), farms = [...new Set(liked.flatMap(l => l.owner_id === null || l.owner_id === me ? [] : [l.owner_id]))].slice(0, SUGGESTED.known)
   const [own, other, [visit]] = await Promise.all([latest(me, false, []), latest(me, true, farms), look ? [undefined] : db()<{ seen: Date | null }[]>`select case when visit_at > now() - interval '30 minutes' then visit_before else visit_at end as seen from people where id = ${me}`])
   const t = await taste(me, look, [...own, ...other].map(e => e.id)), now = new Date(), since = visit?.seen ?? null
-  const news = rankFeed(own, t, since, now, most), others = rankFeed(other, t, since, now, SUGGESTED.most), full = await newsOf([...news, ...others])
-  return { news: full.slice(0, news.length), others: full.slice(news.length), more: own.length > news.length, fresh: new Set(own.filter(e => +now - +e.at < 7 * 86_400_000).map(e => e.farm_id!)) }
+  // A horse turned down today keeps its turn and is then left out, so that the posts around it stay in their order. A farm that is not followed is not suggested again.
+  const old = new Set(less.map(l => l.horse_id)), farther = new Set(less.map(l => l.farm_id)), shown = (e: Light) => !hidden.has(e.id)
+  const left = own.filter(e => !old.has(e.id)), turns = rankFeed(left, t, since, now, most), news = turns.filter(shown), others = rankFeed(other.filter(e => !farther.has(e.farm_id!)), t, since, now, SUGGESTED.most).filter(shown), full = await newsOf([...news, ...others])
+  return { news: full.slice(0, news.length), others: full.slice(news.length), more: left.length > turns.length, fresh: new Set(own.filter(e => +now - +e.at < 7 * 86_400_000).map(e => e.farm_id!)) }
 }
 /** A visit ends after half an hour without the home page. Written at most every five minutes. */
 export const noteVisit = (me: number) => db()`update people set visit_before = case when visit_at > now() - interval '30 minutes' then visit_before else visit_at end, visit_at = now() where id = ${me} and (visit_at is null or visit_at < now() - interval '5 minutes')`
 
 /** The horses for the wall in Search, the first ten pages. Each source is read through an index and has a limit, so the work stays the same however many horses there are. */
-export const wallFor = cache(async (me: number, look: boolean): Promise<number[]> => {
-  const sql = db(), day = today(), { liked, known } = await signs(me, look), seeds = liked.slice(0, 60).map(l => l.id), farms = [...new Set(liked.flatMap(l => l.owner_id === null ? [] : [l.owner_id]))].slice(0, 40)
+export const wallFor = cache(async (me: number, look: boolean): Promise<{ chosen: number[]; without: number[] }> => {
+  const sql = db(), day = today(), { liked, known, hidden } = await signs(me, look), seeds = liked.slice(0, 60).map(l => l.id), farms = [...new Set(liked.flatMap(l => l.owner_id === null ? [] : [l.owner_id]))].slice(0, 40)
   const spread = (from: 'above' | 'below') => sql`(select id from (select id, has_photo from horses where hold is null and md5(id::text) ${from === 'above' ? sql`>=` : sql`<`} md5(${day}) order by md5(id::text) limit ${WALL.any * 10}) s where has_photo limit ${WALL.any})`
   const rows = await sql<(Birth & Omit<Shown, 'type' | 'seen'>)[]>`
     with popular as (select o.what::int as id, count(*)::int as n from opened o where o.kind = 'horse' and o.tapped and o.who like 'm%' and o.day < ${day} and o.day >= ${day}::date - 7 group by o.what having count(*) >= ${WALL.members} order by n desc, 1 limit ${WALL.liked}),
@@ -71,5 +74,5 @@ export const wallFor = cache(async (me: number, look: boolean): Promise<number[]
       ('x' || left(md5(h.id::text || ${day} || ${me}::text), 7))::bit(28)::int / 268435456.0::float8 as luck
     from pool join horses h on h.id = pool.id left join popular o on o.id = h.id where h.hold is null and h.has_photo and h.owner_id is distinct from ${me}
       and not exists (select 1 from blocks x where (x.person_id = ${me} and x.blocked_id = h.owner_id) or (x.person_id = h.owner_id and x.blocked_id = ${me})) order by h.id`
-  return rankWall(rows.map(r => ({ ...r, type: kind(r), seen: known.has(r.id) })), await taste(me, look, rows.map(r => r.id))).map(h => h.id)
+  return { chosen: rankWall(rows.filter(r => !hidden.has(r.id)).map(r => ({ ...r, type: kind(r), seen: known.has(r.id) })), await taste(me, look, rows.map(r => r.id))).map(h => h.id), without: [...hidden] }
 })

@@ -3,6 +3,7 @@ import { CardLink } from './CardLink'
 import { FollowHere } from './Follow'
 import { Form } from './Form'
 import { Icon } from './Icon'
+import { PostWithMenu } from './Less'
 import { ground, Pic } from './Pic'
 import { Portrait } from './Portrait'
 import { Reach } from './Reach'
@@ -32,13 +33,13 @@ export async function Posts({ news, me, first, headed }: { news: (News & { /** O
     const code = await shareCode(h.id), what = [t(kind(h)), coatIn(t, h)].filter(Boolean).join(' · ')
     const by = <Link className="postby" href={`/farm/${n.farm_id}`} prefetch={false}><Face p={{ photo: n.farm_photo, name: n.farm, coat: n.farm_coat }} /><span><b>{n.farm}{n.farm_checked ? <FarmTick /> : null}</b><small>{[n.suggested && !headed && t('Suggested for you'), farm?.district, `${t(NEWS_IS[n.kind])}, ${when(n.on, t)}`].filter(Boolean).join('. ')}</small></span></Link>
     return <article className="post" key={`${n.kind} ${n.id} ${n.on} ${n.show ?? ''} ${n.post_id ?? ''}`}>
-      {n.suggested ? <div className="byrow">{by}<FollowHere farm={n.farm_id} name={n.farm} /></div> : by}
+      <PostWithMenu horse={n.id} kind={n.kind} name={name} head={<>{by}{n.suggested ? <FollowHere farm={n.farm_id} name={n.farm} /> : null}</>}>
       <div className="stage"><CardLink href={`/horse/${n.id}`} className="ph" top={await topOf(h)} ground={ground(n.colour)}><Portrait h={{ ...n, name }} big eager={first && !i} /></CardLink>
         <div className="glass postacts"><SaveButton id={h.id} name={h.name} look="post" /><ShareHorse look="post" card={cardUrl(h, 'story', language, code)} file={`marwari-studbook-${h.id}.jpg`} title={name} text={`${name}, ${publicId(h.id)}`} url={siteUrl + horsePath(h.id, code)} />
           {farm?.reach && n.farm_id !== me ? <Reach farm={n.farm_id} only="sign" text={`${t('Hello, I saw {name} on Marwari Studbook.', { name })} ${siteUrl}/horse/${h.id}`} /> : null}</div>
         <div className="glass posttext"><h2>{t(NEWS_SAYS[n.kind], { name, parent: n.parent ?? '', show: n.show ?? '' })}</h2><p>{n.said ?? (n.result ? `${t(n.result)}, ${t(n.class!)}` : what)}</p>
           <div className="postkin">{kin.map(k => <Link key={k.role} href={`/horse/${k.id}`} prefetch={false}><Pic h={{ ...k, name: '' }} head /><span><small>{t(k.role === 'sire' ? 'Sire' : 'Dam')}</small><b>{called(k, t)}</b></span></Link>)}
-            <Link className="tobloodline" href={`/horse/${h.id}#bloodline`} prefetch={false} aria-label={t('Bloodline of {name}', { name })}><Icon name="tree" size={24} /></Link></div></div></div></article>
+            <Link className="tobloodline" href={`/horse/${h.id}#bloodline`} prefetch={false} aria-label={t('Bloodline of {name}', { name })}><Icon name="tree" size={24} /></Link></div></div></div></PostWithMenu></article>
   }))}</>
 }
 

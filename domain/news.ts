@@ -14,5 +14,6 @@ export const NEWS_SAYS: Record<NewsKind, string> = {
 }
 /** The kind of news in a word or two, above a post. */
 export const NEWS_IS: Record<NewsKind, string> = { horse: later('New horse'), foal: later('New foal'), came: later('New horse'), sired: later('New foal'), show: later('Show result'), photo: later('New photo'), stud: 'For stud service', post: later('News') }
+export const isNews = (x: unknown): x is NewsKind => typeof x === 'string' && Object.hasOwn(NEWS_IS, x)
 /** A horse that was added within about a year of its birth is news as a foal, an older one as a horse. */
 export const addedAs = (born: string | null, yearOnly: boolean, added: string): NewsKind => born && !yearOnly && days(born, added) < 400 ? 'foal' : 'horse'
