@@ -33,7 +33,7 @@ export async function ReportLink({ id }: { id: string | null }) {
   const t = await getT()
   return id ? <a className="mark openreport" href={`/file/${id}`} target="_blank" rel="noopener noreferrer">{t('Open report')}</a> : null
 }
-/** Who made the entry. It is no proof of anything, so it does not look like a verified mark. */
+/** Admin made the entry. It is no proof of anything, so it does not look like a verified mark. */
 export async function AdminTag({ h }: { h: Horse }) {
   const [t, admin] = await Promise.all([getT(), isAdminId(h.listed_by)])
   return admin ? <span className="mark">{t('Uploaded by admin')}</span> : null
@@ -76,10 +76,11 @@ export async function Tiles<H extends Horse>({ rows, note, later }: { rows: H[];
   return <div className="tiles">{rows.map((h, i) => <div key={h.id} className="savable"><CardLink className="tile" href={`/horse/${h.id}`} top={tops[i]}><Pic h={h} eager={!later && i < 4} /><span><b>{called(h, t)}</b>{note ? note(h) : h.for_sale ? <small className="good">{t('For sale')}</small> : h.at_stud ? <small className="good">{t('For stud service')}</small> : null}</span></CardLink><SaveButton id={h.id} name={h.name} /></div>)}</div>
 }
 
+/** A name typed by somebody else is only a name. Members have a page. */
 export async function Owner({ id, name, farm, member }: { id: number | null; name: string | null; farm: string | null; member: boolean | null }) {
   const t = await getT()
   if (!id) return <>{t('Not known')}</>
-  return member ? <><Link href={`/farm/${id}`} prefetch={false}>{farm || name}</Link>{farm ? ` (${name})` : ''}</> : <><Link href={`/farm/${id}`} prefetch={false}>{name}</Link> ({t('not registered')})</>
+  return member ? <><Link href={`/farm/${id}`} prefetch={false}>{farm || name}</Link>{farm ? ` (${name})` : ''}</> : <>{name} ({t('not registered')})</>
 }
 /** Beside the name of a stud farm that admin has checked. */
 export const FarmTick = async () => <span className="farmtick"><Icon name="check" size={13} /><span className="sr"> {(await getT())('Verified stud farm')}</span></span>

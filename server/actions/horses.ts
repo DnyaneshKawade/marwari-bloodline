@@ -16,7 +16,6 @@ export async function addHorse(_: State, f: FormData) {
     if (!nameKey(name)) throw new Say('Enter the name of the horse.')
     if (!Object.hasOwn(TYPES, type)) throw new Say('Choose which it is: stallion, colt, mare, filly or gelding.')
     const coat = colour(f), b = birth(f), tall = height(f, b.born_year_only ? null : b.born), covered = date(f, 'covered'), microchip = chip(f), ownerName = text(f, 'owner'), at = location(f)
-    if (other && !ownerName) throw new Say("Enter the owner's name.")
     if (!other && !b.born) throw new Say('Enter the date of birth or the birth year.')
     const unfit = typeProblem(type, b)
     if (unfit) throw new Say(unfit)
@@ -35,6 +34,8 @@ export async function addHorse(_: State, f: FormData) {
       const id = await insertHorse(t, me, { ...b, name, sex, gelding, late: f.get('late') === 'yes', ...coat, markings: text(f, 'markings', 200), about: lines(f, 'about', 2000), ...tall, microchip, hold,
         owner, breeder: await breederOf(t, f, owner), from: other || b.born_year_only ? null : b.born })
       if (terms?.at_stud && f.get('late') !== 'yes') await setStud(t, me, { id, name, sex, gelding, ...b }, terms)
+      // Without an owner there is nobody to keep the place for, so it stays with the horse.
+      if (other && !owner && at.state) await t`update horses set at_state = ${at.state}, at_district = ${at.district}, at_taluka = ${at.taluka}, at_address = ${at.address}, at_place = ${at.place} where id = ${id}`
       const foal = { id, ...b }
       const s = sire && await link(t, me, foal, 'sire', sire, covered), d = dam && await link(t, me, foal, 'dam', dam, null)
       if (s && d) await settleSire(t, id)

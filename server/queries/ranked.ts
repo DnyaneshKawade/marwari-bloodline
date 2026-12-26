@@ -4,7 +4,7 @@ import { kind, today } from '../../domain/breeding'
 import { SUGGESTED, addedAs } from '../../domain/news'
 import { ACT, FEED, LESS, WALL, rankFeed, rankWall, tasteOf, type Entry, type Less, type Liked, type Parent, type Shown } from '../../domain/rank'
 import { db } from '../db'
-import { entries, livelyFarms, newsOf, type News, type Noted } from './news'
+import { entries, followedFarms, livelyFarms, newsOf, type News, type Noted } from './news'
 
 type Birth = { born: string | null; born_year_only: boolean; sex: string; gelding: boolean }
 /** From so many liked horses the taste is read. */
@@ -37,7 +37,7 @@ type Light = Noted & Birth & Entry
 /** The latest entries, with only what the order needs. The words and pictures are read for the chosen ones. */
 async function latest(me: number, other: boolean, farms: number[]) {
   const sql = db()
-  const rows = await sql<(Light & { on: string })[]>`${entries(other ? livelyFarms(me, farms) : sql`select farm_id from follows where follower_id = ${me}`)}
+  const rows = await sql<(Light & { on: string })[]>`${entries(other ? livelyFarms(me, farms) : followedFarms(me))}
     select n.kind, n.at, (n.at at time zone 'Asia/Kolkata')::date as on, n.farm_id, n.id, n.photo_id, n.parent, n.show_id, n.post_id, h.has_photo as photo, h.colour, h.born, h.born_year_only, h.sex, h.gelding, p.created_at as joined
     from (select * from (select one.*, row_number() over (partition by farm_id order by at desc) as nth from ${other ? sql`(select distinct on (id) * from news where kind <> 'sired' order by id, at desc)` : sql`news`} one) x where nth <= ${other ? SUGGESTED.each : FEED.ofFarm} order by at desc limit ${FEED.read}) n
     join horses h on h.id = n.id join people p on p.id = n.farm_id`
@@ -66,7 +66,7 @@ export const wallFor = cache(async (me: number, look: boolean): Promise<{ chosen
     pool as (select id from popular
       union (select o.foal_id from parentage o join horses k on k.id = o.foal_id and k.has_photo where o.status <> 'rejected' and o.parent_id in (select unnest(${seeds}::int[]) union select parent_id from parentage where foal_id = any(${seeds}) and status <> 'rejected') order by o.foal_id desc limit ${WALL.kin})
       union select parent_id from parentage where foal_id = any(${seeds}) and status <> 'rejected'
-      union (select id from horses where has_photo and owner_id in (select farm_id from follows where follower_id = ${me} union select unnest(${farms}::int[])) order by id desc limit ${WALL.farms})
+      union (select id from horses where has_photo and owner_id in (${followedFarms(me)} union select unnest(${farms}::int[])) order by id desc limit ${WALL.farms})
       union (select id from (select id, has_photo from horses where hold is null order by id desc limit ${WALL.fresh * 10}) f where has_photo limit ${WALL.fresh})
       union (${spread('above')} union all ${spread('below')} limit ${WALL.any}))
     select h.id, h.owner_id as farm_id, h.colour, h.born, h.born_year_only, h.sex, h.gelding, coalesce(o.n, 0) as opened, extract(epoch from now() - h.created_at)::float8 / 86400 as age, h.dna = 'verified' as dna,

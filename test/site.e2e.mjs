@@ -49,7 +49,7 @@ async function person() {
     async login(phone, pw) { await u.go('/login'); if (!pw) return u.code(phone + '@example.com'); await p.getByText('I have a password').click(); await p.fill('[name=login]', phone); await p.fill('[name=password]', pw); await u.send('Log in') },
     async add(f) {
       await u.go('/add')
-      await p.locator('label', { has: p.locator(`[name=whose][value=${f.owner ? 'other' : 'mine'}]`) }).click(); if (f.owner) await p.fill('[name=owner]', f.owner)
+      await p.locator('label', { has: p.locator(`[name=whose][value=${f.owner !== undefined ? 'other' : 'mine'}]`) }).click(); if (f.owner) await p.fill('[name=owner]', f.owner)
       await p.locator('label', { has: p.locator(`[name=breeder][value=${f.breeder ? 'other' : f.bred ?? 'unknown'}]`) }).click(); if (f.breeder) await p.fill('[name=breeder_name]', f.breeder)
       await p.fill('[name=name]', f.name); await p.locator('label', { has: p.locator(`[name=type][value=${typeOf(f)}]`) }).click(); await p.locator('label', { has: p.locator(`[name=colour][value=${f.colour ?? 'bay'}]`) }).click(); if (f.typed) await p.fill('[name=colour_name]', f.typed)
       for (const k of ['born', 'year']) if (f[k]) await p.fill(`[name=${k}]`, f[k])
@@ -169,7 +169,7 @@ await guest.go(farmUrl); t = await guest.main(); check('a state alone is enough 
 await guest.go('/farms?state=Gujarat'); check('a state without a district gives no empty choice', (await guest.main()).includes('Virat Stud') && await guest.p.locator('main select[name=district] option').evaluateAll(o => o.every(x => x.textContent)))
 await virat.go('/profile'); await virat.p.waitForFunction(() => document.querySelector('[name=state]').value === 'Gujarat'); await virat.p.selectOption('[name=state]', ''); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); check('the state itself is required', await virat.p.locator('[name=state]').evaluate(e => !e.validity.valid))
 await virat.where('Rajasthan', 'Pali', 'Pali', 'Virat Ki Dhani, near the lake'); await virat.p.getByRole('button', { name: 'Save', exact: true }).click(); await virat.p.locator('main .ok').waitFor()
-await guest.go('/horse/' + old); check('a horse from admin has the tag', (await guest.p.locator('.marks').innerText()).includes('Uploaded by admin') && (await guest.part('owner')).includes('Listed by: Admin')); await guest.go('/horse/' + raja); check('a horse from a member has no such tag', !(await guest.main()).includes('Uploaded by admin'))
+await guest.go('/horse/' + old); check('a horse from admin has the tag', (await guest.p.locator('.marks').innerText()).includes('Uploaded by admin') && (await guest.part('owner')).includes('Uploaded by admin')); await guest.go('/horse/' + raja); check('a horse from a member has no such tag', !(await guest.main()).includes('Uploaded by admin'))
 await guest.go('/farms'); await guest.p.selectOption('main select', 'Rajasthan'); await guest.p.waitForURL('**/farms?state=Rajasthan'); check('farms by state', (await guest.main()).includes('Virat Stud'))
 // Profiles
 const profileCover = async u => (await u.p.locator('.cover img').getAttribute('src'))
@@ -405,7 +405,7 @@ await rohit.p.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); check
 // A foal due in 25 days, and choosing not to hear about approvals.
 const duty = await rohit.add({ name: 'Due Rani', sex: 'female', born: '2016-01-01' }); await rohit.go(`/horse/${duty}/foal`); await rohit.pick('In foal to', { id: raja }); await rohit.p.fill('[name=covered]', ago(320)); await rohit.p.locator('main form button').last().click(); await rohit.p.waitForURL(x => !x.pathname.endsWith('/foal'))
 await rohit.go('/settings'); await rohit.p.getByLabel('Approvals and transfers').click(); await rohit.p.waitForFunction(() => !document.querySelector('.notify').matches('[aria-busy=true]') && !document.querySelector('.notify input').checked)
-const farmOf = async id => { await guest.go('/horse/' + id); await guest.tab('owner'); return guest.p.locator('.ownline a').first().getAttribute('href') }, rohitFarm = await farmOf(duty), viratFarm = await farmOf(pushFoal), press = async (u, farm, was, now) => { await u.go(farm); await u.p.getByRole('button', { name: was, exact: true }).click(); await u.p.getByRole('button', { name: now, exact: true }).waitFor(); await u.p.waitForLoadState('networkidle') }
+const farmOf = async id => { await guest.go('/horse/' + id); await guest.tab('owner'); return guest.p.locator('.ownline:not(.addedby) a').first().getAttribute('href') }, rohitFarm = await farmOf(duty), viratFarm = await farmOf(pushFoal), press = async (u, farm, was, now) => { await u.go(farm); await u.p.getByRole('button', { name: was, exact: true }).click(); await u.p.getByRole('button', { name: now, exact: true }).waitFor(); await u.p.waitForLoadState('networkidle') }
 await press(guest, rohitFarm, 'Follow', 'Following'); await press(rohit, viratFarm, 'Follow', 'Following')
 check('the daily run answers nothing', (await guest.c.request.get(site + '/api/daily')).status() === 204); const dueNote = await heard('/rohit', 'Foal expected soon: Due Rani'); check('a foal due within 30 days is announced', dueNote?.url === '/horse/' + duty)
 const dayNote = await heard('/rohit', 'News from Virat Stud'), fanNote = await heard('/rohit', 'follows your farm'); check('news of followed farms comes once a day, in one message', dayNote?.url === '/' && /And \d+ more/.test(dayNote.body) && pushes.filter(m => m.title.startsWith('News from')).length === 1); check('and so does a new follower', fanNote?.url === '/notifications')
@@ -542,7 +542,7 @@ await admin.go('/members?q=Jaane'); check('the member is gone from the list', !(
 await jaane.login('9000000097'); check('and has no account to log in to', jaane.p.url().endsWith('/register/details')); await jaane.c.clearCookies()
 await guest.go('/horse/' + maa); check('the horse stays with the name of its owner', (await guest.part('owner')).includes('Jaane') && !(await guest.p.content()).includes('9000000097'))
 await admin.answer('Jaane Beta', 'Approve'); await guest.go('/horse/' + foal); check('an open question went to admin, and the bloodline stays', (await guest.part('bloodline')).includes('Jaane Maa'))
-await guest.go(page); check('the farm page says that nobody is registered', (await guest.main()).includes('Not registered'))
+await guest.go(page); check('a closed account has no page', (await guest.main()).includes('Not found'))
 }
 
 // Block and report a member, and delete the own account
@@ -561,7 +561,7 @@ await admin.go(buraPage.replace('farm', 'members')); check('and finds it on the 
 await out.go('/delete-account'); check('the page to delete an account opens without a login', (await out.main()).includes('Marwari Studbook') && await out.p.locator('main').getByRole('link', { name: 'Log in' }).count() === 1)
 await admin.go('/delete-account'); check('admin cannot delete the own account there', (await admin.main()).includes('The account of admin cannot be deleted here.'))
 await bura.go('/settings'); await bura.p.getByRole('link', { name: 'Delete my account' }).click(); await bura.p.waitForURL('**/delete-account'); await bura.p.locator('[name=sure]').check(); await bura.p.getByRole('button', { name: 'Delete my account' }).click(); await bura.p.getByRole('heading', { name: 'Your account was deleted' }).waitFor()
-await bura.go('/settings'); check('a deleted account is logged out', bura.p.url().includes('/login')); await guest.go(buraPage); check('and only the name is left', (await guest.main()).includes('Not registered'))
+await bura.go('/settings'); check('a deleted account is logged out', bura.p.url().includes('/login')); await guest.go(buraPage); check('and has no page any more', (await guest.main()).includes('Not found'))
 }
 
 // A page loads the letters of its own language only
@@ -781,7 +781,7 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
   await tab(virat); await virat.p.getByText('Write an update').click(); await virat.p.fill('[name=text]', 'Raja walked 20 km today\nand ate well'); await virat.p.getByRole('button', { name: 'Add update' }).click(); await list(virat).getByText('walked 20 km').waitFor(); check('the owner writes an update', true)
   await tab(rohit); check('a member reads it', (await list(rohit).innerText()).includes('ate well')); check('but cannot write or remove one', await rohit.p.getByText('Write an update').count() === 0 && await list(rohit).getByRole('button').count() === 0)
   await out.go('/horse/' + raja); check('a visitor does not get it', !(await out.p.content()).includes('walked 20 km'))
-  const farm = await rohit.p.locator('.ownline a').getAttribute('href'); await rohit.go(farm); const follow = rohit.p.getByRole('button', { name: 'Follow', exact: true }), fresh = await follow.count() > 0; if (fresh) { await follow.click(); await rohit.p.getByRole('button', { name: 'Following' }).waitFor() }
+  const farm = await rohit.p.locator('.ownline:not(.addedby) a').getAttribute('href'); await rohit.go(farm); const follow = rohit.p.getByRole('button', { name: 'Follow', exact: true }), fresh = await follow.count() > 0; if (fresh) { await follow.click(); await rohit.p.getByRole('button', { name: 'Following' }).waitFor() }
   await rohit.go('/following'); check('it is news for those who follow the farm', /Update on [\s\S]*walked 20 km/.test(await rohit.main()))
   if (fresh) { await rohit.go(farm); await rohit.p.getByRole('button', { name: 'Following' }).click(); await follow.waitFor() }
   await tab(virat); await virat.p.locator('.post').first().getByRole('button', { name: 'Remove' }).click(); await virat.p.getByRole('button', { name: 'Yes, remove' }).last().click(); await virat.p.waitForFunction(() => !document.querySelector('.post')); check('the owner removes it', true)
@@ -967,6 +967,17 @@ check('a removed notice is gone', (await shown(rohit)).length === 0); await admi
   await virat.go('/settings'); check('and their link goes', await virat.p.locator('a[href="/level"]').count() === 0); await virat.go('/level'); check('and their page', new URL(virat.p.url()).pathname === '/settings')
   await turn('Turn on'); await guest.go(farmPage); check('and on again', await guest.p.locator('.levelchip').count() === 1)
   await out.go(farmPage); check('a visitor is not shown it', await out.p.locator('.levelchip').count() === 0); await out.go('/level'); check('and the page needs a login', out.p.url().includes('/login')) }
+
+// Owners who have not joined
+const ownerSeen = async (u, id) => { await u.go('/horse/' + id); return { top: await u.p.locator('.bio').innerText(), owner: await u.part('owner') } }
+const lent = await rohit.add({ owner: 'Bhanwar Naam', name: 'Naamwala', sex: 'male', year: '2012', sire: { new: 'Naam Pita', year: '2004', owner: 'Pita Malik' } })
+let seen = await ownerSeen(guest, lent); check('an owner who has not joined is only a name', seen.top.includes('Bhanwar Naam, not registered') && seen.owner.includes('Bhanwar Naam (not registered)') && !(await guest.p.locator('main a', { hasText: 'Bhanwar Naam' }).count()) && !(await guest.p.getByRole('button', { name: 'Follow', exact: true }).count()))
+check('the horse says who added it, with a link', /Added by .*Rohit/.test(seen.top) && await guest.p.locator('.addedby a[href^="/farm/"]').count() === 1)
+await guest.go('/horse/' + lent); const pita = (await guest.p.locator('.marks a', { hasText: 'Naam Pita' }).getAttribute('href')).split('/').pop(); seen = await ownerSeen(guest, pita); check('so does a sire that was typed in with it', /Added by .*Rohit/.test(seen.top) && !(await guest.p.locator('main a', { hasText: 'Pita Malik' }).count()))
+const pages = await Promise.all(Array.from({ length: 80 }, async (_, i) => (await admin.p.request.get(`${site}/farm/${i + 1}`)).text())); check('and nobody but members has a page', pages.some(x => x.includes('Virat')) && !pages.some(x => /<h1>(Bhanwar Naam|Pita Malik)/.test(x) || x.includes('Not registered')))
+await out.go('/horse/' + lent); check('a visitor is not told who added it', !/Rohit|Added by/.test(await out.p.locator('main').innerText()))
+seen = await ownerSeen(guest, await rohit.add({ name: 'Khudka Naam', sex: 'male', born: '2019-03-03' })); check('nothing is said when the owner added it', !seen.top.includes('Added by'))
+const blank = await rohit.add({ owner: '', name: 'Binamalik', sex: 'female', year: '2013' }); seen = await ownerSeen(guest, blank); check('the owner may stay empty', !/Not known|Owner:/.test(seen.top) && !/Owner now|Ownership history/.test(seen.owner) && seen.owner.includes('Is this your horse?'))
 
 // Languages
 const tooWide = () => [...document.querySelectorAll('h1, h2, header a, .tabs a, .tabs button, main .btn, main button, .seg label, .account, .language, dt')].filter(e => e.checkVisibility() && !e.closest('.scroll, .filters, .shelf, .farmrow, .sr') && e.offsetWidth > 1 && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth + 1 || e.matches('.language') && e.getBoundingClientRect().left < (document.querySelector('.top summary')?.getBoundingClientRect().right ?? 0))).map(e => e.textContent.trim()).join('; ')

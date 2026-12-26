@@ -15,8 +15,8 @@ import { isAdminId } from './people'
 
 /** The details of a horse that need a look into other tables. The rules of the horse's page hold here too: what it hides from this person stays hidden. */
 export type Deep = Extract<Fact, 'owners' | 'shows' | 'infoal' | 'contact' | 'coverings' | 'chip' | 'markings' | 'about' | 'listed' | 'photo'>
-const linkTo = (id: number | null, name: string | null, farm: string | null, whole = true) => id && (farm || name) ? farmLink({ id, name: name ?? '', farm }, whole) : ''
-const ownerOf = (h: Horse, whole = true) => linkTo(h.owner_id, h.owner_name, h.owner_farm, whole)
+const linkTo = (id: number | null, name: string | null, farm: string | null, member: boolean | null, whole = true) => id && (farm || name) ? farmLink({ id, name: name ?? '', farm, member }, whole) : ''
+const ownerOf = (h: Horse, whole = true) => linkTo(h.owner_id, h.owner_name, h.owner_farm, h.owner_member, whole)
 const phoneOf = async (h: Horse, me: Me | null) => isAdmin(me) && h.owner_id ? (await db()<{ phone: string | null }[]>`select phone from people where id = ${h.owner_id}`)[0]?.phone ?? h.owner_contact : h.owner_contact
 const inFoalTo = (id: number) => db()<{ id: number; name: string; late: boolean; covered_on: string }[]>`select m.id, m.name, m.late, g.covered_on from pregnancies g join horses m on m.id = g.mare_id and m.hold is null where g.stallion_id = ${id} and g.status <> 'rejected' and ${expecting(db())} order by g.covered_on limit 50`
 const hidden = (hi: boolean) => hi ? 'Ye sirf ghode ka owner aur admin dekh sakte hain.' : 'Only the owner of the horse and admin can see this.'
@@ -30,7 +30,7 @@ export async function deepFact(h: Horse, f: Deep, hi: boolean, me: Me | null, ou
     return phone ? hi ? `${n} ke owner ${owner} ka number ${phone} hai.` : `The number of ${owner}, owner of ${n}, is ${phone}.` : !owner ? hi ? `${n} ka owner record mein nahi hai.` : `The owner of ${n} is not recorded.` : hi ? `${n} ke owner ${owner} ne apna number nahi dikhaya hai.` : `${owner}, owner of ${n}, has not chosen to show a number.`
   }
   if (f === 'owners') {
-    const l = await ownersOf(h.id), chain = l.map(o => (linkTo(o.person_id, o.name, o.farm) || (hi ? 'pata nahi' : 'not known')) + (o.from_date ? ` (${hi ? `${day(o.from_date)} se` : `from ${day(o.from_date)}`})` : ''))
+    const l = await ownersOf(h.id), chain = l.map(o => (linkTo(o.person_id, o.name, o.farm, o.member) || (hi ? 'pata nahi' : 'not known')) + (o.from_date ? ` (${hi ? `${day(o.from_date)} se` : `from ${day(o.from_date)}`})` : ''))
     return l.length > 1 ? hi ? `${n} ke ab tak ${l.length} owner rahe hain: ${chain.join(', phir ')}.` : `${n} has had ${l.length} owners: ${chain.join(', then ')}.` : l.length ? hi ? `${n} ke ek hi owner record mein hain: ${chain[0]}.` : `Only one owner of ${n} is recorded: ${chain[0]}.` : hi ? `${n} ka owner record mein nahi hai.` : `The owner of ${n} is not recorded.`
   }
   if (f === 'shows') {
@@ -51,7 +51,7 @@ export async function deepFact(h: Horse, f: Deep, hi: boolean, me: Me | null, ou
   if (f === 'chip') return !inside ? hidden(hi) : h.microchip ? hi ? `${n} ka microchip number ${h.microchip} hai.` : `The microchip of ${n} is ${h.microchip}.` : hi ? `${n} ka microchip record mein nahi hai.` : `The microchip of ${n} is not recorded.`
   if (f === 'photo') { const k = (await filesOf(h.id, 'photo')).length; out.more = `/horse/${h.id}`; return k ? hi ? `${n} ki ${k} photo record mein ${k === 1 ? 'hai' : 'hain'}. Dekhne ke liye neeche dabaiye.` : `${n} has ${k} photo${k === 1 ? '' : 's'}. Press below to see ${k === 1 ? 'it' : 'them'}.` : hi ? `${n} ki photo abhi nahi hai.` : `${n} has no photo yet.` }
   if (f === 'markings') return h.markings ? hi ? `${n} ki markings: ${plain(h.markings)}.` : `Markings of ${n}: ${plain(h.markings)}.` : hi ? `${n} ki markings record mein nahi hain.` : `The markings of ${n} are not recorded.`
-  if (f === 'listed') { if (await isAdminId(h.listed_by)) return hi ? `${n} ko admin ne record mein dala.` : `${n} was uploaded by admin.`; const [p] = await db()<{ id: number; name: string; farm: string }[]>`select id, name, farm from people where id = ${h.listed_by} and status <> 'blocked'`; return p ? hi ? `${n} ko ${farmLink(p, true)} ne record mein dala.` : `${n} was listed by ${farmLink(p, true)}.` : hi ? `Pata nahi ki ${n} ko kisne dala.` : `It is not known who listed ${n}.` }
+  if (f === 'listed') { if (await isAdminId(h.listed_by)) return hi ? `${n} ko admin ne record mein dala.` : `${n} was uploaded by admin.`; const [p] = await db()<{ id: number; name: string; farm: string; member: boolean }[]>`select id, name, farm, phone is not null as member from people where id = ${h.listed_by} and status <> 'blocked'`; return p ? hi ? `${n} ko ${farmLink(p, true)} ne record mein dala.` : `${n} was added by ${farmLink(p, true)}.` : hi ? `Pata nahi ki ${n} ko kisne dala.` : `It is not known who listed ${n}.` }
   return h.about ? hi ? `${n} ke baare mein likha hai: ${quote(h.about, 500)}` : `This is written about ${n}: ${quote(h.about, 500)}` : hi ? `${n} ka description nahi likha gaya hai.` : `No description of ${n} is written.`
 }
 
@@ -63,7 +63,7 @@ export async function storyOf(h: Horse, hi: boolean, me: Me | null): Promise<Pic
   const [nodes, breeder, owners, shows, foals, foal, phone, mares] = await Promise.all([ancestorsOf(h.id), breederOfHorse(h.id), ownersOf(h.id), showsOf(h.id), foalsOf(h.id, 3), she ? pregnancyOf(h.id) : null, phoneOf(h, me), she ? [] : inFoalTo(h.id)])
   const at = (path: string) => { const n = nodes.find(x => x.path === path); return n && n.status !== 'rejected' ? (n.held ? plain(n.name) : horseLink(n)) + (path.length === 1 ? sure(n.status) : '') : '' }
   const colour = h.colour === 'unknown' ? '' : plain(colourName(h.colour, h.colour_name)), type = kind(h).toLowerCase(), about = h.born_year_only ? hi ? 'karib ' : 'about ' : '', born = h.born && (h.born_year_only ? h.born.slice(0, 4) : day(h.born))
-  const [sire, dam, dada, dadi, nana, nani] = ['s', 'd', 'ss', 'sd', 'ds', 'dd'].map(at), owner = ownerOf(h), earlier = owners.slice(0, -1).flatMap(o => linkTo(o.person_id, o.name, o.farm, false) || []), some = foals.map(horseLink), n = foals[0]?.of ?? 0
+  const [sire, dam, dada, dadi, nana, nani] = ['s', 'd', 'ss', 'sd', 'ds', 'dd'].map(at), owner = ownerOf(h), earlier = owners.slice(0, -1).flatMap(o => linkTo(o.person_id, o.name, o.farm, o.member, false) || []), some = foals.map(horseLink), n = foals[0]?.of ?? 0
   const won = shows.slice(0, 3).map(s => plain(`${s.result}, ${[s.show, s.year].filter(Boolean).join(' ')}${sure(s.status)}`)), carries = foal && foal.status !== 'rejected' ? foal : null, by = carries && horseLink({ id: carries.stallion_id, name: carries.stallion, late: carries.late })
   const missing = [!h.born && (hi ? 'janm tareekh' : 'birth date'), !h.height && 'height', !colour && (hi ? 'rang' : 'colour')].flatMap(x => x || [])
   const say = hi ? [

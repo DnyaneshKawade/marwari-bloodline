@@ -23,6 +23,8 @@ export const livelyFarms = (me: number, known: number[] = [], sql = db()): Retur
       and not exists (select 1 from blocks b where (b.person_id = ${me} and b.blocked_id = o.id) or (b.person_id = o.id and b.blocked_id = ${me})) group by r.owner_id order by max(r.at) desc limit ${SUGGESTED.farms}`
 
 export type Noted = { kind: NewsKind; at: Date; farm_id: number; id: number; photo_id: string | null; parent: string | null; show_id: number | null; post_id: number | null }
+/** The farms a member follows. One who has not joined, or has left, has no page and no news. */
+export const followedFarms = (me: number, sql = db()): ReturnType<typeof sql> => sql`select f.farm_id from follows f join people p on p.id = f.farm_id where f.follower_id = ${me} and p.phone is not null`
 /** All that is new at these farms, as the table "news" for the question that follows. */
 export function entries(farms: ReturnType<ReturnType<typeof db>>) {
   const sql = db(), since = sql`now() - make_interval(days => ${NEWS.days})`
@@ -48,7 +50,7 @@ export function entries(farms: ReturnType<ReturnType<typeof db>>) {
 export async function newsFor(me: number, most: number = NEWS.most, from: 'followed' | 'suggested' = 'followed'): Promise<News[]> {
   const sql = db(), other = from === 'suggested'
   const rows = await sql<Row[]>`
-    ${entries(other ? livelyFarms(me) : sql`select farm_id from follows where follower_id = ${me}`)}
+    ${entries(other ? livelyFarms(me) : followedFarms(me))}
     select n.kind, n.said, n.post_id, n.at, (n.at at time zone 'Asia/Kolkata')::date as on, n.farm_id, f.farm, f.farm_photo, f.farm_coat, f.farm_checked, n.parent, h.id, h.name, h.late, h.colour, h.born, h.born_year_only, h.sire_name, h.sire_late, h.sire_status, h.dam_name, h.dam_late, h.dam_status, coalesce(n.photo_id, (select id from files where horse_id = h.id and kind = 'photo' order by cover desc, created_at desc limit 1)) as photo, s.show || ' ' || s.year as show, s.result, s.class
     from (${other ? sql`select * from (select one.*, row_number() over (partition by farm_id order by at desc) as nth from (select distinct on (id) * from news where kind <> 'sired' order by id, at desc) one) x where nth <= ${SUGGESTED.each} order by nth, at desc limit ${most}` : sql`select *, 1 as nth from news order by at desc limit ${most}`}) n join farms f on f.id = n.farm_id join horse_now h on h.id = n.id left join shows s on s.id = n.show_id order by n.nth, n.at desc`
   return rows.map(told)
@@ -69,7 +71,7 @@ const dayOf = (at: Date) => at.toLocaleDateString('en-CA', { timeZone: 'Asia/Kol
 /** Who a member follows, by name. */
 /** coat: the colour of a horse there, for the round picture of a farm without a photo. */
 export const followedBy = (me: number) => db()<{ id: number; name: string; photo: string | null; checked: boolean; coat: string | null }[]>`select p.id, (select h.colour from horses h where h.owner_id = p.id and h.hold is null order by h.id limit 1) as coat, coalesce(nullif(p.farm, ''), p.name) as name, (select f.id from files f where f.person_id = p.id) as photo, p.farm_check is not null as checked
-  from follows w join people p on p.id = w.farm_id where w.follower_id = ${me} and p.status <> 'blocked' order by lower(coalesce(nullif(p.farm, ''), p.name)) limit 500`
+  from follows w join people p on p.id = w.farm_id where w.follower_id = ${me} and p.phone is not null and p.status <> 'blocked' order by lower(coalesce(nullif(p.farm, ''), p.name)) limit 500`
 
 /** Farms to begin with: those with the most horses that are not followed yet. */
 export type FarmToFollow = { id: number; name: string; photo: string | null; checked: boolean; n: number }
