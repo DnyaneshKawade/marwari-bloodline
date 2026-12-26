@@ -20,7 +20,7 @@ export function sentences(): string[] {
           while (code[j] !== c) j += code[j] === '\\' ? 2 : 1
           const s = code.slice(i + 1, j).replace(/\\(.)/g, '$1')
           // Only sentences are shown to people; words such as 'sire' in a comparison are not.
-          if (/^[A-Z{]|^(not registered|year only|year not known|birth date not known|born \{|now$)/.test(s)) all.add(s)
+          if (/^[A-Z{]|^(year only|year not known|birth date not known|born \{|now$)/.test(s)) all.add(s)
           i = j + 1; continue
         }
         if (c === '(') depth++
