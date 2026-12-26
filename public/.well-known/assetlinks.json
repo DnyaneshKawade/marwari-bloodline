@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.marwaristudbook.app",
+      "sha256_cert_fingerprints": ["14:2D:DF:C9:C2:97:F6:3B:58:B0:7A:92:ED:25:11:A7:D9:2A:39:80:08:AD:B2:99:59:21:75:24:AC:BA:55:EA"]
+    }
+  }
+]
