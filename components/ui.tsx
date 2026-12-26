@@ -80,7 +80,7 @@ export async function Tiles<H extends Horse>({ rows, note, later }: { rows: H[];
 export async function Owner({ id, name, farm, member }: { id: number | null; name: string | null; farm: string | null; member: boolean | null }) {
   const t = await getT()
   if (!id) return <>{t('Not known')}</>
-  return member ? <><Link href={`/farm/${id}`} prefetch={false}>{farm || name}</Link>{farm ? ` (${name})` : ''}</> : <>{name} ({t('not registered')})</>
+  return member ? <><Link href={`/farm/${id}`} prefetch={false}>{farm || name}</Link>{farm ? ` (${name})` : ''}</> : <>{name}</>
 }
 /** Beside the name of a stud farm that admin has checked. */
 export const FarmTick = async () => <span className="farmtick"><Icon name="check" size={13} /><span className="sr"> {(await getT())('Verified stud farm')}</span></span>

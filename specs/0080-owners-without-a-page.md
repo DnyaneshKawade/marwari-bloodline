@@ -5,7 +5,7 @@ Task: #206. Follows `0007` (profiles), `0064` ("Uploaded by admin") and `0078` (
 Asked by DK, 2026-12-26: a name typed for an owner must not look like an account.
 
 ## Rules
-- Only members have a page. An owner, earlier owner or breeder who has not joined is a plain name with "not registered". The old address of such a page answers "Not found".
+- Only members have a page. An owner, earlier owner or breeder who has not joined is a plain name, with the place when it is known and no remark such as "not registered". The name of a member looks like a link, so the two can be told apart. The old address of such a page answers "Not found".
 - Nobody can follow them. Follows from before are not counted, not listed and bring no posts. They are not deleted.
 - The assistant names them without a link. It still answers questions about their horses.
 - The same holds for a member who closed their account.
