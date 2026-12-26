@@ -4,7 +4,7 @@ Task: #172. Follows `0007` (profiles) and `0056` (what visitors see).
 
 ## The tag
 
-- A horse that admin put in the studbook shows "Uploaded by admin" beside its marks: on the full page, on a shared link and on a visitor's short page.
+- A horse that admin put in the studbook shows "Uploaded by admin" on a line of its own: on the full page, on a shared link and on a visitor's short page.
 - It says who made the entry, not that anything was checked, so it has no tick and no colour of a verified mark.
 - It stays when the horse gets another owner. The Owner tab says "Listed by: Admin" in place of the name, and so does the assistant.
 - It follows from `listed_by` and the role of that account, so earlier entries have it at once.
