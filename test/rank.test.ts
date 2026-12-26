@@ -49,3 +49,8 @@ test('one member alone does not make a horse popular', () => {
   assert.deepEqual(ids(rankWall([horse(1, 1, { luck: 0.51 }), horse(2, 2, { opened: 1 })], nothing)), [1, 2]); assert.deepEqual(ids(rankWall([horse(1, 1, { luck: 0.51 }), horse(2, 2, { opened: 5 })], nothing)), [2, 1])
 })
 test('the wall has an upper limit', () => assert.equal(rankWall(Array.from({ length: 500 }, (_, i) => horse(i, i)), nothing).length, WALL.most))
+test('a farm turned down stands lower, but never disappears', () => {
+  const no = (n: number) => tasteOf([], [], [], 1, Array.from({ length: n }, (_, i) => ({ horse_id: 90 + i, farm_id: 1, kind: 'show' })))
+  assert.deepEqual(ids(rankFeed([entry(1, 1, 1), entry(2, 2, 2)], no(1), null, NOW, 2)), [2, 1]); assert.deepEqual(ids(rankWall([horse(1, 1, { luck: 0.9 }), horse(2, 2)], no(1))), [2, 1])
+  assert.equal(no(9).lessFarm.get(1), no(3).lessFarm.get(1)); assert.ok(no(9).lessKind.get('show')! > 0.5)
+})

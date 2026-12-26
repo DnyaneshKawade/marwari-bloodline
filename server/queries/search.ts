@@ -45,12 +45,12 @@ function within({ age, born, height, fee, price }: Pick<Wish, 'age' | 'born' | '
     ${price ? sql`and for_sale` : all} ${price?.from !== undefined ? sql`and sale_price >= ${price.from}` : all} ${price?.to !== undefined ? sql`and sale_price <= ${price.to}` : all}`
 }
 
-/** One page of horses, those with a photo first, and how many there are in all. chosen: horses that stand before all others, in this order. */
-export async function searchHorses(f: Filters, page = 1, chosen: number[] = []) {
+/** One page of horses, those with a photo first, and how many there are in all. chosen: horses that stand before all others, in this order. without: horses this member does not want to see here. */
+export async function searchHorses(f: Filters, page = 1, chosen: number[] = [], without: number[] = []) {
   const sql = db(), all = sql``
   // A state counts as a whole until one of its districts is chosen.
   const whole = f.state.filter(s => !f.district.some(d => stateOf(d) === s))
-  const where = sql`hold is null ${f.q ? sql`and id in ${matches(f.q)}` : all} ${ofTypes(f.type)}
+  const where = sql`hold is null ${without.length ? sql`and id <> all(${without})` : all} ${f.q ? sql`and id in ${matches(f.q)}` : all} ${ofTypes(f.type)}
     ${f.state.length ? placed((state, district) => sql`${state} = any(${whole}) or ${district} || ', ' || ${state} = any(${f.district})`) : all}
     ${f.colour.length ? sql`and colour = any(${f.colour})` : all} ${f.age.length ? sql`and not late` : all} ${any(f.age.map(a => sql`born <= current_date - make_interval(years => ${AGES[a][1]}) and born > current_date - make_interval(years => ${AGES[a][2]})`))}
     ${any(f.height.map(a => sql`height >= ${HEIGHTS[a][1]} and height < ${HEIGHTS[a][2]}`))}

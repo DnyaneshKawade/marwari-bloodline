@@ -149,3 +149,6 @@ html:is(:lang(ta),:lang(te),:lang(kn),:lang(ml)){& .tabs [aria-current] span{fon
 
 /* A horse in the bloodline that nobody knows, with known ones behind it. */
 .kin.gap{display:grid;grid-template:none;align-content:center;justify-items:start;gap:2px;border-style:dashed;background:var(--soft);box-shadow:none}.kin.gap :is(b,small){grid-area:auto}.kin.gap b{color:var(--mute)}
+.postmenu{position:relative;flex:none}.byrow .dots{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:none;color:inherit;border:0;border-radius:22px;box-shadow:none}.dots svg{stroke-width:3.2}
+.postchoice{position:absolute;right:0;top:46px;z-index:5;background:#fff;border-radius:18px;padding:6px;box-shadow:0 8px 30px #2a141433}.byrow .postchoice button{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;background:none;color:var(--ink);border:0;box-shadow:none;border-radius:14px;font-size:16.5px;white-space:nowrap}
+.lessdone{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 18px;border-radius:24px;background:#f4efea}.lessdone span:not(.sr){flex:1;min-width:0}.lessdone button{min-height:44px}.lessdone .err{flex:0 0 100%}

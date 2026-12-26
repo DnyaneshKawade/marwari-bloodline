@@ -2,6 +2,7 @@ import 'server-only'
 import { today } from '../../domain/breeding'
 import { KEPT_DAYS } from '../../domain/limits'
 import { READ, WEIGHT, type Why } from '../../domain/discover'
+import { LESS } from '../../domain/rank'
 import type { Horse } from '../../domain/types'
 import { db } from '../db'
 
@@ -34,7 +35,7 @@ export function picksFor(me: number, most: number, only: 'new relatives' | 'all'
       select h.id, b.why, b.name as by, b.late as by_late, l.id is not null as seen,
         row_number() over (order by l.id is not null, not exists (select 1 from files f where f.horse_id = h.id and f.kind = 'photo'), b.score desc nulls last, md5(h.id::text || ${day}), h.id) as place
       from near n join horses h on h.id = n.id left join best b on b.id = h.id left join looked l on l.id = h.id
-      where h.hold is null and h.owner_id is distinct from ${me}
+      where h.hold is null and h.owner_id is distinct from ${me} ${look ? sql`` : sql`and not exists (select 1 from show_less x where x.person_id = ${me} and x.horse_id = h.id and x.at > now() - make_interval(days => ${LESS.days}))`}
         and not exists (select 1 from blocks x where (x.person_id = ${me} and x.blocked_id = h.owner_id) or (x.person_id = h.owner_id and x.blocked_id = ${me}))
         ${only === 'all' ? sql`` : sql`and l.id is null and not exists (select 1 from saved_horses s where s.person_id = ${me} and s.horse_id = h.id)`}
       order by place limit ${most})

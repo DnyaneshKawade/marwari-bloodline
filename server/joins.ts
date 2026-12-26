@@ -113,6 +113,7 @@ export async function join(t: Tx, me: Me, kept: number, gone: number, picks: Rec
 
   moved.posts = await ids(t`update posts set horse_id = ${kept} where horse_id = ${gone} returning id`)
 
+  await t`insert into show_less (person_id, horse_id, farm_id, kind, at) select person_id, ${kept}, farm_id, kind, at from show_less where horse_id = ${gone} on conflict do nothing`
   // Whoever saved the one that goes has the other from now on. Undoing a join leaves it that way.
   await t`insert into saved_horses (person_id, horse_id, at) select person_id, ${kept}, at from saved_horses where horse_id = ${gone} on conflict do nothing`
   await t`insert into list_horses (list_id, person_id, horse_id) select list_id, person_id, ${kept} from list_horses where horse_id = ${gone} on conflict do nothing`

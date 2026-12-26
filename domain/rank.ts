@@ -4,7 +4,10 @@
 /** What a member has done with a horse, or with a farm. */
 export type Liked = { id: number; w: number; owner_id: number | null; colour: string; type: string }
 export type Parent = { foal_id: number; parent_id: number }
-export type Taste = { /** By farm. */ farms: Map<number, number>; /** By horse. */ horses: Map<number, number>; /** The share of each colour and type among the liked horses, 0 to 1. */ colours: Map<string, number>; types: Map<string, number>; parents: Map<number, number[]> }
+/** Pressed on a post: show less like this. */
+export type Less = { horse_id: number; farm_id: number; kind: string }
+export const LESS = { /** So long it counts. */ days: 180, farm: 0.5, kind: 0.85 } as const
+export type Taste = { /** What is left of a score, by farm and by kind of news. */ lessFarm: Map<number, number>; lessKind: Map<string, number>; /** By farm. */ farms: Map<number, number>; /** By horse. */ horses: Map<number, number>; /** The share of each colour and type among the liked horses, 0 to 1. */ colours: Map<string, number>; types: Map<string, number>; parents: Map<number, number[]> }
 
 /** What each sign is worth. A question for a covering says the most. */
 export const ACT = { saved: 3, own: 2, opened: 1, asked: 4 } as const
@@ -13,12 +16,15 @@ const add = <K>(m: Map<K, number>, k: K, n: number) => m.set(k, (m.get(k) ?? 0) 
 /** Many small signs count less and less, so that one habit never decides everything: 0 for none, 1 for three, never above 2. */
 const damp = (n: number) => Math.min(2, Math.log2(1 + Math.max(0, n)) / 2)
 
-export function tasteOf(liked: Liked[], asked: { farm_id: number; n: number }[], parents: Parent[], me: number): Taste {
-  const t: Taste = { farms: new Map(), horses: new Map(), colours: new Map(), types: new Map(), parents: new Map() }, all = liked.reduce((a, l) => a + l.w, 0) || 1
+export function tasteOf(liked: Liked[], asked: { farm_id: number; n: number }[], parents: Parent[], me: number, less: Less[] = []): Taste {
+  const t: Taste = { lessFarm: new Map(), lessKind: new Map(), farms: new Map(), horses: new Map(), colours: new Map(), types: new Map(), parents: new Map() }, all = liked.reduce((a, l) => a + l.w, 0) || 1
   for (const l of liked) {
     add(t.horses, l.id, l.w); add(t.colours, l.colour, l.w / all); add(t.types, l.type, l.w / all)
     if (l.owner_id !== null && l.owner_id !== me) add(t.farms, l.owner_id, l.w)
   }
+  // Three times at most, so that a farm or a kind of news never disappears by itself.
+  const lower = <K>(m: Map<K, number>, k: K, by: number) => m.set(k, Math.max(by ** 3, (m.get(k) ?? 1) * by))
+  for (const l of less) { lower(t.lessFarm, l.farm_id, LESS.farm); lower(t.lessKind, l.kind, LESS.kind) }
   for (const a of asked) add(t.farms, a.farm_id, a.n * ACT.asked)
   for (const p of parents) t.parents.set(p.foal_id, [...t.parents.get(p.foal_id) ?? [], p.parent_id])
   return t
@@ -38,7 +44,7 @@ export function nearTo(t: Taste, ids: number[]): Map<number, number> {
 
 type Known = { id: number; farm_id: number | null; colour: string; type: string }
 /** 1 for a horse that nothing speaks for, about 7 for one that everything speaks for. */
-const suits = (t: Taste, near: Map<number, number>, h: Known) => (1 + 0.6 * damp(h.farm_id === null ? 0 : t.farms.get(h.farm_id) ?? 0)) * (1 + 0.6 * (near.get(h.id) ?? 0)) * (1 + 0.3 * (t.colours.get(h.colour) ?? 0) + 0.2 * (t.types.get(h.type) ?? 0))
+const suits = (t: Taste, near: Map<number, number>, h: Known) => (1 + 0.6 * damp(h.farm_id === null ? 0 : t.farms.get(h.farm_id) ?? 0)) * (1 + 0.6 * (near.get(h.id) ?? 0)) * (h.farm_id === null ? 1 : t.lessFarm.get(h.farm_id) ?? 1) * (1 + 0.3 * (t.colours.get(h.colour) ?? 0) + 0.2 * (t.types.get(h.type) ?? 0))
 
 /** Takes the best again and again. penalty: how much is left of a score after what was already taken. The beginning stays the same however much is asked for. */
 function takeTurns<X>(all: { x: X; score: number }[], most: number, penalty: (x: X, taken: X[]) => number): X[] {
@@ -65,7 +71,7 @@ const DAY = 86_400_000
 /** seen: when the visit before this one was. What is newer has not been seen yet. */
 export function rankFeed<E extends Entry>(all: E[], t: Taste, seen: Date | null, now: Date, most: number): E[] {
   const near = nearTo(t, all.map(e => e.id))
-  const scored = all.map(x => ({ x, score: 2 ** (-(+now - +x.at) / DAY / FEED.half) * (FEED.kind[x.kind] ?? 1) * (x.photo ? FEED.photo : 1) * suits(t, near, x)
+  const scored = all.map(x => ({ x, score: 2 ** (-(+now - +x.at) / DAY / FEED.half) * (FEED.kind[x.kind] ?? 1) * (t.lessKind.get(x.kind) ?? 1) * (x.photo ? FEED.photo : 1) * suits(t, near, x)
     * (seen && x.at > seen ? FEED.unseen : 1) * (+x.at - +x.joined < FEED.newcomerDays * DAY ? FEED.newcomer : 1) }))
   return takeTurns(scored, most, (x, taken) => {
     const last = taken.slice(-6)
