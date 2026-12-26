@@ -25,7 +25,8 @@ export const day = (d: Date | string) => new Date(d).toLocaleDateString('en-IN',
 const [OPEN, MID, CLOSE] = ['\uE000', '\uE001', '\uE002'], MARKS = /[\uE000-\uE002]/g
 export const plain = (typed: string) => typed.replace(MARKS, '')
 export const horseLink = (h: { id: number; name: string; late?: boolean | null }) => `${OPEN}/horse/${h.id}${MID}${plain((h.late ? 'Late ' : '') + h.name)}${CLOSE}`
-export const farmLink = (p: { id: number; name: string; farm?: string | null }, whole = false) => `${OPEN}/farm/${p.id}${MID}${plain(p.farm || p.name)}${CLOSE}${whole && p.farm && p.name ? ` (${plain(p.name)})` : ''}`
+/** Only a member has a page to open. */
+export const farmLink = (p: { id: number; name: string; farm?: string | null; member: boolean | null }, whole = false) => `${p.member ? `${OPEN}/farm/${p.id}${MID}${plain(p.farm || p.name)}${CLOSE}` : plain(p.farm || p.name)}${whole && p.farm && p.name ? ` (${plain(p.name)})` : ''}`
 export type Part = { text: string; to?: string }
 /** A sentence cut into text and links. Only pages of a horse or a farm can be a link. */
 export const partsOf = (say: string): Part[] => say.split(/(\uE000[^\uE002]*\uE002)/).filter(Boolean).map(s => {

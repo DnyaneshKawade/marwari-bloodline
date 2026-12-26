@@ -6,7 +6,7 @@ import { Say, type State, member, num, run } from '../form'
 
 async function change(me: Me, farm: number, follow: boolean) {
   if (!follow) return void await db()`delete from follows where follower_id = ${me.id} and farm_id = ${farm}`
-  const [there] = await db()`select 1 from people where id = ${farm} and id <> ${me.id} and status <> 'blocked'`
+  const [there] = await db()`select 1 from people where id = ${farm} and id <> ${me.id} and phone is not null and status <> 'blocked'`
   if (!there || await apart(me.id, farm)) throw new Say('This member was not found.')
   await db()`insert into follows (follower_id, farm_id) values (${me.id}, ${farm}) on conflict do nothing`
 }

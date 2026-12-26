@@ -39,7 +39,7 @@ type P = { params: Promise<{ id: string }>; searchParams: Promise<{ all?: string
 const FIRST = 24, MOST = 500
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const p = await getPerson(+(await params).id)
-  if (!p) return { title: 'Not found' }
+  if (!p?.member) return { title: 'Not found' }
   const title = p.farm || p.name, description = withoutNumbers(p.about.split('\n')[0]) || `Marwari horses of ${title}${p.district ? ', ' + p.district : ''}`
   return { title, description, openGraph: { title, description, ...(p.photo ? { images: [`/file/${p.photo}?small`] } : {}) } }
 }
@@ -56,17 +56,18 @@ async function ShortFarm({ p }: { p: Person }) {
 export default async function Farm({ params, searchParams }: P) {
   const s = await searchParams, asked: Shelf = isShelf(s.show) ? s.show : 'all'
   const [p, me, t] = await Promise.all([getPerson(+(await params).id), getMe(), getT()])
-  if (!p) notFound()
+  // Somebody who has not joined is only a name on their horses.
+  if (!p?.member) notFound()
   if (me?.id !== p.id && !await mayOpen('list', `/farm/${p.id}`)) return <Enough next={`/farm/${p.id}`} />
   if (!me || !seesAll(me) && me.id !== p.id) return <ShortFarm p={p} />
   const [n, { blocked, can }] = await Promise.all([farmCounts(p.id, me.id), between(me.id, p.id)]), who = <input type="hidden" name="member" value={p.id} />, path = `/farm/${p.id}`, name = p.farm || p.name, mine = me.id === p.id, left = farmSteps(p).filter(x => !x.done)
   // An empty tab is not shown. "All" stays, so that a farm without horses says so.
   const tabs = (['all', ...Object.keys(KINDS) as Kind[], 'bred', 'earlier'] as Shelf[]).filter(x => x === 'all' || n[x]).map(x => ({ id: x, n: n[x], name: t(x === 'all' ? 'All' : x === 'bred' ? 'Bred here' : x === 'earlier' ? 'Owned earlier' : KINDS[x]), to: x === 'all' ? path : `${path}?show=${x}` }))
-  const now = n[asked] ? asked : 'all', [rows, videos, work] = await Promise.all([farmHorses(p.id, now, s.all ? MOST : FIRST), videosOf({ farm: p.id }), p.member && !p.admin ? workOf(p.id) : null])
+  const now = n[asked] ? asked : 'all', [rows, videos, work] = await Promise.all([farmHorses(p.id, now, s.all ? MOST : FIRST), videosOf({ farm: p.id }), !p.admin ? workOf(p.id) : null])
   const where = p.state && p.address ? `${p.address}, ${p.place}` : p.place, hello = `${t('Hello, I saw {name} on Marwari Studbook.', { name })} ${siteUrl}${path}`
   const share = { title: name, text: `${name} on Marwari Studbook`, url: siteUrl + path }
   const coat = rows[0]?.colour
-  return <div className="w page profile farmpage"><i className="wash" style={ground(coat ?? 'other')} /><header className="phead"><Back /><p className="pname">{name}</p>{mine || !p.member ? <span className="headbtn" /> : <Share {...share} round />}</header><FollowState farm={p.id} on={n.followed} count={n.followers}>
+  return <div className="w page profile farmpage"><i className="wash" style={ground(coat ?? 'other')} /><header className="phead"><Back /><p className="pname">{name}</p>{mine ? <span className="headbtn" /> : <Share {...share} round />}</header><FollowState farm={p.id} on={n.followed} count={n.followers}>
     <ProfileTop picture={<Face p={{ ...p, coat }} />} counts={[{ n: n.all.toLocaleString('en-IN'), name: t('Horses') }, { n: <FollowerCount />, name: t('Followers') }, ...!mine ? [] : [{ n: n.following.toLocaleString('en-IN'), name: t('Following'), to: '/following' }]]} />
     <div className="bio"><h1>{name}</h1>{where ? <p className="place">{where}</p> : null}{work ? <LevelChip work={work} mine={mine} /> : null}</div>
     <div className="proacts">{mine ? <><Link className="btn" href="/profile">{t('Edit profile')}</Link><Share {...share} label={t('Share profile')} /></>
@@ -82,7 +83,7 @@ export default async function Farm({ params, searchParams }: P) {
     {n.shows ? <p className="place"><Icon name="award" size={20} /><span>{t('Verified show results')}: {n.shows}</span></p> : null}
     {p.about ? <Story text={p.about} /> : null}
     {p.farm || p.founded ? <p className="hint">{[p.farm && p.name, p.founded && t('since {year}', { year: p.founded })].filter(Boolean).join(', ')}</p> : null}
-    <p className="hint">{p.member ? t('On Marwari Studbook since {date}', { date: p.joined }) : t('Not registered. Details were added by other members.')}</p>
+    <p className="hint">{t('On Marwari Studbook since {date}', { date: p.joined })}</p>
     {p.map_url ? <p><a className="link" href={p.map_url} target="_blank" rel="noopener noreferrer nofollow">{t('Way to the farm on Google Maps')}</a></p>
       : p.lat !== null ? <p><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}`} target="_blank" rel="noopener noreferrer">{t('See {place} on Google Maps', { place: p.taluka || p.district })}</a> <span className="hint">{t('Shows the town, not the farm.')}</span></p> : null}
     </section>

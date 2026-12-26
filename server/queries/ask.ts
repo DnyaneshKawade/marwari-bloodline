@@ -110,7 +110,7 @@ async function beyondHorses(question: string, me: Me | null, who: number, skip: 
     const ids = list === 'horses' ? await ownedBy(w.id) : await horsesFor(w.id, list), n = farmLink(w), rest = { who: { id: w.id, name: title(w) } }
     const whose = { horses: [`${n} ke ghodon`, `the horses of ${n}`], listed: [`${n} ke dale hue ghodon`, `the horses listed by ${n}`], past: [`${n} ke pehle ke ghodon`, `the horses ${n} owned earlier`], shows: [`${n} ke show wale ghodon`, `the show horses of ${n}`] }[list][hi ? 0 : 1]
     if (!ids.length) return { hinglish: hi, say: [hi ? `${whose} ka koi record nahi hai.` : `${cap(whose)}: none are recorded.`], rows: [personRow(w)], ...rest }
-    return { ...await search(more.wish, hi, skip, [], { ids, title: whose }), ...rest, more: `/farm/${w.id}` }
+    return { ...await search(more.wish, hi, skip, [], { ids, title: whose }), ...rest, ...(w.member && { more: `/farm/${w.id}` }) }
   }
   return aboutPerson(w, more.topics, hi, me)
 }
@@ -191,7 +191,7 @@ async function factsOf(h: Horse, facts: Fact[], hi: boolean, me: Me | null, out:
       const now = today(), y = +now.slice(0, 4) - +h.born.slice(0, 4) - (!h.born_year_only && now.slice(5) < h.born.slice(5, 10) ? 1 : 0), born = h.born.slice(0, 4), about = h.born_year_only
       return hi ? `${n} ${about ? 'karib ' : ''}${y ? `${y} saal` : 'ek saal se kam'} ${ki} hai, janm ${born} mein hua.` : `${n} is ${about ? 'about ' : ''}${y ? `${y} year${y === 1 ? '' : 's'}` : 'under a year'} old, born in ${born}.`
     },
-    owner: () => { const o = h.owner_id && (h.owner_farm || h.owner_name) ? farmLink({ id: h.owner_id, name: h.owner_name ?? '', farm: h.owner_farm }, true) : ''; return o ? hi ? `${n} ke owner ${o} hain.` : `The owner of ${n} is ${o}.` : none('ka owner', 'owner') },
+    owner: () => { const o = h.owner_id && (h.owner_farm || h.owner_name) ? farmLink({ id: h.owner_id, name: h.owner_name ?? '', farm: h.owner_farm, member: h.owner_member }, true) : ''; return o ? hi ? `${n} ke owner ${o} hain.` : `The owner of ${n} is ${o}.` : none('ka owner', 'owner') },
     breeder: async () => { const b = await breederOfHorse(h.id); return b ? hi ? `${n} ke breeder ${farmLink(b, true)} hain.` : `The breeder of ${n} is ${farmLink(b, true)}.` : none('ka breeder', 'breeder') },
     place: () => h.at_place ? hi ? `${n} ${h.at_place} mein hai.` : `${n} is in ${h.at_place}.` : h.owner_place ? hi ? `${n} ke owner ${h.owner_place} mein hain.` : `The owner of ${n} is in ${h.owner_place}.` : none('ki jagah', 'place'),
     stud: () => !h.at_stud ? hi ? `${n} abhi stud service ke liye available nahi hai.` : `${n} is not listed as available for stud service.` : hi ? `${n} stud service ke liye available hai. ${h.stud_fee ? `Covering charge ${rupees(h.stud_fee)} hai.` : 'Covering charge owner se poochhiye.'}` : `${n} is available for stud service. ${h.stud_fee ? `The covering charge is ${rupees(h.stud_fee)}.` : 'Ask the owner for the covering charge.'}`,

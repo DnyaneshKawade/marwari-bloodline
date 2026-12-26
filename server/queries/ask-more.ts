@@ -16,12 +16,12 @@ import { getPerson } from './people'
 
 const SHOWN = 12
 export const isAdmin = (me: Me | null) => me?.role === 'admin' && me.status === 'active'
-export type Who = { id: number; name: string; farm: string; place: string; photo: string | null; asked: string }
+export type Who = { id: number; name: string; farm: string; place: string; photo: string | null; member: boolean; asked: string }
 
 /** People and farms with these names, spelled in any way. A whole name or farm counts before a first name. Blocked members exist for admin only. */
 export async function peopleNamed(runs: string[], me: Me | null): Promise<Who[]> {
   if (!runs.length) return []
-  const sql = db(), rows = await sql<(Who & { rank: number })[]>`select p.id, p.name, p.farm, p.place, (select f.id from files f where f.person_id = p.id) as photo, m.asked, m.rank from (
+  const sql = db(), rows = await sql<(Who & { rank: number })[]>`select p.id, p.name, p.farm, p.place, p.phone is not null as member, (select f.id from files f where f.person_id = p.id) as photo, m.asked, m.rank from (
       select n.asked, x.id, min(x.rank) as rank from (select a as asked, sound_key(a) as s from unnest(${runs}::text[]) a) n cross join lateral (
         (select id, 1 as rank from people where sound_key(name) = n.s limit 20) union all (select id, 1 from people where farm_key(farm) = n.s and farm <> '' limit 20)
         union all (select id, 2 from people where sound_key(split_part(name, ' ', 1)) = n.s limit 20)) x where n.s <> '' group by 1, 2) m
@@ -32,14 +32,14 @@ export async function peopleNamed(runs: string[], me: Me | null): Promise<Who[]>
   const first = near[0].asked.split(' '), second = rows.find(r => !r.asked.split(' ').some(w => first.includes(w)) && !near.some(n => n.id === r.id))?.asked, others = rows.filter(r => r.asked === second), top = Math.min(...others.map(r => r.rank))
   return [...near.filter(r => r.rank === best), ...others.filter(r => r.rank === top)]
 }
-export const personById = async (id: number, me: Me | null): Promise<Who[]> => db()<Who[]>`select p.id, p.name, p.farm, p.place, (select f.id from files f where f.person_id = p.id) as photo, '' as asked from people p where id = ${id} ${isAdmin(me) ? db()`` : db()`and status <> 'blocked'`}`
-export const personByPhone = (phone: string) => db()<Who[]>`select p.id, p.name, p.farm, p.place, (select f.id from files f where f.person_id = p.id) as photo, '' as asked from people p where phone = ${phone}`
+export const personById = async (id: number, me: Me | null): Promise<Who[]> => db()<Who[]>`select p.id, p.name, p.farm, p.place, p.phone is not null as member, (select f.id from files f where f.person_id = p.id) as photo, '' as asked from people p where id = ${id} ${isAdmin(me) ? db()`` : db()`and status <> 'blocked'`}`
+export const personByPhone = (phone: string) => db()<Who[]>`select p.id, p.name, p.farm, p.place, p.phone is not null as member, (select f.id from files f where f.person_id = p.id) as photo, '' as asked from people p where phone = ${phone}`
 /** For a name that nobody has: who is spelled nearly so. */
-export const peopleLike = (name: string, me: Me | null) => db()<Who[]>`select p.id, p.name, p.farm, p.place, (select f.id from files f where f.person_id = p.id) as photo, '' as asked from people p
+export const peopleLike = (name: string, me: Me | null) => db()<Who[]>`select p.id, p.name, p.farm, p.place, p.phone is not null as member, (select f.id from files f where f.person_id = p.id) as photo, '' as asked from people p
   where (p.name % ${name} or p.farm % ${name}) and p.role = 'member' ${isAdmin(me) ? db()`` : db()`and p.status <> 'blocked'`} order by greatest(similarity(p.name, ${name}), similarity(p.farm, ${name})) desc, p.id limit 5`
 
 export const title = (p: { name: string; farm: string }) => p.farm || p.name
-export const personRow = (p: Omit<Who, 'asked'>, small = p.place): Row => ({ id: p.id, name: title(p), photo: p.photo, colour: '', small: [p.farm && p.name, small].filter(Boolean).join(', '), link: true, person: true })
+export const personRow = (p: Omit<Who, 'asked'>, small = p.place): Row => ({ id: p.id, name: title(p), photo: p.photo, colour: '', small: [p.farm && p.name, small].filter(Boolean).join(', '), link: p.member, person: true })
 const inPlaces = (list: Place[]) => { const sql = db(); return list.length ? sql`and (false ${list.reduce((a, p) => sql`${a} or (p.state = ${p.state} ${p.district ? sql`and p.district = ${p.district}` : sql``} ${p.taluka ? sql`and p.taluka = ${p.taluka}` : sql``})`, sql``)})` : sql`` }
 export const ownedBy = async (id: number) => (await db()<{ id: number }[]>`select id from horses where owner_id = ${id} and hold is null`).map(r => r.id)
 
@@ -130,7 +130,7 @@ export async function other(m: Exclude<More, { do: 'person' } | { what: 'horses'
   const secret = () => only(hi ? 'Ye jaankari sirf admin dekh sakta hai.' : 'Only admin can see this.'), login = () => only(hi ? 'Pehle log in kijiye, phir main aapke ghodon aur approvals ke baare mein bata sakta hoon.' : 'Please log in first. Then I can tell you about your horses and approvals.', { more: '/login' })
   const where = 'place' in m && m.place.length ? m.place.map(placeName).join(hi ? ' ya ' : ' or ') : ''
   if (m.do === 'farms') {
-    const rows = await sql<(Omit<Who, 'asked'> & { n: number; of: number })[]>`select p.id, p.name, p.farm, p.place, (select f.id from files f where f.person_id = p.id) as photo, count(h.id)::int as n, (count(*) over ())::int as of
+    const rows = await sql<(Omit<Who, 'asked'> & { n: number; of: number })[]>`select p.id, p.name, p.farm, p.place, p.phone is not null as member, (select f.id from files f where f.person_id = p.id) as photo, count(h.id)::int as n, (count(*) over ())::int as of
       from people p left join horses h on h.owner_id = p.id and h.hold is null where p.phone is not null and p.status = 'active' and p.role = 'member' ${inPlaces(m.place)} group by p.id order by n desc, p.id limit ${SHOWN} offset ${skip}`
     const of = rows[0]?.of ?? 0
     return only(of ? hi ? `${where ? where + ' mein ' : ''}${of === 1 ? '1 stud farm ya owner hai' : `${of} stud farm aur owner hain`}, sabse zyada ghodon wale pehle.` : `${count(of, 'stud farm or owner', 'stud farms and owners')}${where ? ' in ' + where : ''}, those with the most horses first.` : hi ? `${where ? where + ' mein ' : ''}abhi koi stud farm nahi juda hai.` : `No stud farm has joined${where ? ' in ' + where : ''} yet.`,
@@ -167,7 +167,7 @@ export async function other(m: Exclude<More, { do: 'person' } | { what: 'horses'
   if (m.do === 'reports') {
     if (!admin) return secret()
     const l = await sql<{ horse_id: number; horse: string; reason: string; by: number; who: string; at: Date }[]>`select r.horse_id, h.name as horse, r.reason, p.id as by, p.name as who, r.created_at as at from reports r join horses h on h.id = r.horse_id join people p on p.id = r.person_id where r.open order by r.id desc limit 50`
-    return only(l.length ? hi ? `${l.length} report khuli hain.` : `${count(l.length, 'open report')}.` : hi ? 'Koi report khuli nahi hai.' : 'There are no open reports.', l.length ? { more: '/approvals#report' } : {}, l.slice(0, SHOWN).map(r => `${horseLink({ id: r.horse_id, name: r.horse })}: ${plain(r.reason)}. ${hi ? `${farmLink({ id: r.by, name: r.who })} ne ${day(r.at)} ko bataya.` : `Reported by ${farmLink({ id: r.by, name: r.who })} on ${day(r.at)}.`}`))
+    return only(l.length ? hi ? `${l.length} report khuli hain.` : `${count(l.length, 'open report')}.` : hi ? 'Koi report khuli nahi hai.' : 'There are no open reports.', l.length ? { more: '/approvals#report' } : {}, l.slice(0, SHOWN).map(r => `${horseLink({ id: r.horse_id, name: r.horse })}: ${plain(r.reason)}. ${hi ? `${farmLink({ id: r.by, name: r.who, member: true })} ne ${day(r.at)} ko bataya.` : `Reported by ${farmLink({ id: r.by, name: r.who, member: true })} on ${day(r.at)}.`}`))
   }
   if (m.do === 'help') { const [hinglish, english, path] = HOW[m.about]; return only(hi ? hinglish : english, { more: path }) }
   if (m.do === 'activity') {

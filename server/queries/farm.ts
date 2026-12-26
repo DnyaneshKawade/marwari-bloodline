@@ -22,7 +22,7 @@ export async function farmCounts(id: number, me: number): Promise<FarmCounts> {
     sql<Omit<FarmCounts, Kind | 'all'>[]>`select (select count(*)::int from horses where ${before(id)}) as earlier, (select count(*)::int from horses where ${bred(id)}) as bred,
       (select count(*)::int from shows s join horses h on h.id = s.horse_id where h.owner_id = ${id} and h.hold is null and s.status = 'verified') as shows,
       (select count(*)::int from follows f join people p on p.id = f.follower_id where f.farm_id = ${id} and p.status <> 'blocked') as followers,
-      (select count(*)::int from follows f join people p on p.id = f.farm_id where f.follower_id = ${id} and p.status <> 'blocked') as following,
+      (select count(*)::int from follows f join people p on p.id = f.farm_id where f.follower_id = ${id} and p.phone is not null and p.status <> 'blocked') as following,
       exists (select 1 from follows where follower_id = ${me} and farm_id = ${id}) as followed`,
   ])
   return { ...now, ...rest }
