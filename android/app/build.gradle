@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+
+// The upload key is never in the repository. Without these four, the release build is left unsigned.
+def key = ['STUDBOOK_KEY_FILE', 'STUDBOOK_KEY_ALIAS', 'STUDBOOK_KEY_PASSWORD', 'STUDBOOK_STORE_PASSWORD'].collectEntries { [it, System.getenv(it)] }
+def signed = key.values().every()
+
+android {
+    namespace = 'com.marwaristudbook.app'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'com.marwaristudbook.app' // can never change once it is on Google Play
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1 // one more for each upload to Google Play
+        versionName = '1.0'
+    }
+
+    if (signed) signingConfigs {
+        upload {
+            storeFile = file(key.STUDBOOK_KEY_FILE)
+            storePassword = key.STUDBOOK_STORE_PASSWORD
+            keyAlias = key.STUDBOOK_KEY_ALIAS
+            keyPassword = key.STUDBOOK_KEY_PASSWORD
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (signed) signingConfig = signingConfigs.upload
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
